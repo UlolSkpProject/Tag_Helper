@@ -435,7 +435,7 @@
       "major_category": "방재시설",
       "major_code": "FF",
       "minor_category": "비상용승강기",
-      "minor_code": "RM_01",
+      "minor_code": "FC_13",
       "remarks": [
         "소방 POI 조사대상"
       ]
@@ -445,7 +445,7 @@
       "major_category": "방재시설",
       "major_code": "FF",
       "minor_category": "구조대",
-      "minor_code": "RM_02",
+      "minor_code": "FC_14",
       "remarks": [
         "소방 POI 조사대상"
       ]
@@ -455,7 +455,7 @@
       "major_category": "방재시설",
       "major_code": "FF",
       "minor_category": "피난사다리",
-      "minor_code": "RM_03",
+      "minor_code": "FC_15",
       "remarks": [
         "소방 POI 조사대상"
       ]
@@ -465,14 +465,14 @@
       "major_category": "방재시설",
       "major_code": "FF",
       "minor_category": "미끄럼대",
-      "minor_code": "RM_04"
+      "minor_code": "FC_16"
     },
     {
       "division": "공공시설건물",
       "major_category": "방재시설",
       "major_code": "FF",
       "minor_category": "경계구역",
-      "minor_code": "RM_05",
+      "minor_code": "RM_01",
       "editable_facility_code_suffix": true,
       "remarks": [
         "복수의 경계구역 존재 시 시설구분 01~ 넘버링",
@@ -491,126 +491,126 @@
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "행정실",
-      "minor_code": "FC_02"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "중요시설",
-      "major_code": "IP",
-      "minor_category": "회의실",
-      "minor_code": "FC_03"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "중요시설",
-      "major_code": "IP",
-      "minor_category": "전시실",
-      "minor_code": "FC_04"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "중요시설",
-      "major_code": "IP",
-      "minor_category": "갤러리",
-      "minor_code": "FC_05"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "중요시설",
-      "major_code": "IP",
-      "minor_category": "공연장",
       "minor_code": "RM_01"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "교육실",
+      "minor_category": "회의실",
       "minor_code": "RM_02"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "관리실",
+      "minor_category": "전시실",
       "minor_code": "RM_03"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "민원실",
+      "minor_category": "갤러리",
       "minor_code": "RM_04"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "체육시설공간",
+      "minor_category": "공연장",
       "minor_code": "RM_05"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "의료시설",
+      "minor_category": "교육실",
       "minor_code": "RM_06"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "병실",
+      "minor_category": "관리실",
       "minor_code": "RM_07"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "공조실",
+      "minor_category": "민원실",
       "minor_code": "RM_08"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "세면공간",
+      "minor_category": "체육시설공간",
       "minor_code": "RM_09"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "휴게공간",
+      "minor_category": "의료시설",
       "minor_code": "RM_10"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "집무실",
+      "minor_category": "병실",
       "minor_code": "RM_11"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "개찰구",
+      "minor_category": "공조실",
       "minor_code": "RM_12"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "화장실",
+      "minor_category": "세면공간",
       "minor_code": "RM_13"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
+      "minor_category": "휴게공간",
+      "minor_code": "RM_14"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "집무실",
+      "minor_code": "RM_15"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "개찰구",
+      "minor_code": "RM_16"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "화장실",
+      "minor_code": "RM_17"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
       "minor_category": "출입구",
-      "minor_code": "RM_14",
+      "minor_code": "RM_18",
       "remarks": [
         "소방 POI 조사대상"
       ]
@@ -620,14 +620,14 @@
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "수유실",
-      "minor_code": "RM_15"
+      "minor_code": "RM_19"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "비상구",
-      "minor_code": "RM_16",
+      "minor_code": "RM_20",
       "remarks": [
         "소방 POI 조사대상"
       ]
@@ -637,21 +637,21 @@
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "주차장",
-      "minor_code": "RM_17"
+      "minor_code": "RM_21"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "자료실",
-      "minor_code": "RM_18"
+      "minor_code": "RM_22"
     },
     {
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "기타 공간",
-      "minor_code": "RM_19"
+      "minor_code": "RM_23"
     },
     {
       "division": "공공시설건물",
@@ -686,14 +686,14 @@
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "엘리베이터(공간)",
-      "minor_code": "FC_05"
+      "minor_code": "RM_01"
     },
     {
       "division": "공공시설건물",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "에스컬레이터(공간)",
-      "minor_code": "FC_06"
+      "minor_code": "RM_02"
     },
     {
       "division": "공공시설건물",
@@ -777,49 +777,49 @@
       "major_category": "편의시설",
       "major_code": "CV",
       "minor_category": "물품보관함",
-      "minor_code": "RM_01"
+      "minor_code": "FC_06"
     },
     {
       "division": "공공시설건물",
       "major_category": "편의시설",
       "major_code": "CV",
       "minor_category": "유실물센터",
-      "minor_code": "RM_02"
+      "minor_code": "RM_01"
     },
     {
       "division": "공공시설건물",
       "major_category": "편의시설",
       "major_code": "CV",
       "minor_category": "카페",
-      "minor_code": "RM_03"
+      "minor_code": "RM_02"
     },
     {
       "division": "공공시설건물",
       "major_category": "편의시설",
       "major_code": "CV",
       "minor_category": "고객서비스센터",
-      "minor_code": "RM_04"
+      "minor_code": "RM_03"
     },
     {
       "division": "공공시설건물",
       "major_category": "편의시설",
       "major_code": "CV",
       "minor_category": "식당",
-      "minor_code": "RM_05"
+      "minor_code": "RM_04"
     },
     {
       "division": "공공시설건물",
       "major_category": "기타",
       "major_code": "ET",
       "minor_category": "기타",
-      "minor_code": "RM_01"
+      "minor_code": "FC_01"
     },
     {
       "division": "공공시설건물",
       "major_category": "기타",
       "major_code": "ET",
       "minor_category": "기타 공간",
-      "minor_code": "RM_02"
+      "minor_code": "RM_01"
     },
     {
       "division": "구조",

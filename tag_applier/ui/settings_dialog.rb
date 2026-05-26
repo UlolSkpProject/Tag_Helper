@@ -74,28 +74,61 @@ module TagApplier
           <head>
             <meta charset="utf-8">
             <style>
+              :root {
+                --border: #e2e8f0;
+                --border-focus: #6366f1;
+                --text: #0f172a;
+                --muted: #64748b;
+                --primary: #6366f1;
+                --primary-dark: #4f46e5;
+                --primary-light: #eef2ff;
+                --surface: #f8fafc;
+                --surface-card: #ffffff;
+                --success: #10b981;
+                --radius: 6px;
+              }
               * { box-sizing: border-box; }
               body {
                 margin: 0;
-                padding: 16px;
-                font-family: "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
+                padding: 18px 20px;
+                font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
                 font-size: 13px;
-                color: #1f2933;
-                background: #fff;
+                color: var(--text);
+                background: var(--surface);
               }
-              .field { margin-bottom: 14px; }
+              .field { margin-bottom: 16px; }
               label {
                 display: block;
-                margin-bottom: 6px;
-                font-weight: 700;
+                margin-bottom: 5px;
+                font-weight: 600;
+                font-size: 11px;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: var(--muted);
               }
               select, input {
                 width: 100%;
                 min-height: 34px;
-                padding: 6px 8px;
-                border: 1px solid #d7dce2;
-                border-radius: 4px;
+                padding: 6px 10px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
                 font: inherit;
+                background: var(--surface-card);
+                color: var(--text);
+                transition: border-color 0.15s, box-shadow 0.15s;
+                appearance: none;
+                -webkit-appearance: none;
+              }
+              select {
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 10px center;
+                padding-right: 28px;
+              }
+              select:focus, input:focus {
+                outline: none;
+                border-color: var(--border-focus);
+                box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
               }
               .counts {
                 display: grid;
@@ -104,33 +137,46 @@ module TagApplier
               }
               .floor-preview {
                 min-height: 34px;
-                padding: 8px;
-                border: 1px solid #d7dce2;
-                border-radius: 4px;
-                background: #f8fafc;
-                color: #475569;
-                line-height: 1.5;
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                background: var(--surface-card);
+                color: var(--muted);
+                line-height: 1.6;
+                font-size: 12px;
+                font-family: "Consolas", "Courier New", monospace;
               }
               .actions {
                 display: flex;
                 justify-content: flex-end;
-                margin-top: 18px;
+                margin-top: 20px;
               }
               button {
                 min-width: 110px;
                 min-height: 36px;
                 border: 0;
-                border-radius: 4px;
-                background: #2f6f9f;
+                border-radius: var(--radius);
+                background: var(--primary);
                 color: #fff;
                 font-weight: 700;
+                font-size: 13px;
                 cursor: pointer;
+                letter-spacing: 0.02em;
+                box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+                transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
               }
-              button:hover { background: #24577c; }
+              button:hover {
+                background: var(--primary-dark);
+                box-shadow: 0 4px 12px rgba(99,102,241,0.4);
+                transform: translateY(-1px);
+              }
+              button:active { transform: translateY(0); }
               .message {
                 min-height: 20px;
                 margin-top: 10px;
-                color: #697586;
+                color: var(--success);
+                font-size: 12px;
+                font-weight: 500;
               }
             </style>
           </head>

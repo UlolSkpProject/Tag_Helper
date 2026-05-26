@@ -34,14 +34,6 @@ module TagApplier
       @app.close_dialogs if @app && @app.respond_to?(:close_dialogs)
     end
 
-    def register_menu
-      return if @menu_registered
-
-      menu = ::UI.menu('Extensions').add_submenu('TAG Applier')
-      menu.add_item('Apply Tag') { app.show_apply_dialog }
-      @menu_registered = true
-    end
-
     def register_context_menu
       return if @context_menu_registered
 
@@ -66,5 +58,4 @@ module TagApplier
 end
 
 TagApplier.reset_app!
-TagApplier.register_menu
 TagApplier.register_context_menu
