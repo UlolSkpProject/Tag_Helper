@@ -32,6 +32,13 @@ module TagApplier
       @settings_dialog.show
     end
 
+    def close_dialogs
+      @apply_dialog.close if @apply_dialog && @apply_dialog.respond_to?(:close)
+      @settings_dialog.close if @settings_dialog && @settings_dialog.respond_to?(:close)
+      @apply_dialog = nil
+      @settings_dialog = nil
+    end
+
     def apply_payload(use_last_selection: true)
       refresh_floor_catalog
       selection = restored_selection(use_last_selection: use_last_selection)
@@ -56,9 +63,11 @@ module TagApplier
     end
 
     def save_settings(payload)
+      puts "[TAG Applier] save_settings input: #{payload.inspect}"
       @settings_store.save_settings(payload)
       reload
       payload = apply_payload(use_last_selection: false)
+      puts "[TAG Applier] save_settings result floors: #{payload[:floors].inspect}"
       refresh_apply_dialog(payload)
       { ok: true, payload: payload }
     rescue StandardError => e
@@ -115,7 +124,7 @@ module TagApplier
     def refresh_apply_dialog(payload)
       return unless @apply_dialog
 
-      @apply_dialog.refresh(payload)
+      @apply_dialog.show_with_payload(payload)
     end
 
     def restored_selection(use_last_selection: true)

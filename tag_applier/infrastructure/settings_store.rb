@@ -20,10 +20,10 @@ module TagApplier
       LAST_KEYS = %i[division major_category minor_category floor from_floor to_floor].freeze
 
       def settings
-        saved = saved_settings
-        floors = normalize_floors(saved[:floors] || legacy_floors)
-        ground_count = normalize_count(saved[:ground_count], DEFAULTS[:ground_count])
-        basement_count = normalize_count(saved[:basement_count], DEFAULTS[:basement_count])
+        saved = @settings_snapshot || {}
+        ground_count = normalize_count(saved[:ground_count] || read('ground_count', DEFAULTS[:ground_count]), DEFAULTS[:ground_count])
+        basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
+        floors = generate_floors(ground_count, basement_count)
 
         {
           division: normalize_division(saved[:division] || read_string('default_division', DEFAULTS[:division])),
@@ -38,15 +38,20 @@ module TagApplier
 
       def save_settings(payload)
         hash = symbolize_keys(payload)
-        normalized_floors = normalize_floors(hash[:floors])
+        ground_count = normalize_count(hash[:ground_count], DEFAULTS[:ground_count])
+        basement_count = normalize_count(hash[:basement_count], DEFAULTS[:basement_count])
+        raise '지상층과 지하층 수가 모두 0일 수 없습니다.' if ground_count.zero? && basement_count.zero?
+
+        normalized_floors = generate_floors(ground_count, basement_count)
         snapshot = {
           division: normalize_division(hash[:division]),
           floor: normalize_floor(hash[:floor], normalized_floors),
-          ground_count: normalize_count(hash[:ground_count], DEFAULTS[:ground_count]),
-          basement_count: normalize_count(hash[:basement_count], DEFAULTS[:basement_count]),
+          ground_count: ground_count,
+          basement_count: basement_count,
           floors: normalized_floors
         }
 
+        @settings_snapshot = snapshot
         write(SETTINGS_KEY, JSON.generate(snapshot))
         write_legacy_settings(snapshot)
       end
@@ -96,6 +101,13 @@ module TagApplier
         list = value.is_a?(String) ? value.split(',') : Array(value)
         normalized = list.map { |floor| floor.to_s.strip }.reject(&:empty?).uniq
         normalized.empty? ? DEFAULTS[:floors].dup : normalized
+      end
+
+      def generate_floors(ground_count, basement_count)
+        floors = []
+        ground_count.downto(1) { |index| floors << format('F%02d', index) }
+        1.upto(basement_count) { |index| floors << format('B%02d', index) }
+        floors.empty? ? [DEFAULTS[:floor]] : floors
       end
 
       def read_string(key, default)

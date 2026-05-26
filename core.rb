@@ -25,6 +25,15 @@ module TagApplier
       @app ||= App.new
     end
 
+    def reset_app!
+      @app.close_dialogs if @app && @app.respond_to?(:close_dialogs)
+      @app = App.new
+    end
+
+    def close_dialogs
+      @app.close_dialogs if @app && @app.respond_to?(:close_dialogs)
+    end
+
     def register_menu
       return if @menu_registered
 
@@ -56,5 +65,6 @@ module TagApplier
   end
 end
 
+TagApplier.reset_app!
 TagApplier.register_menu
 TagApplier.register_context_menu

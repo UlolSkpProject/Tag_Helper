@@ -8,8 +8,15 @@ module TagApplier
       end
 
       def show
+        close
+        @dialog = nil
         dialog.show
-        push_payload(@app.settings_payload)
+        schedule_payload(@app.settings_payload)
+      end
+
+      def close
+        @dialog.close if dialog_visible?
+        @dialog = nil
       end
 
       private
@@ -32,7 +39,7 @@ module TagApplier
       end
 
       def register_callbacks(dlg)
-        dlg.add_action_callback('ready') { push_payload(@app.settings_payload) }
+        dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload) }
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
           execute("window.TagApplierSettings.saveResult(#{JSON.generate(result)})")
@@ -45,6 +52,19 @@ module TagApplier
 
       def execute(script)
         @dialog.execute_script(script) if @dialog
+      end
+
+      def dialog_visible?
+        @dialog && @dialog.visible?
+      rescue StandardError
+        false
+      end
+
+      def schedule_payload(payload)
+        push_payload(payload)
+        return unless defined?(::UI) && ::UI.respond_to?(:start_timer)
+
+        ::UI.start_timer(0.1, false) { push_payload(payload) }
       end
 
       def html
@@ -151,17 +171,14 @@ module TagApplier
             <script>
               window.TagApplierSettings = (() => {
                 const el = (id) => document.getElementById(id);
-                let currentFloors = [];
 
                 function defaultFloorName(prefix, index) {
                   return prefix + String(index).padStart(2, "0");
                 }
 
-                function generatedFloors() {
-                  const groundCount = countValue("groundCount", 1);
-                  const basementCount = countValue("basementCount", 0);
+                function generatedFloors(groundCount = countValue("groundCount", 1), basementCount = countValue("basementCount", 0)) {
                   const floors = [];
-                  for (let i = 1; i <= groundCount; i += 1) floors.push(defaultFloorName("F", i));
+                  for (let i = groundCount; i >= 1; i -= 1) floors.push(defaultFloorName("F", i));
                   for (let i = 1; i <= basementCount; i += 1) floors.push(defaultFloorName("B", i));
                   return floors.length > 0 ? floors : ["F01"];
                 }
@@ -180,7 +197,7 @@ module TagApplier
 
                 function setDefaultFloorOptions(selected) {
                   const select = el("floor");
-                  const floors = normalizeFloors(currentFloors);
+                  const floors = normalizeFloors(generatedFloors());
                   select.innerHTML = "";
                   floors.forEach((floor) => {
                     const option = document.createElement("option");
@@ -193,8 +210,7 @@ module TagApplier
                 }
 
                 function renderFloorInputs(floors, selectedFloor) {
-                  currentFloors = floors.slice();
-                  el("floorPreview").textContent = currentFloors.join(", ");
+                  el("floorPreview").textContent = floors.join(", ");
                   setDefaultFloorOptions(selectedFloor);
                 }
 
@@ -211,12 +227,6 @@ module TagApplier
                   renderFloorInputs(generatedFloors(), el("floor").value);
                 }
 
-                function syncFloorsFromInputs() {
-                  currentFloors = normalizeFloors(generatedFloors());
-                  setDefaultFloorOptions(el("floor").value);
-                  return currentFloors;
-                }
-
                 function init(payload) {
                   el("division").value = payload.division || "지하철";
                   el("groundCount").value = payload.ground_count || 1;
@@ -226,18 +236,26 @@ module TagApplier
                 }
 
                 function readPayload() {
-                  const floors = syncFloorsFromInputs();
+                  const groundCount = countValue("groundCount", 1);
+                  const basementCount = countValue("basementCount", 0);
+                  const floors = normalizeFloors(generatedFloors(groundCount, basementCount));
+                  setDefaultFloorOptions(el("floor").value);
                   return {
                     division: el("division").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
-                    ground_count: countValue("groundCount", 1),
-                    basement_count: countValue("basementCount", 0),
-                    floors: floors
+                    ground_count: groundCount,
+                    basement_count: basementCount
                   };
                 }
 
                 function saveResult(result) {
-                  el("message").textContent = result.ok ? "저장 완료" : (result.message || "저장 실패");
+                  if (!result.ok) {
+                    el("message").textContent = result.message || "저장 실패";
+                    return;
+                  }
+
+                  const floors = result.payload && result.payload.floors ? result.payload.floors : [];
+                  el("message").textContent = floors.length > 0 ? "저장 완료: " + floors.join(", ") : "저장 완료";
                 }
 
                 document.addEventListener("DOMContentLoaded", () => {
@@ -246,7 +264,12 @@ module TagApplier
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
                   el("save").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.saveSettings(JSON.stringify(readPayload()));
+                    const payload = readPayload();
+                    if (payload.ground_count === 0 && payload.basement_count === 0) {
+                      el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
+                      return;
+                    }
+                    if (window.sketchup) window.sketchup.saveSettings(JSON.stringify(payload));
                   });
                   if (window.sketchup) window.sketchup.ready();
                 });

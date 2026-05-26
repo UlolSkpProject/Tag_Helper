@@ -11,14 +11,26 @@ module TagApplier
       end
 
       def show
+        @dialog = nil unless dialog_visible?
         dialog.show
-        push_payload(@app.apply_payload)
+        schedule_payload(@app.apply_payload)
+      end
+
+      def show_with_payload(payload)
+        @dialog = nil unless dialog_visible?
+        dialog.show
+        schedule_payload(payload)
       end
 
       def refresh(payload = @app.apply_payload)
         return unless @dialog
 
         push_payload(payload)
+      end
+
+      def close
+        @dialog.close if dialog_visible?
+        @dialog = nil
       end
 
       private
@@ -41,7 +53,7 @@ module TagApplier
       end
 
       def register_callbacks(dlg)
-        dlg.add_action_callback('ready') { push_payload(@app.apply_payload) }
+        dlg.add_action_callback('ready') { schedule_payload(@app.apply_payload) }
         dlg.add_action_callback('optionsChanged') do |_context, json|
           push_options(@app.options_for(JSON.parse(json)))
         end
@@ -49,7 +61,10 @@ module TagApplier
           result = @app.apply_from_ui(JSON.parse(json))
           execute("window.TagApplier.applyResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('openSettings') { @app.show_settings_dialog }
+        dlg.add_action_callback('openSettings') do
+          puts '[TAG Applier] open settings requested'
+          @app.show_settings_dialog
+        end
         dlg.add_action_callback('enforceMinSize') do
           width, height = dlg.get_size
           next if width == MIN_WIDTH && height == MIN_HEIGHT
@@ -68,6 +83,19 @@ module TagApplier
 
       def execute(script)
         @dialog.execute_script(script) if @dialog
+      end
+
+      def dialog_visible?
+        @dialog && @dialog.visible?
+      rescue StandardError
+        false
+      end
+
+      def schedule_payload(payload)
+        push_payload(payload)
+        return unless defined?(::UI) && ::UI.respond_to?(:start_timer)
+
+        ::UI.start_timer(0.1, false) { push_payload(payload) }
       end
 
       def html
@@ -521,7 +549,12 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
-                document.addEventListener("DOMContentLoaded", () => {
+                let eventsBound = false;
+
+                function bindEvents() {
+                  if (eventsBound) return;
+                  eventsBound = true;
+
                   window.addEventListener("focus", syncLatestOptions);
                   window.addEventListener("resize", () => {
                     if (window.sketchup) window.sketchup.enforceMinSize();
@@ -576,7 +609,13 @@ module TagApplier
                     if (window.sketchup) window.sketchup.openSettings();
                   });
                   if (window.sketchup) window.sketchup.ready();
-                });
+                }
+
+                if (document.readyState === "loading") {
+                  document.addEventListener("DOMContentLoaded", bindEvents);
+                } else {
+                  bindEvents();
+                }
 
                 return { init, updateOptions, applyResult };
               })();
