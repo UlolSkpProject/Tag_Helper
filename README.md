@@ -4,6 +4,8 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 TAG 후보를 적용합니다.
 
+작성자: DKIM
+
 ## 주요 기능
 
 - SketchUp `HtmlDialog` 기반 Apply Tag UI
@@ -32,11 +34,11 @@ TAG Applier > Apply Tag
 
 ```text
 TagMagician/
-  core.rb
+  tag_helper.rb
   README.md
 
-  tag_applier/
-    app.rb
+  tag_helper/
+    core.rb
 
     data/
       subway_structure_tags.json
@@ -61,7 +63,7 @@ TagMagician/
 
     ui/
       settings_dialog.rb
-      tag_applier_dialog.rb
+      tag_helper_dialog.rb
 ```
 
 ## 설치
@@ -74,16 +76,16 @@ TagMagician/
 C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 ```
 
-`core.rb`가 Extension entry point입니다.
+`tag_helper.rb`가 Extension entry point입니다.
 
 개발용 로더를 사용하는 경우 `dkim_dev_loader.rb`의 `DEV_EXTENSIONS`에 다음 형태로 등록합니다.
 
 ```ruby
 {
-  id:    :tag_applier,
+  id:    :tag_helper,
   name:  "TAG Applier",
   root:  "#{DEV_ROOT}/TagMagician",
-  entry: "#{DEV_ROOT}/TagMagician/core.rb"
+  entry: "#{DEV_ROOT}/TagMagician/tag_helper.rb"
 }
 ```
 
@@ -92,7 +94,7 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 SketchUp Ruby Console에서 다음처럼 로드할 수 있습니다.
 
 ```ruby
-load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/core.rb'
+load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper.rb'
 ```
 
 ## 사용 방법
@@ -143,7 +145,7 @@ B01 ~ B07 -> B01B07
 기준 데이터는 다음 파일에서 관리합니다.
 
 ```text
-tag_applier/data/subway_structure_tags.json
+tag_helper/data/subway_structure_tags.json
 ```
 
 현재 지원 범위:
@@ -199,7 +201,7 @@ RM_00 ~ RM_99
 
 ## 개발 원칙
 
-Extension entry point는 `core.rb`입니다.
+Extension entry point는 `tag_helper.rb`입니다.
 
 SketchUp API 직접 호출은 주로 infrastructure/service 계층으로 제한합니다.
 

@@ -6,19 +6,19 @@ require 'json'
 module TagApplier
   ROOT_PATH = File.dirname(__FILE__) unless const_defined?(:ROOT_PATH)
 
-  require_relative 'tag_applier/domain/tag_entry'
-  require_relative 'tag_applier/domain/floor_catalog'
-  require_relative 'tag_applier/domain/floor_selection'
-  require_relative 'tag_applier/domain/tag_query'
-  require_relative 'tag_applier/domain/tag_catalog'
-  require_relative 'tag_applier/repository/tag_catalog_repository'
-  require_relative 'tag_applier/infrastructure/settings_store'
-  require_relative 'tag_applier/infrastructure/sketchup_tag_gateway'
-  require_relative 'tag_applier/services/tag_resolver'
-  require_relative 'tag_applier/services/tag_apply_service'
-  require_relative 'tag_applier/ui/tag_applier_dialog'
-  require_relative 'tag_applier/ui/settings_dialog'
-  require_relative 'tag_applier/app'
+  require_relative 'tag_helper/domain/tag_entry'
+  require_relative 'tag_helper/domain/floor_catalog'
+  require_relative 'tag_helper/domain/floor_selection'
+  require_relative 'tag_helper/domain/tag_query'
+  require_relative 'tag_helper/domain/tag_catalog'
+  require_relative 'tag_helper/repository/tag_catalog_repository'
+  require_relative 'tag_helper/infrastructure/settings_store'
+  require_relative 'tag_helper/infrastructure/sketchup_tag_gateway'
+  require_relative 'tag_helper/services/tag_resolver'
+  require_relative 'tag_helper/services/tag_apply_service'
+  require_relative 'tag_helper/ui/tag_helper_dialog'
+  require_relative 'tag_helper/ui/settings_dialog'
+  require_relative 'tag_helper/core'
 
   class << self
     def app

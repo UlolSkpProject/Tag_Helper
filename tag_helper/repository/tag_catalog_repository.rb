@@ -3,7 +3,7 @@
 module TagApplier
   module Repository
     class TagCatalogRepository
-      DEFAULT_DATA_PATH = File.join(TagApplier::ROOT_PATH, 'tag_applier', 'data', 'subway_structure_tags.json').freeze
+      DEFAULT_DATA_PATH = File.join(TagApplier::ROOT_PATH, 'tag_helper', 'data', 'subway_structure_tags.json').freeze
 
       CODE_CLASSIFICATIONS = {
         'MVFC_01' => ['이동시설', '계단'],

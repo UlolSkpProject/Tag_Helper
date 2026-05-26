@@ -2,7 +2,7 @@
 
 module TagApplier
   module UI
-    class TagApplierDialog
+    class TagHelperDialog
       MIN_WIDTH = 860
       MIN_HEIGHT = 440
 

@@ -23,7 +23,7 @@ module TagApplier
     end
 
     def show_apply_dialog
-      @apply_dialog ||= UI::TagApplierDialog.new(self)
+      @apply_dialog ||= UI::TagHelperDialog.new(self)
       @apply_dialog.show
     end
 
