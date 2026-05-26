@@ -29,7 +29,7 @@ module TagApplier
             scrollable: true,
             resizable: true,
             width: 520,
-            height: 620,
+            height: 430,
             style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
@@ -90,7 +90,7 @@ module TagApplier
               * { box-sizing: border-box; }
               body {
                 margin: 0;
-                padding: 18px 20px;
+                padding: 16px 20px;
                 font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
                 font-size: 13px;
                 color: var(--text);
@@ -149,7 +149,7 @@ module TagApplier
               .actions {
                 display: flex;
                 justify-content: flex-end;
-                margin-top: 20px;
+                margin-top: 16px;
               }
               button {
                 min-width: 110px;
@@ -172,12 +172,12 @@ module TagApplier
               }
               button:active { transform: translateY(0); }
               .message {
-                min-height: 20px;
                 margin-top: 10px;
                 color: var(--success);
                 font-size: 12px;
                 font-weight: 500;
               }
+              .message:empty { display: none; }
             </style>
           </head>
           <body>
