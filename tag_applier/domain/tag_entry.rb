@@ -1,0 +1,47 @@
+# encoding: UTF-8
+
+module TagApplier
+  module Domain
+    class TagEntry
+      FLOOR_PREFIX_PATTERN = /\A([A-Z]\d{2}[A-Z]\d{2})_?(.+)?\z/
+
+      attr_reader :name, :folder, :color, :visible, :used, :division,
+                  :major_category, :minor_category, :major_code, :minor_code,
+                  :code, :raw
+
+      def initialize(attributes)
+        @raw = attributes.dup
+        @name = attributes.fetch(:name).to_s
+        @folder = attributes[:folder].to_s
+        @color = attributes[:color].to_s
+        @visible = attributes.key?(:visible) ? attributes[:visible] : true
+        @used = attributes.key?(:used) ? attributes[:used] : true
+        @division = attributes[:division].to_s
+        @major_category = attributes[:major_category].to_s
+        @minor_category = attributes[:minor_category].to_s
+        @major_code = attributes[:major_code].to_s
+        @minor_code = attributes[:minor_code].to_s
+        @code = attributes[:code].to_s.empty? ? inferred_code : attributes[:code].to_s
+      end
+
+      def floor_prefix
+        match = name.match(FLOOR_PREFIX_PATTERN)
+        match ? match[1] : ''
+      end
+
+      def matches?(query, ignore_division: false)
+        (ignore_division || division == query.division) &&
+          major_category == query.major_category &&
+          minor_category == query.minor_category &&
+          floor_prefix == query.floor_prefix
+      end
+
+      private
+
+      def inferred_code
+        match = name.match(FLOOR_PREFIX_PATTERN)
+        match && match[2] ? match[2].to_s : ''
+      end
+    end
+  end
+end

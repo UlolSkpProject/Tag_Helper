@@ -1,0 +1,1048 @@
+{
+  "categories": [
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "소화전",
+      "minor_code": "FC_01",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "소화기",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "구호물품함",
+      "minor_code": "FC_03",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상벨",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상전화",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "심장전기충격기",
+      "minor_code": "FC_06",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상조명등",
+      "minor_code": "FC_07",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "발신기",
+      "minor_code": "FC_08",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "수신기",
+      "minor_code": "FC_09",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상용승강기",
+      "minor_code": "FC_10",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "구조대",
+      "minor_code": "FC_11",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "피난사다리",
+      "minor_code": "FC_12",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "경계구역",
+      "minor_code": "RM_01",
+      "editable_facility_code_suffix": true,
+      "remarks": [
+        "복수의 경계구역 존재 시 시설구분 01~ 넘버링",
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "매표시설",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "장애인승차위치판",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "개찰구",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "화장실",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "출입구",
+      "minor_code": "RM_03",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "수유실",
+      "minor_code": "RM_04"
+    },
+    {
+      "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "비상구",
+      "minor_code": "RM_05"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "스크린도어",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "계단",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "에스컬레이터",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "엘리베이터",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "장애인리프트",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "무빙워크",
+      "minor_code": "FC_06"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "종합안내도",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "층별안내도",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "주변안내도",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "전철노선도",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "안내소",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "안내데스크",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "자판기",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "디지털뷰어",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "전화부스",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "물품보관함",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "무인발급기",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "고객서비스센터",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "유실물센터",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "상점",
+      "minor_code": "RM_03"
+    },
+    {
+      "division": "지하철",
+      "major_category": "기타",
+      "major_code": "ET",
+      "minor_category": "지하철탑승위치",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "소화전",
+      "minor_code": "FC_01",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "소화기",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "구호물품함",
+      "minor_code": "FC_03",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상벨",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상전화",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "심장전기충격기",
+      "minor_code": "FC_06",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상조명등",
+      "minor_code": "FC_07",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "방화셔터",
+      "minor_code": "FC_08"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "완강기",
+      "minor_code": "FC_09",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "간이완강기",
+      "minor_code": "FC_10",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "발신기",
+      "minor_code": "FC_11",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "수신기",
+      "minor_code": "FC_12",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "비상용승강기",
+      "minor_code": "RM_01",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "구조대",
+      "minor_code": "RM_02",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "피난사다리",
+      "minor_code": "RM_03",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "미끄럼대",
+      "minor_code": "RM_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "방재시설",
+      "major_code": "FF",
+      "minor_category": "경계구역",
+      "minor_code": "RM_05",
+      "editable_facility_code_suffix": true,
+      "remarks": [
+        "복수의 경계구역 존재 시 시설구분 01~ 넘버링",
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "매표시설",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "행정실",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "회의실",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "전시실",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "갤러리",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "공연장",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "교육실",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "관리실",
+      "minor_code": "RM_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "민원실",
+      "minor_code": "RM_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "체육시설공간",
+      "minor_code": "RM_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "의료시설",
+      "minor_code": "RM_06"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "병실",
+      "minor_code": "RM_07"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "공조실",
+      "minor_code": "RM_08"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "세면공간",
+      "minor_code": "RM_09"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "휴게공간",
+      "minor_code": "RM_10"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "집무실",
+      "minor_code": "RM_11"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "개찰구",
+      "minor_code": "RM_12"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "화장실",
+      "minor_code": "RM_13"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "출입구",
+      "minor_code": "RM_14",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "수유실",
+      "minor_code": "RM_15"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "비상구",
+      "minor_code": "RM_16",
+      "remarks": [
+        "소방 POI 조사대상"
+      ]
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "주차장",
+      "minor_code": "RM_17"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "자료실",
+      "minor_code": "RM_18"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "기타 공간",
+      "minor_code": "RM_19"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "계단",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "엘리베이터",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "에스컬레이터",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "장애인이동시설",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "엘리베이터(공간)",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "에스컬레이터(공간)",
+      "minor_code": "FC_06"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "종합안내도",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "층별안내도",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "행사안내도",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "게시판",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "안내소",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "안내시설",
+      "major_code": "IF",
+      "minor_category": "안내데스크",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "자판기",
+      "minor_code": "FC_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "키오스크",
+      "minor_code": "FC_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "판매시설",
+      "minor_code": "FC_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "무인발급기",
+      "minor_code": "FC_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "전화부스",
+      "minor_code": "FC_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "물품보관함",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "유실물센터",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "카페",
+      "minor_code": "RM_03"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "고객서비스센터",
+      "minor_code": "RM_04"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "편의시설",
+      "major_code": "CV",
+      "minor_category": "식당",
+      "minor_code": "RM_05"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "기타",
+      "major_code": "ET",
+      "minor_category": "기타",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "기타",
+      "major_code": "ET",
+      "minor_category": "기타 공간",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "벽",
+      "minor_code": "WL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "바닥",
+      "minor_code": "FL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "천장",
+      "minor_code": "CL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "기둥",
+      "minor_code": "PL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "문",
+      "minor_code": "DR"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "창문",
+      "minor_code": "WD"
+    }
+  ],
+  "folders": [
+    "지하철/이동시설/계단",
+    "지하철/이동시설/에스컬레이터",
+    "지하철/이동시설/엘리베이터",
+    "지하철/편의시설/화장실",
+    "지하철/방재시설/소화전",
+    "지하철/안내시설/안내표지",
+    "지하철/중요시설/전기실",
+    "지하철/기타/기타",
+    "지하철/구조/벽",
+    "지하철/구조/기둥",
+    "지하철/구조/슬래브",
+    "지하철/구조/보"
+  ],
+  "tags": [
+    {
+      "name": "B01B07_MVFC_01",
+      "folder": "지하철/이동시설/계단",
+      "color": "#7C3AED",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "이동시설",
+      "minor_category": "계단",
+      "code": "MVFC_01"
+    },
+    {
+      "name": "B01B07_MVFC_02",
+      "folder": "지하철/이동시설/에스컬레이터",
+      "color": "#2563EB",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "이동시설",
+      "minor_category": "에스컬레이터",
+      "code": "MVFC_02"
+    },
+    {
+      "name": "B01B07_MVFC_04",
+      "folder": "지하철/이동시설/엘리베이터",
+      "color": "#0891B2",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "이동시설",
+      "minor_category": "엘리베이터",
+      "code": "MVFC_04"
+    },
+    {
+      "name": "B07B08_MVFC_01",
+      "folder": "지하철/이동시설/계단",
+      "color": "#7C3AED",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "이동시설",
+      "minor_category": "계단",
+      "code": "MVFC_01"
+    },
+    {
+      "name": "B01B01_AMNT_01",
+      "folder": "지하철/편의시설/화장실",
+      "color": "#16A34A",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "편의시설",
+      "minor_category": "화장실",
+      "code": "AMNT_01"
+    },
+    {
+      "name": "B01B01_FIRE_01",
+      "folder": "지하철/방재시설/소화전",
+      "color": "#DC2626",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "방재시설",
+      "minor_category": "소화전",
+      "code": "FIRE_01"
+    },
+    {
+      "name": "B01B01_SIGN_01",
+      "folder": "지하철/안내시설/안내표지",
+      "color": "#F59E0B",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "안내시설",
+      "minor_category": "안내표지",
+      "code": "SIGN_01"
+    },
+    {
+      "name": "B01B01_IMPT_01",
+      "folder": "지하철/중요시설/전기실",
+      "color": "#4B5563",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "중요시설",
+      "minor_category": "전기실",
+      "code": "IMPT_01"
+    },
+    {
+      "name": "B01B01_ETC_01",
+      "folder": "지하철/기타/기타",
+      "color": "#6B7280",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "기타",
+      "minor_category": "기타",
+      "code": "ETC_01"
+    },
+    {
+      "name": "F01F01_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B01B01_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B02B02_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B01B01_ISCL",
+      "folder": "지하철/구조/기둥",
+      "color": "#475569",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "기둥",
+      "code": "ISCL"
+    },
+    {
+      "name": "B01B01_ISSL",
+      "folder": "지하철/구조/슬래브",
+      "color": "#334155",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "슬래브",
+      "code": "ISSL"
+    },
+    {
+      "name": "B01B01_ISBM",
+      "folder": "지하철/구조/보",
+      "color": "#1F2937",
+      "visible": true,
+      "used": true,
+      "division": "지하철",
+      "major_category": "구조",
+      "minor_category": "보",
+      "code": "ISBM"
+    }
+  ]
+}
