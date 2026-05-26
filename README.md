@@ -1,0 +1,230 @@
+# TAG Applier
+
+SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기반 Tag를 적용하는 Ruby Extension입니다.
+
+사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 TAG 후보를 적용합니다.
+
+## 주요 기능
+
+- SketchUp `HtmlDialog` 기반 Apply Tag UI
+- 우클릭 컨텍스트 메뉴에서 실행
+- 객체코드표 기반 TAG 후보 자동 계산
+- 일반 시설 단일 층 선택
+- 이동시설 층 범위 선택
+- 경계구역 시설구분 번호 직접 입력 및 증감
+- 비고 표시
+- Settings 저장 및 복원
+- 지상층/지하층 수 기반 층 목록 생성
+- 라이트/다크/시스템 테마 설정
+- SketchUp Tag 및 Tag Folder 생성/재사용
+
+## 실행 메뉴
+
+SketchUp에서 Group 또는 Component Instance를 선택한 뒤 우클릭합니다.
+
+```text
+TAG Applier > Apply Tag
+```
+
+현재 `Extensions` 메뉴에는 TAG Applier 항목을 등록하지 않습니다.
+
+## 파일 구조
+
+```text
+TagMagician/
+  core.rb
+  README.md
+
+  tag_applier/
+    app.rb
+
+    data/
+      subway_structure_tags.json
+
+    repository/
+      tag_catalog_repository.rb
+
+    domain/
+      floor_catalog.rb
+      floor_selection.rb
+      tag_catalog.rb
+      tag_entry.rb
+      tag_query.rb
+
+    services/
+      tag_apply_service.rb
+      tag_resolver.rb
+
+    infrastructure/
+      settings_store.rb
+      sketchup_tag_gateway.rb
+
+    ui/
+      settings_dialog.rb
+      tag_applier_dialog.rb
+```
+
+## 설치
+
+### 개발 환경
+
+이 저장소는 SketchUp 개발 폴더 아래에 배치하는 구조를 기준으로 합니다.
+
+```text
+C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
+```
+
+`core.rb`가 Extension entry point입니다.
+
+개발용 로더를 사용하는 경우 `dkim_dev_loader.rb`의 `DEV_EXTENSIONS`에 다음 형태로 등록합니다.
+
+```ruby
+{
+  id:    :tag_applier,
+  name:  "TAG Applier",
+  root:  "#{DEV_ROOT}/TagMagician",
+  entry: "#{DEV_ROOT}/TagMagician/core.rb"
+}
+```
+
+### 직접 로드
+
+SketchUp Ruby Console에서 다음처럼 로드할 수 있습니다.
+
+```ruby
+load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/core.rb'
+```
+
+## 사용 방법
+
+1. SketchUp에서 Group 또는 Component Instance를 선택합니다.
+2. 우클릭 후 `TAG Applier > Apply Tag`를 선택합니다.
+3. Apply Tag 창에서 `구분`, `대분류`, `중분류`, `층`을 선택합니다.
+4. TAG 후보를 확인합니다.
+5. `Apply`를 누릅니다.
+
+선택된 모든 Entity에 동일한 Tag가 적용됩니다.
+
+## TAG 생성 규칙
+
+TAG 이름은 다음 형식으로 생성됩니다.
+
+```text
+층prefix_구분코드_구조코드_시설구분
+```
+
+예:
+
+```text
+F01F01_FF_FC_01
+B01B07_MV_FC_04
+F01F01_IS_WL
+```
+
+### 층 prefix
+
+일반 분류는 단일 층을 사용합니다.
+
+```text
+F01 -> F01F01
+B01 -> B01B01
+```
+
+이동시설은 층 범위를 사용합니다.
+
+```text
+B01 ~ B07 -> B01B07
+```
+
+사용자가 역순으로 선택해도 Settings의 층 목록 순서를 기준으로 자동 정렬합니다.
+
+## 분류 데이터
+
+기준 데이터는 다음 파일에서 관리합니다.
+
+```text
+tag_applier/data/subway_structure_tags.json
+```
+
+현재 지원 범위:
+
+- 지하철
+- 공공시설건물
+- 구조
+
+구조 분류는 구분과 무관하게 사용할 수 있도록 별도 구분으로 제공됩니다.
+
+## Settings
+
+Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
+
+설정 가능한 항목:
+
+- 테마: 시스템, 라이트, 다크
+- 기본 구분: 지하철, 공공시설건물
+- 지상층 수
+- 지하층 수
+- 기본 층
+
+층 목록은 지상층/지하층 수를 기준으로 자동 생성됩니다.
+
+```text
+지상층: 내림차순  F03, F02, F01
+지하층: 오름차순  B01, B02, B03
+```
+
+예:
+
+```text
+지상층 1, 지하층 6
+=> F01, B01, B02, B03, B04, B05, B06
+```
+
+설정은 `Sketchup.write_default`로 저장되며 SketchUp 세션이 끝나도 유지됩니다.
+
+## 비고 및 시설구분
+
+일부 중분류는 비고를 표시합니다.
+
+예:
+
+- 소방 POI 조사대상
+- 복수의 경계구역 존재 시 시설구분 01~ 넘버링
+
+경계구역은 시설구분 번호를 수정할 수 있습니다.
+
+```text
+RM_00 ~ RM_99
+```
+
+## 개발 원칙
+
+Extension entry point는 `core.rb`입니다.
+
+SketchUp API 직접 호출은 주로 infrastructure/service 계층으로 제한합니다.
+
+- `infrastructure/sketchup_tag_gateway.rb`
+  - SketchUp model/layers/tag API 래핑
+  - Tag 생성 및 조회
+  - Tag Folder 생성
+  - Entity Tag 적용
+
+- `services/tag_apply_service.rb`
+  - 선택 Entity에 Tag 적용
+  - SketchUp operation 트랜잭션 관리
+
+도메인 계층은 SketchUp API 없이 테스트 가능한 구조를 유지합니다.
+
+## 검증
+
+Ruby 문법 검사는 다음 명령으로 수행할 수 있습니다.
+
+```powershell
+Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
+```
+
+## 참고
+
+SketchUp에서 이미 등록된 메뉴 항목은 같은 세션 안에서 즉시 제거되지 않을 수 있습니다.
+
+현재 코드 기준으로 TAG Applier는 `Extensions` 메뉴에 등록하지 않고, 우클릭 컨텍스트 메뉴만 등록합니다.
