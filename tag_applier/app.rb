@@ -78,6 +78,7 @@ module TagApplier
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
       {
+        settings: settings_payload,
         selection: selection,
         major_categories: @catalog.major_categories(selection[:division]),
         minor_categories: @catalog.minor_categories(selection[:division], selection[:major_category]),

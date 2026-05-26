@@ -13,9 +13,11 @@ module TagApplier
         to_floor: 'F01',
         ground_count: 1,
         basement_count: 8,
-        floors: Domain::FloorCatalog::DEFAULT_FLOORS
+        floors: Domain::FloorCatalog::DEFAULT_FLOORS,
+        theme: 'system'
       }.freeze
       DIVISIONS = %w[지하철 공공시설건물].freeze
+      THEMES = %w[system light dark].freeze
 
       LAST_KEYS = %i[division major_category minor_category floor from_floor to_floor].freeze
 
@@ -32,7 +34,8 @@ module TagApplier
           to_floor: DEFAULTS[:to_floor],
           ground_count: ground_count,
           basement_count: basement_count,
-          floors: floors
+          floors: floors,
+          theme: normalize_theme(saved[:theme] || read_string('theme', DEFAULTS[:theme]))
         }
       end
 
@@ -48,7 +51,8 @@ module TagApplier
           floor: normalize_floor(hash[:floor], normalized_floors),
           ground_count: ground_count,
           basement_count: basement_count,
-          floors: normalized_floors
+          floors: normalized_floors,
+          theme: normalize_theme(hash[:theme])
         }
 
         @settings_snapshot = snapshot
@@ -95,6 +99,7 @@ module TagApplier
         write('ground_count', snapshot[:ground_count])
         write('basement_count', snapshot[:basement_count])
         write('floors', JSON.generate(snapshot[:floors]))
+        write('theme', snapshot[:theme])
       end
 
       def normalize_floors(value)
@@ -126,6 +131,11 @@ module TagApplier
       def normalize_division(value)
         normalized = value.to_s.strip
         DIVISIONS.include?(normalized) ? normalized : DEFAULTS[:division]
+      end
+
+      def normalize_theme(value)
+        normalized = value.to_s.strip
+        THEMES.include?(normalized) ? normalized : DEFAULTS[:theme]
       end
 
       def normalize_floor(value, floors)

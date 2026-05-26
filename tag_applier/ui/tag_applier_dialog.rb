@@ -124,6 +124,24 @@ module TagApplier
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
   --shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
+body.theme-dark {
+  color-scheme: dark;
+  --border: #334155;
+  --border-focus: #818cf8;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --primary: #818cf8;
+  --primary-dark: #6366f1;
+  --primary-light: #312e81;
+  --surface: #0f172a;
+  --surface-card: #1e293b;
+  --accent: #fbbf24;
+  --success: #34d399;
+  --danger-bg: #450a0a;
+  --danger-text: #fecaca;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
+  --shadow: 0 4px 12px rgba(0,0,0,0.35);
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -296,6 +314,7 @@ select:focus, input:focus {
   line-height: 1.5;
   font-size: 12px;
 }
+.theme-dark .remarks { color: var(--text); }
 .remarks:empty::before {
   content: "비고 없음";
   color: #cbd5e1;
@@ -378,6 +397,7 @@ button.primary:disabled {
   transition: all 0.15s;
   box-shadow: var(--shadow-sm);
 }
+.theme-dark .icon-button { color: var(--muted); }
 .icon-button:hover {
   background: var(--primary-light);
   border-color: var(--primary);
@@ -546,6 +566,16 @@ button.primary:disabled {
                   status.className = "status" + (resolution.status === "none" ? " none" : "");
                 }
 
+                function resolvedTheme(theme) {
+                  if (theme === "dark" || theme === "light") return theme;
+                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                }
+
+                function applyTheme(settings) {
+                  const theme = settings && settings.theme ? settings.theme : "system";
+                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                }
+
                 function renderCategoryDetail(detail) {
                   detail = detail || {};
                   const wrap = el("facilityCodeWrap");
@@ -579,6 +609,7 @@ button.primary:disabled {
 
                 function renderBase(nextPayload) {
                   payload = nextPayload;
+                  applyTheme(payload.settings || {});
                   Object.assign(state, payload.selection || {});
                   minorCategories = payload.minor_categories || [];
 
@@ -595,6 +626,7 @@ button.primary:disabled {
                 }
 
                 function updateOptions(nextPayload) {
+                  applyTheme(nextPayload.settings || (payload && payload.settings) || {});
                   Object.assign(state, nextPayload.selection || {});
                   minorCategories = nextPayload.minor_categories || [];
                   state.major_category = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_category);

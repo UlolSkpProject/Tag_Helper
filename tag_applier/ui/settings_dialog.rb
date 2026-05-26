@@ -87,6 +87,18 @@ module TagApplier
                 --success: #10b981;
                 --radius: 6px;
               }
+              body.theme-dark {
+                --border: #334155;
+                --border-focus: #818cf8;
+                --text: #e5e7eb;
+                --muted: #94a3b8;
+                --primary: #818cf8;
+                --primary-dark: #6366f1;
+                --primary-light: #312e81;
+                --surface: #0f172a;
+                --surface-card: #1e293b;
+                --success: #34d399;
+              }
               * { box-sizing: border-box; }
               body {
                 margin: 0;
@@ -182,6 +194,14 @@ module TagApplier
           </head>
           <body>
             <div class="field">
+              <label for="theme">테마</label>
+              <select id="theme">
+                <option value="system">시스템</option>
+                <option value="light">라이트</option>
+                <option value="dark">다크</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="division">기본 구분</label>
               <select id="division">
                 <option value="지하철">지하철</option>
@@ -217,6 +237,15 @@ module TagApplier
             <script>
               window.TagApplierSettings = (() => {
                 const el = (id) => document.getElementById(id);
+
+                function resolvedTheme(theme) {
+                  if (theme === "dark" || theme === "light") return theme;
+                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                }
+
+                function applyTheme(theme) {
+                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                }
 
                 function defaultFloorName(prefix, index) {
                   return prefix + String(index).padStart(2, "0");
@@ -274,6 +303,8 @@ module TagApplier
                 }
 
                 function init(payload) {
+                  el("theme").value = payload.theme || "system";
+                  applyTheme(el("theme").value);
                   el("division").value = payload.division || "지하철";
                   el("groundCount").value = payload.ground_count || 1;
                   el("basementCount").value = payload.basement_count || 0;
@@ -287,6 +318,7 @@ module TagApplier
                   const floors = normalizeFloors(generatedFloors(groundCount, basementCount));
                   setDefaultFloorOptions(el("floor").value);
                   return {
+                    theme: el("theme").value,
                     division: el("division").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
@@ -309,6 +341,7 @@ module TagApplier
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
+                  el("theme").addEventListener("change", () => applyTheme(el("theme").value));
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
                     if (payload.ground_count === 0 && payload.basement_count === 0) {
