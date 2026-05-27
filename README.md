@@ -6,6 +6,8 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 작성자: DKIM
 
+버전: 1.0.1
+
 ## 주요 기능
 
 - SketchUp `HtmlDialog` 기반 Apply Tag UI
@@ -39,6 +41,7 @@ TagMagician/
 
   tag_helper/
     core.rb
+    app.rb
 
     data/
       subway_structure_tags.json
@@ -84,7 +87,7 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 {
   id:    :tag_helper,
   name:  "TAG Applier",
-  root:  "#{DEV_ROOT}/TagMagician",
+  root:  "#{DEV_ROOT}/TagMagician/tag_helper",
   entry: "#{DEV_ROOT}/TagMagician/tag_helper.rb"
 }
 ```
@@ -202,6 +205,9 @@ RM_00 ~ RM_99
 ## 개발 원칙
 
 Extension entry point는 `tag_helper.rb`입니다.
+
+`tag_helper.rb`는 `SketchupExtension` 메타데이터와 등록만 담당합니다.
+실제 로딩과 메뉴 등록은 `tag_helper/core.rb`에서 처리하고, use case orchestration은 `tag_helper/app.rb`가 담당합니다.
 
 SketchUp API 직접 호출은 주로 infrastructure/service 계층으로 제한합니다.
 
