@@ -122,11 +122,7 @@ module TagApplier
       end
 
       def generated_folder(query, category)
-        if global_major?(query.major_category)
-          "구조/#{query.minor_category}"
-        else
-          "#{query.division}/#{query.major_category}/#{query.minor_category}"
-        end
+        [query.division, query.major_category].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
       end
 
       def global_major?(major_category)

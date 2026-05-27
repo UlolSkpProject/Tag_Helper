@@ -54,16 +54,19 @@ module TagApplier
         code = hash['code'].to_s.empty? ? code_from_name(name) : hash['code'].to_s
         inferred_major, inferred_minor = classification_for(code)
         folder_parts = folder_parts(hash['folder'])
+        division = value_or(hash['division'], folder_parts[0], '지하철')
+        major_category = value_or(hash['major_category'], inferred_major, folder_parts[1])
+        minor_category = value_or(hash['minor_category'], inferred_minor, folder_parts[2])
 
         {
           name: name,
-          folder: hash['folder'],
+          folder: folder_name_for(division, major_category),
           color: hash['color'],
           visible: hash.key?('visible') ? hash['visible'] : true,
           used: hash.key?('used') ? hash['used'] : true,
-          division: value_or(hash['division'], folder_parts[0], '지하철'),
-          major_category: value_or(hash['major_category'], inferred_major, folder_parts[1]),
-          minor_category: value_or(hash['minor_category'], inferred_minor, folder_parts[2]),
+          division: division,
+          major_category: major_category,
+          minor_category: minor_category,
           major_code: hash['major_code'],
           minor_code: hash['minor_code'],
           code: code
@@ -95,6 +98,10 @@ module TagApplier
 
       def value_or(*values)
         values.map { |value| value.to_s.strip }.find { |value| !value.empty? }.to_s
+      end
+
+      def folder_name_for(division, major_category)
+        [division, major_category].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
       end
     end
   end
