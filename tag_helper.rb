@@ -1,10 +1,24 @@
 # encoding: UTF-8
 
 require 'sketchup.rb'
+require 'extensions.rb'
 require 'json'
 
 module TagApplier
   ROOT_PATH = File.dirname(__FILE__) unless const_defined?(:ROOT_PATH)
+  EXTENSION_NAME = 'Seoul IndoorGIS Tag Helper'.freeze unless const_defined?(:EXTENSION_NAME)
+  EXTENSION_VERSION = '0.1.0'.freeze unless const_defined?(:EXTENSION_VERSION)
+  EXTENSION_CREATOR = 'DKIM'.freeze unless const_defined?(:EXTENSION_CREATOR)
+  EXTENSION_COPYRIGHT = 'Copyright 2026 DKIM. All rights reserved.'.freeze unless const_defined?(:EXTENSION_COPYRIGHT)
+  EXTENSION_DESCRIPTION = '객체코드표 기반 SketchUp Tag 적용 도구입니다. 선택한 Group 또는 Component Instance에 구분, 대분류, 중분류, 층 조건으로 계산한 Tag를 적용합니다.'.freeze unless const_defined?(:EXTENSION_DESCRIPTION)
+
+  unless const_defined?(:EXTENSION)
+    EXTENSION = SketchupExtension.new(EXTENSION_NAME, __FILE__)
+    EXTENSION.description = EXTENSION_DESCRIPTION
+    EXTENSION.version = EXTENSION_VERSION
+    EXTENSION.creator = EXTENSION_CREATOR
+    EXTENSION.copyright = EXTENSION_COPYRIGHT
+  end
 
   require_relative 'tag_helper/domain/tag_entry'
   require_relative 'tag_helper/domain/floor_catalog'
