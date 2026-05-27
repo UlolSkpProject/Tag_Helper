@@ -80,6 +80,7 @@ module TagApplier
       {
         settings: settings_payload,
         selection: selection,
+        divisions: @catalog.divisions,
         major_categories: @catalog.major_categories(selection[:division]),
         minor_categories: @catalog.minor_categories(selection[:division], selection[:major_category]),
         category_detail: category_detail(selection),

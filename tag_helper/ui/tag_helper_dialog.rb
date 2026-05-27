@@ -629,6 +629,7 @@ button.primary:disabled {
                   applyTheme(nextPayload.settings || (payload && payload.settings) || {});
                   Object.assign(state, nextPayload.selection || {});
                   minorCategories = nextPayload.minor_categories || [];
+                  state.division = setOptions(el("division"), nextPayload.divisions || [], state.division);
                   state.major_category = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_category);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), nextPayload.floors || [], state.floor);
