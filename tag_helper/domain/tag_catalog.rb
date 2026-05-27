@@ -14,7 +14,8 @@ module TagApplier
       end
 
       def divisions
-        unique_preserve(category_values(:division) + entries.map(&:division))
+        division_values = category_values(:division) + entries.map(&:division)
+        unique_preserve(division_values.reject { |division| global_division?(division) })
       end
 
       def major_categories(division)
@@ -127,6 +128,12 @@ module TagApplier
 
       def global_major?(major_category)
         GLOBAL_MAJOR_CATEGORIES.include?(major_category.to_s)
+      end
+
+      def global_division?(division)
+        categories.any? do |category|
+          category[:division].to_s == division.to_s && global_major?(category[:major_category])
+        end
       end
 
       def resolved_minor_code(category, query)
