@@ -37,6 +37,31 @@ module TagApplier
         end
       end
 
+      def normalize_movement_tag_floor_order(order_policy:)
+        result = { updated: 0, skipped: 0 }
+        return result if order_policy.to_s == Domain::FloorSelection::ORDER_NONE
+
+        transaction('Normalize Movement TAG Floor Order') do
+          layers.to_a.each do |tag|
+            current_name = tag.respond_to?(:name) ? tag.name.to_s : ''
+            next_name = normalized_movement_tag_name(current_name, order_policy)
+            next if next_name == current_name
+
+            if layers[next_name]
+              result[:skipped] += 1
+              next
+            end
+
+            tag.name = next_name
+            result[:updated] += 1
+          rescue StandardError
+            result[:skipped] += 1
+          end
+        end
+
+        result
+      end
+
       private
 
       def model
@@ -91,6 +116,27 @@ module TagApplier
 
         hex = match[1]
         [hex[0, 2], hex[2, 2], hex[4, 2]].map { |part| part.to_i(16) }
+      end
+
+      def normalized_movement_tag_name(name, order_policy)
+        match = name.to_s.match(/\A([FB]\d{2})([FB]\d{2})(_?)(MV.+)\z/)
+        return name unless match
+
+        from_floor = match[1]
+        to_floor = match[2]
+        return name if from_floor == to_floor
+
+        floors = [from_floor, to_floor].sort_by { |floor| floor_rank(floor) }
+        floors.reverse! if order_policy.to_s == Domain::FloorSelection::ORDER_DESCENDING
+        "#{floors.join}#{match[3]}#{match[4]}"
+      end
+
+      def floor_rank(value)
+        match = value.to_s.match(/\A([FB])(\d{2})\z/)
+        return 0 unless match
+
+        number = match[2].to_i
+        match[1] == 'B' ? -number : number
       end
     end
   end

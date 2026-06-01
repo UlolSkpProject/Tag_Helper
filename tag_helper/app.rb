@@ -74,6 +74,20 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def normalize_existing_movement_tags
+      settings = @settings_store.settings
+      result = @tag_gateway.normalize_movement_tag_floor_order(
+        order_policy: settings[:movement_floor_order]
+      )
+      {
+        ok: true,
+        message: "이동시설 TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
+        result: result
+      }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def options_for(selection_hash)
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
@@ -182,7 +196,12 @@ module TagApplier
     def build_query(hash)
       major = hash[:major_category].to_s
       floor_selection = if major == MOVEMENT_MAJOR_CATEGORY
-                          Domain::FloorSelection.range(hash[:from_floor], hash[:to_floor], @floor_catalog)
+                          Domain::FloorSelection.range(
+                            hash[:from_floor],
+                            hash[:to_floor],
+                            @floor_catalog,
+                            order_policy: @settings_store.settings[:movement_floor_order]
+                          )
                         else
                           Domain::FloorSelection.single(hash[:floor], @floor_catalog)
                         end

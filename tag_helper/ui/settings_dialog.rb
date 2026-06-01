@@ -29,7 +29,7 @@ module TagApplier
             scrollable: true,
             resizable: true,
             width: 520,
-            height: 430,
+            height: 520,
             style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
@@ -43,6 +43,10 @@ module TagApplier
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
           execute("window.TagApplierSettings.saveResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('normalizeMovementTags') do
+          result = @app.normalize_existing_movement_tags
+          execute("window.TagApplierSettings.normalizeResult(#{JSON.generate(result)})")
         end
       end
 
@@ -183,6 +187,18 @@ module TagApplier
                 transform: translateY(-1px);
               }
               button:active { transform: translateY(0); }
+              button.secondary {
+                width: 100%;
+                min-width: 0;
+                background: var(--surface-card);
+                color: var(--primary);
+                border: 1px solid var(--primary);
+                box-shadow: none;
+              }
+              button.secondary:hover {
+                background: var(--primary-light);
+                box-shadow: none;
+              }
               .message {
                 margin-top: 10px;
                 color: var(--success);
@@ -228,6 +244,17 @@ module TagApplier
             <div class="field">
               <label for="floor">기본 층</label>
               <select id="floor"></select>
+            </div>
+            <div class="field">
+              <label for="movementFloorOrder">이동시설 TAG 층 순서</label>
+              <select id="movementFloorOrder">
+                <option value="ascending">오름차순: 아래 층 먼저</option>
+                <option value="descending">내림차순: 위 층 먼저</option>
+                <option value="none">없음: 작성 순서 유지</option>
+              </select>
+            </div>
+            <div class="field">
+              <button id="normalizeMovementTags" class="secondary" type="button">기존 이동시설 TAG 일괄 수정</button>
             </div>
             <div class="actions">
               <button id="save" type="button">Save</button>
@@ -305,6 +332,7 @@ module TagApplier
                 function init(payload) {
                   el("theme").value = payload.theme || "system";
                   applyTheme(el("theme").value);
+                  el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
                   el("division").value = payload.division || "지하철";
                   el("groundCount").value = payload.ground_count || 1;
                   el("basementCount").value = payload.basement_count || 0;
@@ -322,7 +350,8 @@ module TagApplier
                     division: el("division").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
-                    basement_count: basementCount
+                    basement_count: basementCount,
+                    movement_floor_order: el("movementFloorOrder").value
                   };
                 }
 
@@ -336,12 +365,19 @@ module TagApplier
                   el("message").textContent = floors.length > 0 ? "저장 완료: " + floors.join(", ") : "저장 완료";
                 }
 
+                function normalizeResult(result) {
+                  el("message").textContent = result.message || "";
+                }
+
                 document.addEventListener("DOMContentLoaded", () => {
                   el("groundCount").addEventListener("input", rebuildFloors);
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
                   el("theme").addEventListener("change", () => applyTheme(el("theme").value));
+                  el("normalizeMovementTags").addEventListener("click", () => {
+                    if (window.sketchup) window.sketchup.normalizeMovementTags();
+                  });
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
                     if (payload.ground_count === 0 && payload.basement_count === 0) {
@@ -353,7 +389,7 @@ module TagApplier
                   if (window.sketchup) window.sketchup.ready();
                 });
 
-                return { init, saveResult };
+                return { init, saveResult, normalizeResult };
               })();
             </script>
           </body>
