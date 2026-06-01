@@ -3,7 +3,9 @@
 module TagApplier
   module Repository
     class TagCatalogRepository
-      DEFAULT_DATA_PATH = File.join(TagApplier::ROOT_PATH, 'tag_helper', 'data', 'subway_structure_tags.json').freeze
+      DATA_DIR = File.join(TagApplier::ROOT_PATH, 'tag_helper', 'data').freeze
+      DEFAULT_RULE_FILE = 'structure_tags.json'.freeze
+      DEFAULT_DATA_PATH = File.join(DATA_DIR, DEFAULT_RULE_FILE).freeze
 
       CODE_CLASSIFICATIONS = {
         'MVFC_01' => ['이동시설', '계단'],
@@ -21,19 +23,47 @@ module TagApplier
         'ISBM' => ['구조', '보']
       }.freeze
 
-      def initialize(path: DEFAULT_DATA_PATH)
+      def initialize(path: nil, data_dir: DATA_DIR)
+        @data_dir = data_dir
         @path = path
       end
 
-      def load
-        data = JSON.parse(File.read(@path, encoding: 'bom|utf-8'))
+      def load(rule_file: nil)
+        data = JSON.parse(File.read(path_for_rule(rule_file), encoding: 'bom|utf-8'))
         folders = Array(data['folders']).map { |folder| normalize_folder(folder) }.reject(&:empty?)
         categories = Array(data['categories']).map { |category| adapt_category(category) }
         entries = Array(data['tags']).map { |tag| Domain::TagEntry.new(adapt_tag(tag)) }
         Domain::TagCatalog.new(entries: entries, folders: folders, categories: categories)
       end
 
+      def rule_files
+        Dir.glob(File.join(@data_dir, '*.json')).map { |path| File.basename(path) }.sort
+      end
+
+      def read_rule(rule_file)
+        File.read(path_for_rule(rule_file), encoding: 'bom|utf-8')
+      end
+
+      def write_rule(rule_file, content)
+        path = path_for_rule(rule_file)
+        JSON.parse(content.to_s)
+        File.write(path, content.to_s, mode: 'w:UTF-8')
+      end
+
       private
+
+      def path_for_rule(rule_file)
+        return @path if @path
+
+        basename = File.basename(rule_file.to_s)
+        basename = DEFAULT_RULE_FILE if basename.empty?
+        candidate = File.expand_path(File.join(@data_dir, basename))
+        data_root = File.expand_path(@data_dir)
+        raise "Rule file is outside data directory: #{basename}" unless candidate.start_with?(data_root)
+        raise "Rule file not found: #{basename}" unless File.exist?(candidate)
+
+        candidate
+      end
 
       def adapt_category(raw)
         hash = stringify_keys(raw)

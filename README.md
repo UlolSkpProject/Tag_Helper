@@ -44,7 +44,7 @@ TagMagician/
     app.rb
 
     data/
-      subway_structure_tags.json
+      structure_tags.json
 
     repository/
       tag_catalog_repository.rb
@@ -141,15 +141,17 @@ B01 -> B01B01
 B01 ~ B07 -> B01B07
 ```
 
-사용자가 역순으로 선택해도 Settings의 층 목록 순서를 기준으로 자동 정렬합니다.
+이동시설은 사용자가 선택한 순서 그대로 prefix를 생성합니다.
 
 ## 분류 데이터
 
 기준 데이터는 다음 파일에서 관리합니다.
 
 ```text
-tag_helper/data/subway_structure_tags.json
+tag_helper/data/structure_tags.json
 ```
+
+Settings 창에서 `tag_helper/data/*.json` rule 파일을 선택할 수 있고, 선택한 JSON 내용을 직접 편집해 저장할 수 있습니다.
 
 현재 지원 범위:
 
@@ -172,6 +174,7 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 
 - 테마: 시스템, 라이트, 다크
 - 기본 구분: 지하철, 공공시설건물
+- Rule JSON 선택 및 편집
 - 지상층 수
 - 지하층 수
 - 기본 층

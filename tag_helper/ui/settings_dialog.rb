@@ -11,7 +11,7 @@ module TagApplier
         close
         @dialog = nil
         dialog.show
-        schedule_payload(@app.settings_payload)
+        schedule_payload(@app.settings_payload(include_rule_content: true))
       end
 
       def close
@@ -29,7 +29,7 @@ module TagApplier
             scrollable: true,
             resizable: true,
             width: 520,
-            height: 520,
+            height: 720,
             style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
@@ -39,7 +39,11 @@ module TagApplier
       end
 
       def register_callbacks(dlg)
-        dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload) }
+        dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload(include_rule_content: true)) }
+        dlg.add_action_callback('loadRule') do |_context, rule_file|
+          result = @app.rule_payload(rule_file)
+          execute("window.TagApplierSettings.ruleLoaded(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
           execute("window.TagApplierSettings.saveResult(#{JSON.generate(result)})")
@@ -122,7 +126,7 @@ module TagApplier
                 text-transform: uppercase;
                 color: var(--muted);
               }
-              select, input {
+              select, input, textarea {
                 width: 100%;
                 min-height: 34px;
                 padding: 6px 10px;
@@ -135,13 +139,20 @@ module TagApplier
                 appearance: none;
                 -webkit-appearance: none;
               }
+              textarea {
+                min-height: 220px;
+                resize: vertical;
+                line-height: 1.45;
+                font-family: "Consolas", "Courier New", monospace;
+                white-space: pre;
+              }
               select {
                 background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
                 background-repeat: no-repeat;
                 background-position: right 10px center;
                 padding-right: 28px;
               }
-              select:focus, input:focus {
+              select:focus, input:focus, textarea:focus {
                 outline: none;
                 border-color: var(--border-focus);
                 box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
@@ -223,6 +234,14 @@ module TagApplier
                 <option value="지하철">지하철</option>
                 <option value="공공시설건물">공공시설건물</option>
               </select>
+            </div>
+            <div class="field">
+              <label for="ruleFile">Rule JSON</label>
+              <select id="ruleFile"></select>
+            </div>
+            <div class="field">
+              <label for="ruleContent">Rule 편집</label>
+              <textarea id="ruleContent" spellcheck="false"></textarea>
             </div>
             <div class="field">
               <label>층 목록</label>
@@ -334,10 +353,27 @@ module TagApplier
                   applyTheme(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
                   el("division").value = payload.division || "지하철";
-                  el("groundCount").value = payload.ground_count || 1;
-                  el("basementCount").value = payload.basement_count || 0;
+                  setRuleOptions(payload.rule_files || [], payload.rule_file || "structure_tags.json");
+                  el("ruleContent").value = payload.rule_content || "";
+                  if (payload.rule_error) el("message").textContent = payload.rule_error;
+                  el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
+                  el("basementCount").value = payload.basement_count === undefined ? 0 : payload.basement_count;
                   const floors = generatedFloors();
                   renderFloorInputs(floors, payload.floor || floors[0] || "F01");
+                }
+
+                function setRuleOptions(ruleFiles, selected) {
+                  const select = el("ruleFile");
+                  const files = ruleFiles.length > 0 ? ruleFiles : [selected || "structure_tags.json"];
+                  select.innerHTML = "";
+                  files.forEach((file) => {
+                    const option = document.createElement("option");
+                    option.value = file;
+                    option.textContent = file;
+                    option.selected = file === selected;
+                    select.appendChild(option);
+                  });
+                  if (!files.includes(select.value)) select.value = files[0];
                 }
 
                 function readPayload() {
@@ -348,6 +384,8 @@ module TagApplier
                   return {
                     theme: el("theme").value,
                     division: el("division").value,
+                    rule_file: el("ruleFile").value,
+                    rule_content: el("ruleContent").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
@@ -369,6 +407,17 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
+                function ruleLoaded(result) {
+                  if (!result.ok) {
+                    el("message").textContent = result.message || "Rule 로드 실패";
+                    return;
+                  }
+
+                  el("ruleFile").value = result.rule_file;
+                  el("ruleContent").value = result.rule_content || "";
+                  el("message").textContent = "";
+                }
+
                 document.addEventListener("DOMContentLoaded", () => {
                   el("groundCount").addEventListener("input", rebuildFloors);
                   el("groundCount").addEventListener("change", rebuildFloors);
@@ -377,6 +426,9 @@ module TagApplier
                   el("theme").addEventListener("change", () => applyTheme(el("theme").value));
                   el("normalizeMovementTags").addEventListener("click", () => {
                     if (window.sketchup) window.sketchup.normalizeMovementTags();
+                  });
+                  el("ruleFile").addEventListener("change", () => {
+                    if (window.sketchup) window.sketchup.loadRule(el("ruleFile").value);
                   });
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
@@ -389,7 +441,7 @@ module TagApplier
                   if (window.sketchup) window.sketchup.ready();
                 });
 
-                return { init, saveResult, normalizeResult };
+                return { init, saveResult, normalizeResult, ruleLoaded };
               })();
             </script>
           </body>

@@ -15,7 +15,8 @@ module TagApplier
         basement_count: 8,
         floors: Domain::FloorCatalog::DEFAULT_FLOORS,
         theme: 'system',
-        movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING
+        movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
+        rule_file: 'structure_tags.json'
       }.freeze
       DIVISIONS = %w[지하철 공공시설건물].freeze
       THEMES = %w[system light dark].freeze
@@ -28,7 +29,7 @@ module TagApplier
       LAST_KEYS = %i[division major_category minor_category floor from_floor to_floor].freeze
 
       def settings
-        saved = @settings_snapshot || {}
+        saved = @settings_snapshot || saved_settings
         ground_count = normalize_count(saved[:ground_count] || read('ground_count', DEFAULTS[:ground_count]), DEFAULTS[:ground_count])
         basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
         floors = generate_floors(ground_count, basement_count)
@@ -44,7 +45,8 @@ module TagApplier
           theme: normalize_theme(saved[:theme] || read_string('theme', DEFAULTS[:theme])),
           movement_floor_order: normalize_movement_floor_order(
             saved[:movement_floor_order] || read_string('movement_floor_order', DEFAULTS[:movement_floor_order])
-          )
+          ),
+          rule_file: normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
         }
       end
 
@@ -62,7 +64,8 @@ module TagApplier
           basement_count: basement_count,
           floors: normalized_floors,
           theme: normalize_theme(hash[:theme]),
-          movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order])
+          movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
+          rule_file: normalize_rule_file(hash[:rule_file])
         }
 
         @settings_snapshot = snapshot
@@ -111,6 +114,7 @@ module TagApplier
         write('floors', JSON.generate(snapshot[:floors]))
         write('theme', snapshot[:theme])
         write('movement_floor_order', snapshot[:movement_floor_order])
+        write('rule_file', snapshot[:rule_file])
       end
 
       def normalize_floors(value)
@@ -152,6 +156,11 @@ module TagApplier
       def normalize_movement_floor_order(value)
         normalized = value.to_s.strip
         MOVEMENT_FLOOR_ORDERS.include?(normalized) ? normalized : DEFAULTS[:movement_floor_order]
+      end
+
+      def normalize_rule_file(value)
+        normalized = File.basename(value.to_s.strip)
+        normalized.end_with?('.json') ? normalized : DEFAULTS[:rule_file]
       end
 
       def normalize_floor(value, floors)

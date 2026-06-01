@@ -16,7 +16,7 @@ module TagApplier
     end
 
     def reload
-      @catalog = @repository.load
+      @catalog = @repository.load(rule_file: selected_rule_file)
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
       @apply_service = Services::TagApplyService.new(@tag_gateway)
@@ -58,12 +58,41 @@ module TagApplier
       }
     end
 
-    def settings_payload
-      @settings_store.settings
+    def settings_payload(include_rule_content: false)
+      settings = @settings_store.settings
+      rule_file = valid_rule_file(settings[:rule_file])
+      payload = settings.merge(
+        rule_file: rule_file,
+        rule_files: @repository.rule_files
+      )
+      payload[:rule_content] = @repository.read_rule(rule_file) if include_rule_content
+      payload
+    rescue StandardError => e
+      payload = @settings_store.settings.merge(rule_files: @repository.rule_files, rule_error: e.message)
+      payload[:rule_content] = '' if include_rule_content
+      payload
+    end
+
+    def rule_payload(rule_file)
+      normalized = valid_rule_file(rule_file)
+      {
+        ok: true,
+        rule_file: normalized,
+        rule_content: @repository.read_rule(normalized)
+      }
+    rescue StandardError => e
+      {
+        ok: false,
+        rule_file: rule_file.to_s,
+        rule_content: '',
+        message: e.message
+      }
     end
 
     def save_settings(payload)
       puts "[TAG Applier] save_settings input: #{payload.inspect}"
+      hash = symbolize_keys(payload)
+      @repository.write_rule(hash[:rule_file], hash[:rule_content]) if hash.key?(:rule_content)
       @settings_store.save_settings(payload)
       reload
       payload = apply_payload(use_last_selection: false)
@@ -132,6 +161,19 @@ module TagApplier
     end
 
     private
+
+    def selected_rule_file
+      valid_rule_file(@settings_store.settings[:rule_file])
+    end
+
+    def valid_rule_file(rule_file)
+      files = @repository.rule_files
+      normalized = File.basename(rule_file.to_s)
+      return normalized if files.include?(normalized)
+
+      default = Repository::TagCatalogRepository::DEFAULT_RULE_FILE
+      files.include?(default) ? default : files.first.to_s
+    end
 
     def refresh_floor_catalog
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
