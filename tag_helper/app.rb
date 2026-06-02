@@ -58,41 +58,61 @@ module TagApplier
       }
     end
 
-    def settings_payload(include_rule_content: false)
+    def settings_payload
       settings = @settings_store.settings
       rule_file = valid_rule_file(settings[:rule_file])
-      payload = settings.merge(
+      settings.merge(
         rule_file: rule_file,
-        rule_files: @repository.rule_files
+        rule_files: merged_rule_files(rule_file)
       )
-      payload[:rule_content] = @repository.read_rule(rule_file) if include_rule_content
-      payload
     rescue StandardError => e
-      payload = @settings_store.settings.merge(rule_files: @repository.rule_files, rule_error: e.message)
-      payload[:rule_content] = '' if include_rule_content
-      payload
+      @settings_store.settings.merge(rule_files: @repository.rule_files, rule_error: e.message)
     end
 
-    def rule_payload(rule_file)
-      normalized = valid_rule_file(rule_file)
+    def open_rule_file(rule_file)
+      path = @repository.rule_path(valid_rule_file(rule_file))
+      url = "file:///#{path.tr('\\', '/')}"
+      if defined?(::UI) && ::UI.respond_to?(:openURL)
+        ::UI.openURL(url)
+      else
+        system('cmd', '/c', 'start', '', path)
+      end
       {
         ok: true,
-        rule_file: normalized,
-        rule_content: @repository.read_rule(normalized)
+        message: "Opened #{File.basename(path)}"
       }
     rescue StandardError => e
       {
         ok: false,
-        rule_file: rule_file.to_s,
-        rule_content: '',
+        message: e.message
+      }
+    end
+
+    def browse_rule_file
+      selected = if defined?(::UI) && ::UI.respond_to?(:openpanel)
+                   ::UI.openpanel(
+                     'Select Rule JSON',
+                     @repository.data_dir,
+                     'JSON Files|*.json||'
+                   )
+                 end
+      return { ok: false, canceled: true, message: '' } if selected.to_s.empty?
+
+      path = @repository.rule_path(selected)
+      {
+        ok: true,
+        rule_file: path,
+        rule_files: merged_rule_files(path)
+      }
+    rescue StandardError => e
+      {
+        ok: false,
         message: e.message
       }
     end
 
     def save_settings(payload)
       puts "[TAG Applier] save_settings input: #{payload.inspect}"
-      hash = symbolize_keys(payload)
-      @repository.write_rule(hash[:rule_file], hash[:rule_content]) if hash.key?(:rule_content)
       @settings_store.save_settings(payload)
       reload
       payload = apply_payload(use_last_selection: false)
@@ -168,11 +188,22 @@ module TagApplier
 
     def valid_rule_file(rule_file)
       files = @repository.rule_files
-      normalized = File.basename(rule_file.to_s)
-      return normalized if files.include?(normalized)
+      value = rule_file.to_s.strip
+      return value if rule_file_valid?(value)
 
       default = Repository::TagCatalogRepository::DEFAULT_RULE_FILE
       files.include?(default) ? default : files.first.to_s
+    end
+
+    def rule_file_valid?(rule_file)
+      !rule_file.to_s.empty? && @repository.rule_path(rule_file)
+    rescue StandardError
+      false
+    end
+
+    def merged_rule_files(rule_file)
+      files = @repository.rule_files
+      files.include?(rule_file) ? files : (files + [rule_file])
     end
 
     def refresh_floor_catalog

@@ -11,7 +11,7 @@ module TagApplier
         close
         @dialog = nil
         dialog.show
-        schedule_payload(@app.settings_payload(include_rule_content: true))
+        schedule_payload(@app.settings_payload)
       end
 
       def close
@@ -29,7 +29,7 @@ module TagApplier
             scrollable: true,
             resizable: true,
             width: 520,
-            height: 720,
+            height: 570,
             style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
@@ -39,10 +39,14 @@ module TagApplier
       end
 
       def register_callbacks(dlg)
-        dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload(include_rule_content: true)) }
-        dlg.add_action_callback('loadRule') do |_context, rule_file|
-          result = @app.rule_payload(rule_file)
-          execute("window.TagApplierSettings.ruleLoaded(#{JSON.generate(result)})")
+        dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload) }
+        dlg.add_action_callback('openRuleFile') do |_context, rule_file|
+          result = @app.open_rule_file(rule_file)
+          execute("window.TagApplierSettings.openRuleResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('browseRuleFile') do
+          result = @app.browse_rule_file
+          execute("window.TagApplierSettings.browseRuleResult(#{JSON.generate(result)})")
         end
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
@@ -126,7 +130,7 @@ module TagApplier
                 text-transform: uppercase;
                 color: var(--muted);
               }
-              select, input, textarea {
+              select, input {
                 width: 100%;
                 min-height: 34px;
                 padding: 6px 10px;
@@ -139,20 +143,13 @@ module TagApplier
                 appearance: none;
                 -webkit-appearance: none;
               }
-              textarea {
-                min-height: 220px;
-                resize: vertical;
-                line-height: 1.45;
-                font-family: "Consolas", "Courier New", monospace;
-                white-space: pre;
-              }
               select {
                 background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
                 background-repeat: no-repeat;
                 background-position: right 10px center;
                 padding-right: 28px;
               }
-              select:focus, input:focus, textarea:focus {
+              select:focus, input:focus {
                 outline: none;
                 border-color: var(--border-focus);
                 box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
@@ -210,6 +207,29 @@ module TagApplier
                 background: var(--primary-light);
                 box-shadow: none;
               }
+              .file-row {
+                display: grid;
+                grid-template-columns: 1fr 36px 36px;
+                gap: 6px;
+                align-items: center;
+              }
+              .icon-button {
+                min-width: 36px;
+                width: 36px;
+                min-height: 34px;
+                height: 34px;
+                padding: 0;
+                border: 1px solid var(--border);
+                background: var(--surface-card);
+                color: var(--primary);
+                box-shadow: none;
+                font-size: 15px;
+                line-height: 1;
+              }
+              .icon-button:hover {
+                background: var(--primary-light);
+                box-shadow: none;
+              }
               .message {
                 margin-top: 10px;
                 color: var(--success);
@@ -236,12 +256,13 @@ module TagApplier
               </select>
             </div>
             <div class="field">
-              <label for="ruleFile">Rule JSON</label>
-              <select id="ruleFile"></select>
-            </div>
-            <div class="field">
-              <label for="ruleContent">Rule 편집</label>
-              <textarea id="ruleContent" spellcheck="false"></textarea>
+              <label for="ruleFile">Rule file</label>
+              <div class="file-row">
+                <input id="ruleFile" list="ruleFileOptions" autocomplete="off">
+                <datalist id="ruleFileOptions"></datalist>
+                <button id="browseRuleFile" class="icon-button" type="button" title="Find rule file">📁</button>
+                <button id="openRuleFile" class="icon-button" type="button" title="Open rule file">✎</button>
+              </div>
             </div>
             <div class="field">
               <label>층 목록</label>
@@ -354,7 +375,6 @@ module TagApplier
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
                   el("division").value = payload.division || "지하철";
                   setRuleOptions(payload.rule_files || [], payload.rule_file || "structure_tags.json");
-                  el("ruleContent").value = payload.rule_content || "";
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
                   el("basementCount").value = payload.basement_count === undefined ? 0 : payload.basement_count;
@@ -363,17 +383,16 @@ module TagApplier
                 }
 
                 function setRuleOptions(ruleFiles, selected) {
-                  const select = el("ruleFile");
+                  const input = el("ruleFile");
+                  const list = el("ruleFileOptions");
                   const files = ruleFiles.length > 0 ? ruleFiles : [selected || "structure_tags.json"];
-                  select.innerHTML = "";
+                  list.innerHTML = "";
                   files.forEach((file) => {
                     const option = document.createElement("option");
                     option.value = file;
-                    option.textContent = file;
-                    option.selected = file === selected;
-                    select.appendChild(option);
+                    list.appendChild(option);
                   });
-                  if (!files.includes(select.value)) select.value = files[0];
+                  input.value = selected || files[0] || "";
                 }
 
                 function readPayload() {
@@ -385,7 +404,6 @@ module TagApplier
                     theme: el("theme").value,
                     division: el("division").value,
                     rule_file: el("ruleFile").value,
-                    rule_content: el("ruleContent").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
@@ -407,14 +425,22 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
-                function ruleLoaded(result) {
+                function openRuleResult(result) {
                   if (!result.ok) {
                     el("message").textContent = result.message || "Rule 로드 실패";
                     return;
                   }
 
-                  el("ruleFile").value = result.rule_file;
-                  el("ruleContent").value = result.rule_content || "";
+                  el("message").textContent = result.message || "";
+                }
+
+                function browseRuleResult(result) {
+                  if (!result.ok) {
+                    el("message").textContent = result.message || "";
+                    return;
+                  }
+
+                  setRuleOptions(result.rule_files || [], result.rule_file || "");
                   el("message").textContent = "";
                 }
 
@@ -427,8 +453,11 @@ module TagApplier
                   el("normalizeMovementTags").addEventListener("click", () => {
                     if (window.sketchup) window.sketchup.normalizeMovementTags();
                   });
-                  el("ruleFile").addEventListener("change", () => {
-                    if (window.sketchup) window.sketchup.loadRule(el("ruleFile").value);
+                  el("browseRuleFile").addEventListener("click", () => {
+                    if (window.sketchup) window.sketchup.browseRuleFile();
+                  });
+                  el("openRuleFile").addEventListener("click", () => {
+                    if (window.sketchup) window.sketchup.openRuleFile(el("ruleFile").value);
                   });
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
@@ -441,7 +470,7 @@ module TagApplier
                   if (window.sketchup) window.sketchup.ready();
                 });
 
-                return { init, saveResult, normalizeResult, ruleLoaded };
+                return { init, saveResult, normalizeResult, openRuleResult, browseRuleResult };
               })();
             </script>
           </body>

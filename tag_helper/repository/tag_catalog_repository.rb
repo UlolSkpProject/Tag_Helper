@@ -40,8 +40,16 @@ module TagApplier
         Dir.glob(File.join(@data_dir, '*.json')).map { |path| File.basename(path) }.sort
       end
 
+      def data_dir
+        @data_dir
+      end
+
       def read_rule(rule_file)
         File.read(path_for_rule(rule_file), encoding: 'bom|utf-8')
+      end
+
+      def rule_path(rule_file)
+        path_for_rule(rule_file)
       end
 
       def write_rule(rule_file, content)
@@ -55,14 +63,21 @@ module TagApplier
       def path_for_rule(rule_file)
         return @path if @path
 
-        basename = File.basename(rule_file.to_s)
-        basename = DEFAULT_RULE_FILE if basename.empty?
-        candidate = File.expand_path(File.join(@data_dir, basename))
-        data_root = File.expand_path(@data_dir)
-        raise "Rule file is outside data directory: #{basename}" unless candidate.start_with?(data_root)
-        raise "Rule file not found: #{basename}" unless File.exist?(candidate)
+        value = rule_file.to_s.strip
+        value = DEFAULT_RULE_FILE if value.empty?
+        candidate = if absolute_path?(value)
+                      File.expand_path(value)
+                    else
+                      File.expand_path(File.join(@data_dir, File.basename(value)))
+                    end
+        raise "Rule file must be JSON: #{value}" unless candidate.downcase.end_with?('.json')
+        raise "Rule file not found: #{value}" unless File.exist?(candidate)
 
         candidate
+      end
+
+      def absolute_path?(value)
+        value.match?(/\A[A-Za-z]:[\\\/]/) || value.start_with?('/', '\\')
       end
 
       def adapt_category(raw)

@@ -69,7 +69,6 @@ module TagApplier
         }
 
         @settings_snapshot = snapshot
-        write(SETTINGS_KEY, JSON.generate(snapshot))
         write_legacy_settings(snapshot)
       end
 
@@ -92,10 +91,6 @@ module TagApplier
       private
 
       def saved_settings
-        raw = read(SETTINGS_KEY, '{}')
-        parsed = JSON.parse(raw.to_s)
-        symbolize_keys(parsed)
-      rescue StandardError
         {}
       end
 
@@ -159,7 +154,7 @@ module TagApplier
       end
 
       def normalize_rule_file(value)
-        normalized = File.basename(value.to_s.strip)
+        normalized = value.to_s.strip
         normalized.end_with?('.json') ? normalized : DEFAULTS[:rule_file]
       end
 
@@ -180,6 +175,8 @@ module TagApplier
         else
           default
         end
+      rescue ScriptError, StandardError
+        default
       end
 
       def write(key, value)
