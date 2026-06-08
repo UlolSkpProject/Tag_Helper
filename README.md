@@ -1,5 +1,4 @@
-# TAG Applier
-
+# TAG Helper
 SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기반 Tag를 적용하는 Ruby Extension입니다.
 
 사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 TAG 후보를 적용합니다.
