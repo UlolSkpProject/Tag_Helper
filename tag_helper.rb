@@ -13,7 +13,7 @@ module TagApplier
     EXTENSION_DESCRIPTION
   ].each { |const_name| remove_const(const_name) if const_defined?(const_name, false) }
 
-  EXTENSION_NAME = 'Seoul IndoorGIS Tag Helper'.freeze
+  EXTENSION_NAME = 'TAG Helper'.freeze
   EXTENSION_VERSION = '1.0.4'.freeze
   EXTENSION_CREATOR = 'DKIM'.freeze
   EXTENSION_COPYRIGHT = 'Copyright 2026 DKIM. All rights reserved.'.freeze
