@@ -22,9 +22,10 @@ jobs:
   deploy:
     uses: UlolSkpProject/ULOL-Extension-Repository/.github/workflows/deploy-extension.yml@main
     with:
-      extension_id: tag_helper # <-여기
-      loader_file: tag_helper.rb # <-여기
+      extension_id: tag_helper 
+      loader_file: tag_helper.rb 
       visibility: ${{ github.event.inputs.visibility }}
       distribution: ${{ github.event.inputs.distribution }}
+      release_note_url: "https://u-lo-l.notion.site/TAG-Helper-36dbe883973b8126b3f9f0ac72d9e99c?pvs=143"
     secrets:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
