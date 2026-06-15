@@ -16,9 +16,11 @@ module TagApplier
         floors: Domain::FloorCatalog::DEFAULT_FLOORS,
         theme: 'system',
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
-        rule_file: 'structure_tags.json'
+        root_group_name: '모델링',
+        outliner_auto_organize: true,
+        rule_file: 'subway.json'
       }.freeze
-      DIVISIONS = %w[지하철 공공시설건물].freeze
+      DIVISIONS = Repository::TagCatalogRepository::DIVISION_RULE_FILES.keys.freeze
       THEMES = %w[system light dark].freeze
       MOVEMENT_FLOOR_ORDERS = [
         Domain::FloorSelection::ORDER_ASCENDING,
@@ -34,8 +36,11 @@ module TagApplier
         basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
         floors = generate_floors(ground_count, basement_count)
 
+        rule_file = normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
+        division = Repository::TagCatalogRepository::DIVISION_RULE_FILES.key(File.basename(rule_file.to_s)) || DEFAULTS[:division]
+
         {
-          division: normalize_division(saved[:division] || read_string('default_division', DEFAULTS[:division])),
+          division: division,
           floor: normalize_floor(saved[:floor] || read_string('default_floor', DEFAULTS[:floor]), floors),
           from_floor: DEFAULTS[:from_floor],
           to_floor: DEFAULTS[:to_floor],
@@ -46,12 +51,22 @@ module TagApplier
           movement_floor_order: normalize_movement_floor_order(
             saved[:movement_floor_order] || read_string('movement_floor_order', DEFAULTS[:movement_floor_order])
           ),
-          rule_file: normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
+          root_group_name: normalize_root_group_name(
+            saved[:root_group_name] || read_string('root_group_name', DEFAULTS[:root_group_name])
+          ),
+          outliner_auto_organize: normalize_boolean(
+            saved.key?(:outliner_auto_organize) ? saved[:outliner_auto_organize] : read('outliner_auto_organize', DEFAULTS[:outliner_auto_organize])
+          ),
+          rule_file: rule_file
         }
       end
 
       def save_settings(payload)
         hash = symbolize_keys(payload)
+        if hash.key?(:division)
+          synced_rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[hash[:division].to_s]
+          hash[:rule_file] = synced_rule_file if synced_rule_file
+        end
         ground_count = normalize_count(hash[:ground_count], DEFAULTS[:ground_count])
         basement_count = normalize_count(hash[:basement_count], DEFAULTS[:basement_count])
         raise '지상층과 지하층 수가 모두 0일 수 없습니다.' if ground_count.zero? && basement_count.zero?
@@ -65,6 +80,8 @@ module TagApplier
           floors: normalized_floors,
           theme: normalize_theme(hash[:theme]),
           movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
+          root_group_name: normalize_root_group_name(hash[:root_group_name]),
+          outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize])),
           rule_file: normalize_rule_file(hash[:rule_file])
         }
 
@@ -74,6 +91,12 @@ module TagApplier
 
       def floors
         settings[:floors]
+      end
+
+      def save_outliner_auto_organize(value)
+        snapshot = settings.merge(outliner_auto_organize: normalize_boolean(value))
+        @settings_snapshot = snapshot
+        write('outliner_auto_organize', snapshot[:outliner_auto_organize])
       end
 
       def last_selection
@@ -109,6 +132,8 @@ module TagApplier
         write('floors', JSON.generate(snapshot[:floors]))
         write('theme', snapshot[:theme])
         write('movement_floor_order', snapshot[:movement_floor_order])
+        write('root_group_name', snapshot[:root_group_name])
+        write('outliner_auto_organize', snapshot[:outliner_auto_organize])
         write('rule_file', snapshot[:rule_file])
       end
 
@@ -156,6 +181,17 @@ module TagApplier
       def normalize_rule_file(value)
         normalized = value.to_s.strip
         normalized.end_with?('.json') ? normalized : DEFAULTS[:rule_file]
+      end
+
+      def normalize_root_group_name(value)
+        normalized = value.to_s.strip
+        normalized.empty? ? DEFAULTS[:root_group_name] : normalized
+      end
+
+      def normalize_boolean(value)
+        return value if value == true || value == false
+
+        %w[true 1 yes on].include?(value.to_s.strip.downcase)
       end
 
       def normalize_floor(value, floors)

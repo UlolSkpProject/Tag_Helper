@@ -1,0 +1,114 @@
+{
+  "categories": [
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "벽",
+      "minor_code": "WL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "바닥",
+      "minor_code": "FL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "천장",
+      "minor_code": "CL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "기둥",
+      "minor_code": "PL"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "문",
+      "minor_code": "DR"
+    },
+    {
+      "division": "구조",
+      "major_category": "구조",
+      "major_code": "IS",
+      "minor_category": "창문",
+      "minor_code": "WD"
+    }
+  ],
+  "tags": [
+    {
+      "name": "F01F01_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B01B01_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B02B02_ISWL",
+      "folder": "지하철/구조/벽",
+      "color": "#64748B",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "벽",
+      "code": "ISWL"
+    },
+    {
+      "name": "B01B01_ISCL",
+      "folder": "지하철/구조/기둥",
+      "color": "#475569",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "기둥",
+      "code": "ISCL"
+    },
+    {
+      "name": "B01B01_ISSL",
+      "folder": "지하철/구조/슬래브",
+      "color": "#334155",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "슬래브",
+      "code": "ISSL"
+    },
+    {
+      "name": "B01B01_ISBM",
+      "folder": "지하철/구조/보",
+      "color": "#1F2937",
+      "visible": true,
+      "used": true,
+      "division": "구조",
+      "major_category": "구조",
+      "minor_category": "보",
+      "code": "ISBM"
+    }
+  ]
+}

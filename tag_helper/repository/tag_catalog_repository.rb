@@ -4,8 +4,15 @@ module TagApplier
   module Repository
     class TagCatalogRepository
       DATA_DIR = File.join(TagApplier::ROOT_PATH, 'tag_helper', 'data').freeze
-      DEFAULT_RULE_FILE = 'structure_tags.json'.freeze
+      SHARED_FILE = 'shared.json'.freeze
+      SHARED_PATH = File.join(DATA_DIR, SHARED_FILE).freeze
+      DEFAULT_RULE_FILE = 'subway.json'.freeze
       DEFAULT_DATA_PATH = File.join(DATA_DIR, DEFAULT_RULE_FILE).freeze
+
+      DIVISION_RULE_FILES = {
+        '지하철' => 'subway.json',
+        '공공시설건물' => 'public_building.json'
+      }.freeze
 
       CODE_CLASSIFICATIONS = {
         'MVFC_01' => ['이동시설', '계단'],
@@ -29,15 +36,26 @@ module TagApplier
       end
 
       def load(rule_file: nil)
-        data = JSON.parse(File.read(path_for_rule(rule_file), encoding: 'bom|utf-8'))
-        folders = Array(data['folders']).map { |folder| normalize_folder(folder) }.reject(&:empty?)
-        categories = Array(data['categories']).map { |category| adapt_category(category) }
-        entries = Array(data['tags']).map { |tag| Domain::TagEntry.new(adapt_tag(tag)) }
-        Domain::TagCatalog.new(entries: entries, folders: folders, categories: categories)
+        division_data = JSON.parse(File.read(path_for_rule(rule_file), encoding: 'bom|utf-8'))
+        shared_data = load_shared_data
+
+        categories = adapt_categories(division_data) + adapt_categories(shared_data)
+        entries = adapt_entries(division_data) + adapt_entries(shared_data)
+
+        Domain::TagCatalog.new(entries: entries, folders: [], categories: categories)
       end
 
       def rule_files
-        Dir.glob(File.join(@data_dir, '*.json')).map { |path| File.basename(path) }.sort
+        DIVISION_RULE_FILES.values
+      end
+
+      def division_to_rule_file(division)
+        DIVISION_RULE_FILES[division.to_s] || DEFAULT_RULE_FILE
+      end
+
+      def rule_file_to_division(rule_file)
+        basename = File.basename(rule_file.to_s)
+        DIVISION_RULE_FILES.key(basename)
       end
 
       def data_dir
@@ -59,6 +77,22 @@ module TagApplier
       end
 
       private
+
+      def load_shared_data
+        return {} unless File.exist?(SHARED_PATH)
+
+        JSON.parse(File.read(SHARED_PATH, encoding: 'bom|utf-8'))
+      rescue JSON::ParserError => e
+        raise "Shared rule file is invalid JSON: #{SHARED_FILE}\n#{e.message}"
+      end
+
+      def adapt_categories(data)
+        Array(data['categories']).map { |category| adapt_category(category) }
+      end
+
+      def adapt_entries(data)
+        Array(data['tags']).map { |tag| Domain::TagEntry.new(adapt_tag(tag)) }
+      end
 
       def path_for_rule(rule_file)
         return @path if @path

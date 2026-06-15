@@ -52,15 +52,21 @@ module TagApplier
         human_floor_name(floor)
       end
 
-      def outliner_path
-        ['Modeling', outliner_floor_name, outliner_level2_name, outliner_level3_name]
-          .map(&:to_s)
+      def outliner_path(root_group_name = '모델링')
+        [root_group_name, outliner_floor_name, outliner_level2_name, outliner_level3_name]
+          .map { |part| utf8_string(part) }
           .map(&:strip)
           .reject(&:empty?)
           .join('/')
       end
 
       private
+
+      def utf8_string(value)
+        value.to_s.encode('UTF-8', invalid: :replace, undef: :replace)
+      rescue Encoding::UndefinedConversionError, Encoding::InvalidByteSequenceError
+        value.to_s
+      end
 
       def fire_poi?
         remarks.any? { |remark| remark.include?('소방 POI 조사대상') }

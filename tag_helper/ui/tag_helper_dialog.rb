@@ -4,7 +4,7 @@ module TagApplier
   module UI
     class TagHelperDialog
       MIN_WIDTH = 860
-      MIN_HEIGHT = 440
+      MIN_HEIGHT = 480
 
       def initialize(app)
         @app = app
@@ -60,6 +60,9 @@ module TagApplier
         dlg.add_action_callback('applyTag') do |_context, json|
           result = @app.apply_from_ui(JSON.parse(json))
           execute("window.TagApplier.applyResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('setOutlinerAutoOrganize') do |_context, value|
+          @app.set_outliner_auto_organize(value)
         end
         dlg.add_action_callback('openSettings') do
           puts '[TAG Applier] open settings requested'
@@ -147,7 +150,7 @@ body {
   margin: 0;
   padding: 14px;
   min-width: 836px;
-  min-height: 416px;
+  min-height: 456px;
   overflow-x: hidden;
   overflow-y: hidden;
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
@@ -156,10 +159,35 @@ body {
   background: var(--surface);
 }
 
+/* ── Division row ── */
+.division-row {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px;
+}
+.division-label {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.division-value {
+  min-height: 30px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* ── Toolbar ── */
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(110px, 0.8fr) minmax(130px, 0.9fr) minmax(170px, 1.2fr) minmax(176px, 0.9fr) auto;
+  grid-template-columns: minmax(130px, 0.9fr) minmax(170px, 1.2fr) minmax(176px, 0.9fr) auto;
   gap: 10px;
   align-items: end;
   padding-bottom: 12px;
@@ -322,19 +350,24 @@ select:focus, input:focus {
 
 /* ── Status ── */
 .status {
-  min-height: 44px;
-  padding: 9px 12px;
+  height: 38px;
+  min-height: 38px;
+  padding: 7px 12px;
   border-radius: var(--radius);
   background: var(--surface-card);
   border: 1px solid var(--border);
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.4;
   font-size: 12px;
 }
 .status.none {
   color: var(--danger-text);
   background: var(--danger-bg);
   border-color: #fecaca;
+}
+.status.disabled {
+  color: var(--muted);
+  background: var(--surface);
 }
 
 /* ── Apply button ── */
@@ -374,42 +407,84 @@ button.primary:disabled {
 .message:empty { display: none; }
 .bottom-bar {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px;
+  grid-template-rows: auto 38px auto;
   gap: 8px;
   align-items: start;
   margin-top: 10px;
 }
-.bottom-messages {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-.status-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  min-width: 0;
-}
-.status-cell {
-  min-width: 0;
-}
 .status-label {
-  margin-bottom: 3px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 14px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background 0.15s;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.25);
+  transition: transform 0.15s;
+}
+.switch input:checked + .switch-track {
+  background: var(--primary);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(16px);
+}
+.switch-text {
+  min-width: 20px;
+  text-align: left;
+}
 .status-value {
-  min-height: 44px;
+  height: 38px;
+  min-height: 38px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .icon-button {
-  width: 34px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
+  grid-column: 3;
+  grid-row: 2;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
@@ -419,6 +494,9 @@ button.primary:disabled {
   cursor: pointer;
   transition: all 0.15s;
   box-shadow: var(--shadow-sm);
+}
+.message {
+  grid-column: 1 / 3;
 }
 .theme-dark .icon-button { color: var(--muted); }
 .icon-button:hover {
@@ -434,11 +512,11 @@ button.primary:disabled {
               </style>
           </head>
           <body>
+            <div class="division-row">
+              <div class="division-label">구분</div>
+              <div id="divisionDisplay" class="division-value"></div>
+            </div>
             <div class="toolbar">
-              <div class="control">
-                <label for="division">구분</label>
-                <select id="division"></select>
-              </div>
               <div class="control">
                 <label for="majorCategory">대분류</label>
                 <select id="majorCategory"></select>
@@ -486,20 +564,20 @@ button.primary:disabled {
               </div>
             </div>
             <div class="bottom-bar">
-              <div class="bottom-messages">
-                <div class="status-row">
-                  <div class="status-cell">
-                    <div class="status-label">TAG</div>
-                    <div id="status" class="status status-value"></div>
-                  </div>
-                  <div class="status-cell">
-                    <div class="status-label">OUTLINER</div>
-                    <div id="outlinerStatus" class="status status-value"></div>
-                  </div>
-                </div>
-                <div id="message" class="message"></div>
+              <div class="status-label">TAG</div>
+              <div class="status-header">
+                <div class="status-label">OUTLINER</div>
+                <label class="switch" title="Outliner 자동 정리">
+                  <input id="outlinerAutoOrganize" type="checkbox">
+                  <span class="switch-track"></span>
+                  <span id="outlinerAutoText" class="switch-text">ON</span>
+                </label>
               </div>
+              <div></div>
+              <div id="status" class="status status-value"></div>
+              <div id="outlinerStatus" class="status status-value"></div>
               <button id="settings" class="icon-button" type="button" title="Settings">⚙</button>
+              <div id="message" class="message"></div>
             </div>
 
             <script>
@@ -526,15 +604,18 @@ button.primary:disabled {
                 }
 
                 function readState() {
-                  state.division = el("division").value;
-                  state.major_category = el("majorCategory").value;
-                  state.minor_category = el("minorCategory").value || state.minor_category || "";
-                  state.floor = el("floor").value;
-                  state.from_floor = el("fromFloor").value;
-                  state.to_floor = el("toFloor").value;
-                  state.facility_code_suffix = normalizeFacilitySuffix(el("facilityCodeSuffix").value);
-                  state.selected_tag_name = el("candidate").value;
-                  return state;
+                  const nextState = {
+                    major_category: el("majorCategory").value,
+                    minor_category: el("minorCategory").value || state.minor_category || "",
+                    floor: el("floor").value,
+                    from_floor: el("fromFloor").value,
+                    to_floor: el("toFloor").value,
+                    facility_code_suffix: normalizeFacilitySuffix(el("facilityCodeSuffix").value),
+                    selected_tag_name: el("candidate").value,
+                    outliner_auto_organize: el("outlinerAutoOrganize").checked
+                  };
+                  Object.assign(state, nextState);
+                  return nextState;
                 }
 
                 function normalizeFacilitySuffix(value) {
@@ -607,6 +688,13 @@ button.primary:disabled {
                   el("outlinerStatus").textContent = selected ? selected.dataset.outlinerPath || "" : "";
                 }
 
+                function syncOutlinerToggle(value) {
+                  const enabled = value !== false;
+                  el("outlinerAutoOrganize").checked = enabled;
+                  el("outlinerAutoText").textContent = enabled ? "ON" : "OFF";
+                  el("outlinerStatus").classList.toggle("disabled", !enabled);
+                }
+
                 function resolvedTheme(theme) {
                   if (theme === "dark" || theme === "light") return theme;
                   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -652,9 +740,11 @@ button.primary:disabled {
                   payload = nextPayload;
                   applyTheme(payload.settings || {});
                   Object.assign(state, payload.selection || {});
+                  state.outliner_auto_organize = payload.settings ? payload.settings.outliner_auto_organize !== false : true;
                   minorCategories = payload.minor_categories || [];
 
-                  state.division = setOptions(el("division"), payload.divisions || [], state.division);
+                  el("divisionDisplay").textContent = (payload.settings && payload.settings.division) || "";
+                  syncOutlinerToggle(state.outliner_auto_organize);
                   state.major_category = setOptions(el("majorCategory"), payload.major_categories || [], state.major_category);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), payload.floors || [], state.floor);
@@ -669,8 +759,12 @@ button.primary:disabled {
                 function updateOptions(nextPayload) {
                   applyTheme(nextPayload.settings || (payload && payload.settings) || {});
                   Object.assign(state, nextPayload.selection || {});
+                  if (nextPayload.settings && nextPayload.settings.outliner_auto_organize !== undefined) {
+                    state.outliner_auto_organize = nextPayload.settings.outliner_auto_organize !== false;
+                    syncOutlinerToggle(state.outliner_auto_organize);
+                  }
                   minorCategories = nextPayload.minor_categories || [];
-                  state.division = setOptions(el("division"), nextPayload.divisions || [], state.division);
+                  el("divisionDisplay").textContent = (nextPayload.settings && nextPayload.settings.division) || (payload && payload.settings && payload.settings.division) || "";
                   state.major_category = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_category);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), nextPayload.floors || [], state.floor);
@@ -700,9 +794,9 @@ button.primary:disabled {
                   window.addEventListener("resize", () => {
                     if (window.sketchup) window.sketchup.enforceMinSize();
                   });
-                  ["division", "majorCategory", "minorCategory", "floor", "fromFloor", "toFloor", "candidate"].forEach((id) => {
+                  ["majorCategory", "minorCategory", "floor", "fromFloor", "toFloor", "candidate"].forEach((id) => {
                     el(id).addEventListener("change", () => {
-                      if (id === "division" || id === "majorCategory") {
+                      if (id === "majorCategory") {
                         state.minor_category = "";
                         state.facility_code_suffix = "";
                       }
@@ -740,6 +834,11 @@ button.primary:disabled {
                     requestOptions();
                   });
                   el("minorSearch").addEventListener("input", renderMinorList);
+                  el("outlinerAutoOrganize").addEventListener("change", () => {
+                    state.outliner_auto_organize = el("outlinerAutoOrganize").checked;
+                    syncOutlinerToggle(state.outliner_auto_organize);
+                    if (window.sketchup) window.sketchup.setOutlinerAutoOrganize(String(state.outliner_auto_organize));
+                  });
                   ["floor", "fromFloor", "toFloor"].forEach((id) => {
                     el(id).addEventListener("mousedown", syncLatestOptions);
                     el(id).addEventListener("focus", syncLatestOptions);

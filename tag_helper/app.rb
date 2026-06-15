@@ -16,6 +16,7 @@ module TagApplier
     end
 
     def reload
+      @tag_gateway.root_group_name = root_group_name if @tag_gateway.respond_to?(:root_group_name=)
       @catalog = @repository.load(rule_file: selected_rule_file)
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
@@ -48,9 +49,8 @@ module TagApplier
       {
         settings: settings_payload,
         selection: selection,
-        divisions: @catalog.divisions,
-        major_categories: @catalog.major_categories(selection[:division]),
-        minor_categories: @catalog.minor_categories(selection[:division], selection[:major_category]),
+        major_categories: @catalog.major_categories(current_division),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
         movement_major_category: MOVEMENT_MAJOR_CATEGORY,
@@ -60,55 +60,11 @@ module TagApplier
 
     def settings_payload
       settings = @settings_store.settings
-      rule_file = valid_rule_file(settings[:rule_file])
       settings.merge(
-        rule_file: rule_file,
-        rule_files: merged_rule_files(rule_file)
+        available_divisions: Repository::TagCatalogRepository::DIVISION_RULE_FILES.keys
       )
     rescue StandardError => e
-      @settings_store.settings.merge(rule_files: @repository.rule_files, rule_error: e.message)
-    end
-
-    def open_rule_file(rule_file)
-      path = @repository.rule_path(valid_rule_file(rule_file))
-      url = "file:///#{path.tr('\\', '/')}"
-      if defined?(::UI) && ::UI.respond_to?(:openURL)
-        ::UI.openURL(url)
-      else
-        system('cmd', '/c', 'start', '', path)
-      end
-      {
-        ok: true,
-        message: "Opened #{File.basename(path)}"
-      }
-    rescue StandardError => e
-      {
-        ok: false,
-        message: e.message
-      }
-    end
-
-    def browse_rule_file
-      selected = if defined?(::UI) && ::UI.respond_to?(:openpanel)
-                   ::UI.openpanel(
-                     'Select Rule JSON',
-                     @repository.data_dir,
-                     'JSON Files|*.json||'
-                   )
-                 end
-      return { ok: false, canceled: true, message: '' } if selected.to_s.empty?
-
-      path = @repository.rule_path(selected)
-      {
-        ok: true,
-        rule_file: path,
-        rule_files: merged_rule_files(path)
-      }
-    rescue StandardError => e
-      {
-        ok: false,
-        message: e.message
-      }
+      @settings_store.settings.merge(available_divisions: [], rule_error: e.message)
     end
 
     def save_settings(payload)
@@ -137,15 +93,21 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def set_outliner_auto_organize(value)
+      @settings_store.save_outliner_auto_organize(value)
+      { ok: true, outliner_auto_organize: @settings_store.settings[:outliner_auto_organize] }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def options_for(selection_hash)
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
       {
         settings: settings_payload,
         selection: selection,
-        divisions: @catalog.divisions,
-        major_categories: @catalog.major_categories(selection[:division]),
-        minor_categories: @catalog.minor_categories(selection[:division], selection[:major_category]),
+        major_categories: @catalog.major_categories(current_division),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
         resolution: resolve_selection(query_hash_from_selection(selection))
@@ -173,7 +135,8 @@ module TagApplier
 
       return { ok: false, message: '적용할 TAG를 선택하세요.' } unless entry
 
-      @apply_service.apply(entry)
+      organize_outliner = hash.key?(:outliner_auto_organize) ? truthy?(hash[:outliner_auto_organize]) : @settings_store.settings[:outliner_auto_organize]
+      @apply_service.apply(entry, organize_outliner: organize_outliner)
       @settings_store.save_last_selection(selection_from_query_hash(hash))
       { ok: true, message: "TAG 적용 완료: #{entry.name}" }
     rescue StandardError => e
@@ -181,6 +144,15 @@ module TagApplier
     end
 
     private
+
+    def current_division
+      @settings_store.settings[:division].to_s
+    end
+
+    def root_group_name
+      value = @settings_store.settings[:root_group_name].to_s.strip
+      value.empty? ? Infrastructure::SettingsStore::DEFAULTS[:root_group_name] : value
+    end
 
     def selected_rule_file
       valid_rule_file(@settings_store.settings[:rule_file])
@@ -201,11 +173,6 @@ module TagApplier
       false
     end
 
-    def merged_rule_files(rule_file)
-      files = @repository.rule_files
-      files.include?(rule_file) ? files : (files + [rule_file])
-    end
-
     def refresh_floor_catalog
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
     end
@@ -223,7 +190,7 @@ module TagApplier
     end
 
     def normalize_selection(selection)
-      division = valid_or_first(selection[:division], @catalog.divisions)
+      division = current_division
       major_categories = @catalog.major_categories(division)
       major = valid_or_first(selection[:major_category], major_categories)
       minor_categories = @catalog.minor_categories(division, major)
@@ -267,6 +234,7 @@ module TagApplier
     end
 
     def build_query(hash)
+      hash[:division] = current_division if hash[:division].to_s.empty?
       major = hash[:major_category].to_s
       floor_selection = if major == MOVEMENT_MAJOR_CATEGORY
                           Domain::FloorSelection.range(
@@ -290,7 +258,7 @@ module TagApplier
 
     def selection_from_query_hash(hash)
       {
-        division: hash[:division],
+        division: current_division,
         major_category: hash[:major_category],
         minor_category: hash[:minor_category],
         floor: hash[:floor],
@@ -302,7 +270,7 @@ module TagApplier
 
     def category_detail(selection)
       @catalog.category_detail(
-        selection[:division],
+        current_division,
         selection[:major_category],
         selection[:minor_category]
       )
@@ -315,6 +283,12 @@ module TagApplier
       [[digits.to_i, 0].max, 99].min.to_s.rjust(2, '0')
     end
 
+    def truthy?(value)
+      return value if value == true || value == false
+
+      %w[true 1 yes on].include?(value.to_s.strip.downcase)
+    end
+
     def serialize_resolution(result)
       candidates = result.candidates.map do |entry|
         {
@@ -322,7 +296,7 @@ module TagApplier
           folder: entry.folder,
           color: entry.color,
           code: entry.code,
-          outliner_path: entry.outliner_path
+          outliner_path: entry.outliner_path(root_group_name)
         }
       end
 

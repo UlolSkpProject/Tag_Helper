@@ -40,14 +40,6 @@ module TagApplier
 
       def register_callbacks(dlg)
         dlg.add_action_callback('ready') { schedule_payload(@app.settings_payload) }
-        dlg.add_action_callback('openRuleFile') do |_context, rule_file|
-          result = @app.open_rule_file(rule_file)
-          execute("window.TagApplierSettings.openRuleResult(#{JSON.generate(result)})")
-        end
-        dlg.add_action_callback('browseRuleFile') do
-          result = @app.browse_rule_file
-          execute("window.TagApplierSettings.browseRuleResult(#{JSON.generate(result)})")
-        end
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
           execute("window.TagApplierSettings.saveResult(#{JSON.generate(result)})")
@@ -207,29 +199,6 @@ module TagApplier
                 background: var(--primary-light);
                 box-shadow: none;
               }
-              .file-row {
-                display: grid;
-                grid-template-columns: 1fr 36px 36px;
-                gap: 6px;
-                align-items: center;
-              }
-              .icon-button {
-                min-width: 36px;
-                width: 36px;
-                min-height: 34px;
-                height: 34px;
-                padding: 0;
-                border: 1px solid var(--border);
-                background: var(--surface-card);
-                color: var(--primary);
-                box-shadow: none;
-                font-size: 15px;
-                line-height: 1;
-              }
-              .icon-button:hover {
-                background: var(--primary-light);
-                box-shadow: none;
-              }
               .message {
                 margin-top: 10px;
                 color: var(--success);
@@ -249,20 +218,12 @@ module TagApplier
               </select>
             </div>
             <div class="field">
-              <label for="division">기본 구분</label>
-              <select id="division">
-                <option value="지하철">지하철</option>
-                <option value="공공시설건물">공공시설건물</option>
-              </select>
+              <label for="division">구분 (Division)</label>
+              <select id="division"></select>
             </div>
             <div class="field">
-              <label for="ruleFile">Rule file</label>
-              <div class="file-row">
-                <input id="ruleFile" list="ruleFileOptions" autocomplete="off">
-                <datalist id="ruleFileOptions"></datalist>
-                <button id="browseRuleFile" class="icon-button" type="button" title="Find rule file">📁</button>
-                <button id="openRuleFile" class="icon-button" type="button" title="Open rule file">✎</button>
-              </div>
+              <label for="rootGroupName">Root group</label>
+              <input id="rootGroupName" type="text" autocomplete="off">
             </div>
             <div class="field">
               <label>층 목록</label>
@@ -373,26 +334,22 @@ module TagApplier
                   el("theme").value = payload.theme || "system";
                   applyTheme(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
-                  el("division").value = payload.division || "지하철";
-                  setRuleOptions(payload.rule_files || [], payload.rule_file || "structure_tags.json");
+                  const divisions = payload.available_divisions || ["지하철", "공공시설건물"];
+                  const divSelect = el("division");
+                  divSelect.innerHTML = "";
+                  divisions.forEach((name) => {
+                    const opt = document.createElement("option");
+                    opt.value = name;
+                    opt.textContent = name;
+                    opt.selected = name === payload.division;
+                    divSelect.appendChild(opt);
+                  });
+                  el("rootGroupName").value = payload.root_group_name || "모델링";
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
                   el("basementCount").value = payload.basement_count === undefined ? 0 : payload.basement_count;
                   const floors = generatedFloors();
                   renderFloorInputs(floors, payload.floor || floors[0] || "F01");
-                }
-
-                function setRuleOptions(ruleFiles, selected) {
-                  const input = el("ruleFile");
-                  const list = el("ruleFileOptions");
-                  const files = ruleFiles.length > 0 ? ruleFiles : [selected || "structure_tags.json"];
-                  list.innerHTML = "";
-                  files.forEach((file) => {
-                    const option = document.createElement("option");
-                    option.value = file;
-                    list.appendChild(option);
-                  });
-                  input.value = selected || files[0] || "";
                 }
 
                 function readPayload() {
@@ -403,7 +360,7 @@ module TagApplier
                   return {
                     theme: el("theme").value,
                     division: el("division").value,
-                    rule_file: el("ruleFile").value,
+                    root_group_name: el("rootGroupName").value.trim() || "모델링",
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
@@ -425,25 +382,6 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
-                function openRuleResult(result) {
-                  if (!result.ok) {
-                    el("message").textContent = result.message || "Rule 로드 실패";
-                    return;
-                  }
-
-                  el("message").textContent = result.message || "";
-                }
-
-                function browseRuleResult(result) {
-                  if (!result.ok) {
-                    el("message").textContent = result.message || "";
-                    return;
-                  }
-
-                  setRuleOptions(result.rule_files || [], result.rule_file || "");
-                  el("message").textContent = "";
-                }
-
                 document.addEventListener("DOMContentLoaded", () => {
                   el("groundCount").addEventListener("input", rebuildFloors);
                   el("groundCount").addEventListener("change", rebuildFloors);
@@ -452,12 +390,6 @@ module TagApplier
                   el("theme").addEventListener("change", () => applyTheme(el("theme").value));
                   el("normalizeMovementTags").addEventListener("click", () => {
                     if (window.sketchup) window.sketchup.normalizeMovementTags();
-                  });
-                  el("browseRuleFile").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.browseRuleFile();
-                  });
-                  el("openRuleFile").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.openRuleFile(el("ruleFile").value);
                   });
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
@@ -470,7 +402,7 @@ module TagApplier
                   if (window.sketchup) window.sketchup.ready();
                 });
 
-                return { init, saveResult, normalizeResult, openRuleResult, browseRuleResult };
+                return { init, saveResult, normalizeResult };
               })();
             </script>
           </body>

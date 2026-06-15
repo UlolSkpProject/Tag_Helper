@@ -3,6 +3,8 @@
 module TagApplier
   module Infrastructure
     class SketchupTagGateway
+      attr_writer :root_group_name
+
       def selected_entities
         model.selection.to_a
       end
@@ -74,6 +76,11 @@ module TagApplier
 
       private
 
+      def root_group_name
+        value = @root_group_name.to_s.strip
+        value.empty? ? '모델링' : value
+      end
+
       def model
         Sketchup.active_model
       end
@@ -83,7 +90,7 @@ module TagApplier
       end
 
       def ensure_modeling_level2_group(tag_entry)
-        root = find_or_create_group(model.entities, 'Modeling')
+        root = find_or_create_group(model.entities, root_group_name)
         untag(root)
 
         floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)

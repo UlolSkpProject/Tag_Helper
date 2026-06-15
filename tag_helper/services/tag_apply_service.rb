@@ -7,7 +7,7 @@ module TagApplier
         @tag_gateway = tag_gateway
       end
 
-      def apply(tag_entry)
+      def apply(tag_entry, organize_outliner: true)
         entities = @tag_gateway.selected_entities
         if entities.empty?
           @tag_gateway.messagebox('선택된 SketchUp 객체가 없습니다.')
@@ -22,7 +22,11 @@ module TagApplier
             update_existing_color: false
           )
           entities.each do |entity|
-            @tag_gateway.apply_outliner(entity, tag_entry, tag)
+            if organize_outliner
+              @tag_gateway.apply_outliner(entity, tag_entry, tag)
+            else
+              @tag_gateway.apply_tag(entity, tag)
+            end
           end
         end
       end

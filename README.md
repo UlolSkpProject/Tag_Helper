@@ -43,7 +43,9 @@ TagMagician/
     app.rb
 
     data/
-      structure_tags.json
+      subway.json
+      public_building.json
+      shared.json
 
     repository/
       tag_catalog_repository.rb
@@ -103,7 +105,7 @@ load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper
 
 1. SketchUp에서 Group 또는 Component Instance를 선택합니다.
 2. 우클릭 후 `TAG Applier > Apply Tag`를 선택합니다.
-3. Apply Tag 창에서 `구분`, `대분류`, `중분류`, `층`을 선택합니다.
+3. Apply Tag 창에서 `대분류`, `중분류`, `층`을 선택합니다.
 4. TAG 후보를 확인합니다.
 5. `Apply`를 누릅니다.
 
@@ -147,10 +149,12 @@ B01 ~ B07 -> B01B07
 기준 데이터는 다음 파일에서 관리합니다.
 
 ```text
-tag_helper/data/structure_tags.json
+tag_helper/data/subway.json
+tag_helper/data/public_building.json
+tag_helper/data/shared.json
 ```
 
-Settings 창에서 `tag_helper/data/*.json` rule 파일을 선택할 수 있고, 선택한 JSON 내용을 직접 편집해 저장할 수 있습니다.
+Settings 창에서 구분을 선택하면 내부적으로 해당 구분 전용 JSON과 `shared.json`을 병합해 로드합니다.
 
 현재 지원 범위:
 
@@ -172,8 +176,8 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 설정 가능한 항목:
 
 - 테마: 시스템, 라이트, 다크
-- 기본 구분: 지하철, 공공시설건물
-- Rule JSON 선택 및 편집
+- 구분: 지하철, 공공시설건물
+- Root group: Outliner 최상위 그룹 이름, 기본값 `모델링`
 - 지상층 수
 - 지하층 수
 - 기본 층
