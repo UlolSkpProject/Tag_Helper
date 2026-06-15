@@ -1,5 +1,7 @@
 # encoding: UTF-8
 
+require_relative '../infrastructure/user_catalog_store'
+
 module TagApplier
   module Repository
     class TagCatalogRepository
@@ -30,17 +32,19 @@ module TagApplier
         'ISBM' => ['구조', '보']
       }.freeze
 
-      def initialize(path: nil, data_dir: DATA_DIR)
+      def initialize(path: nil, data_dir: DATA_DIR, user_catalog_store: Infrastructure::UserCatalogStore.new)
         @data_dir = data_dir
         @path = path
+        @user_catalog_store = user_catalog_store
       end
 
       def load(rule_file: nil)
         division_data = JSON.parse(File.read(path_for_rule(rule_file), encoding: 'bom|utf-8'))
         shared_data = load_shared_data
+        user_data = load_user_data
 
-        categories = adapt_categories(division_data) + adapt_categories(shared_data)
-        entries = adapt_entries(division_data) + adapt_entries(shared_data)
+        categories = merge_categories(adapt_categories(division_data) + adapt_categories(shared_data), adapt_categories(user_data))
+        entries = adapt_entries(division_data) + adapt_entries(shared_data) + adapt_entries(user_data)
 
         Domain::TagCatalog.new(entries: entries, folders: [], categories: categories)
       end
@@ -56,6 +60,24 @@ module TagApplier
       def rule_file_to_division(rule_file)
         basename = File.basename(rule_file.to_s)
         DIVISION_RULE_FILES.key(basename)
+      end
+
+      def available_divisions
+        (DIVISION_RULE_FILES.keys + @user_catalog_store.divisions + user_category_divisions).uniq
+      end
+
+      def base_categories
+        DIVISION_RULE_FILES.values.flat_map do |file|
+          adapt_categories(JSON.parse(File.read(path_for_rule(file), encoding: 'bom|utf-8')))
+        end + adapt_categories(load_shared_data)
+      end
+
+      def user_categories
+        adapt_categories(load_user_data)
+      end
+
+      def user_catalog_store
+        @user_catalog_store
       end
 
       def data_dir
@@ -84,6 +106,37 @@ module TagApplier
         JSON.parse(File.read(SHARED_PATH, encoding: 'bom|utf-8'))
       rescue JSON::ParserError => e
         raise "Shared rule file is invalid JSON: #{SHARED_FILE}\n#{e.message}"
+      end
+
+      def load_user_data
+        {
+          'divisions' => @user_catalog_store.divisions,
+          'categories' => @user_catalog_store.categories,
+          'tags' => []
+        }
+      end
+
+      def user_category_divisions
+        @user_catalog_store.categories.map { |category| category['division'].to_s }.reject(&:empty?)
+      end
+
+      def merge_categories(base_categories, user_categories)
+        merged = {}
+        order = []
+        (base_categories + user_categories).each do |category|
+          key = category_key(category)
+          order << key unless merged.key?(key)
+          merged[key] = category
+        end
+        order.map { |key| merged[key] }
+      end
+
+      def category_key(category)
+        [
+          category[:division].to_s,
+          category[:major_category].to_s,
+          category[:minor_category].to_s
+        ].join("\u0000")
       end
 
       def adapt_categories(data)

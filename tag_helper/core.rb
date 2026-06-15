@@ -11,6 +11,7 @@ module TagApplier
   require_relative 'domain/floor_selection'
   require_relative 'domain/tag_query'
   require_relative 'domain/tag_catalog'
+  require_relative 'infrastructure/user_catalog_store'
   require_relative 'repository/tag_catalog_repository'
   require_relative 'infrastructure/settings_store'
   require_relative 'infrastructure/sketchup_tag_gateway'

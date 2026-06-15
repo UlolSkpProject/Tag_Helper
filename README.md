@@ -63,6 +63,7 @@ TagMagician/
 
     infrastructure/
       settings_store.rb
+      user_catalog_store.rb
       sketchup_tag_gateway.rb
 
     ui/
@@ -156,6 +157,15 @@ tag_helper/data/shared.json
 
 Settings 창에서 구분을 선택하면 내부적으로 해당 구분 전용 JSON과 `shared.json`을 병합해 로드합니다.
 
+사용자가 Settings에서 추가한 구분/분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
+
+```text
+%APPDATA%/TAG Helper/catalog_overrides.json
+```
+
+이 파일은 extension 업데이트 대상이 아니므로 사용자가 추가한 분류가 업데이트 중 삭제되지 않습니다.
+사용자 분류가 기본 분류와 같은 `구분 + 대분류 + 중분류`를 가지면 사용자 분류가 우선 적용됩니다.
+
 현재 지원 범위:
 
 구분:
@@ -176,8 +186,9 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 설정 가능한 항목:
 
 - 테마: 시스템, 라이트, 다크
-- 구분: 지하철, 공공시설건물
+- 구분: 지하철, 공공시설건물, 사용자 추가 구분
 - Root group: Outliner 최상위 그룹 이름, 기본값 `모델링`
+- 분류 관리: 사용자 구분 및 중분류 추가/수정/삭제
 - 지상층 수
 - 지하층 수
 - 기본 층
@@ -197,6 +208,7 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 ```
 
 설정은 `Sketchup.write_default`로 저장되며 SketchUp 세션이 끝나도 유지됩니다.
+사용자 추가 분류는 `%APPDATA%/TAG Helper/catalog_overrides.json`에 별도로 저장됩니다.
 
 ## 비고 및 시설구분
 

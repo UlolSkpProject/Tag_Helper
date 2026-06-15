@@ -29,7 +29,7 @@ module TagApplier
             scrollable: true,
             resizable: true,
             width: 520,
-            height: 570,
+            height: 760,
             style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
@@ -47,6 +47,22 @@ module TagApplier
         dlg.add_action_callback('normalizeMovementTags') do
           result = @app.normalize_existing_movement_tags
           execute("window.TagApplierSettings.normalizeResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveUserDivision') do |_context, json|
+          result = @app.save_user_division(JSON.parse(json))
+          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('deleteUserDivision') do |_context, json|
+          result = @app.delete_user_division(JSON.parse(json))
+          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveUserCategory') do |_context, json|
+          result = @app.save_user_category(JSON.parse(json))
+          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('deleteUserCategory') do |_context, json|
+          result = @app.delete_user_category(JSON.parse(json))
+          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
         end
       end
 
@@ -151,6 +167,172 @@ module TagApplier
                 grid-template-columns: 1fr 1fr;
                 gap: 10px;
               }
+              .catalog-manager {
+                border-top: 1px solid var(--border);
+                padding-top: 14px;
+              }
+              .catalog-toggle {
+                width: 100%;
+                min-width: 0;
+                min-height: 34px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 10px;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                color: var(--text);
+                box-shadow: none;
+                text-align: left;
+                cursor: pointer;
+              }
+              .catalog-toggle:hover {
+                background: transparent;
+                box-shadow: none;
+                transform: none;
+              }
+              .catalog-arrow {
+                width: 22px;
+                height: 22px;
+                display: inline-grid;
+                place-items: center;
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                background: var(--surface-card);
+                color: var(--primary);
+                font-size: 13px;
+                transition: transform 0.15s;
+              }
+              .catalog-title {
+                color: var(--muted);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+              }
+              .catalog-manager:not(.collapsed) .catalog-arrow {
+                transform: rotate(90deg);
+              }
+              .catalog-manager.collapsed .catalog-body {
+                display: none;
+              }
+              .catalog-toolbar {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr auto;
+                gap: 8px;
+                align-items: end;
+                margin-bottom: 10px;
+              }
+              .catalog-form {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 10px;
+              }
+              .catalog-form .wide { grid-column: 1 / -1; }
+              .hint {
+                margin-top: 3px;
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.4;
+              }
+              .checkbox-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 34px;
+                padding: 6px 0;
+                color: var(--text);
+                font-weight: 600;
+                font-size: 12px;
+                letter-spacing: 0;
+                text-transform: none;
+                cursor: pointer;
+              }
+              .checkbox-row input {
+                position: absolute;
+                opacity: 0;
+                width: 1px;
+                min-height: 1px;
+                height: 1px;
+              }
+              .check-box {
+                width: 18px;
+                height: 18px;
+                border: 1px solid var(--border);
+                border-radius: 4px;
+                background: var(--surface-card);
+                box-shadow: inset 0 0 0 2px var(--surface-card);
+              }
+              .checkbox-row input:checked + .check-box {
+                background: var(--primary);
+                border-color: var(--primary);
+              }
+              .checkbox-row input:checked + .check-box::after {
+                content: "";
+                display: block;
+                width: 5px;
+                height: 9px;
+                margin: 2px 0 0 5px;
+                border: solid #fff;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+              }
+              .catalog-filter {
+                display: grid;
+                grid-template-columns: 1fr 1fr 1.4fr;
+                gap: 8px;
+                margin-bottom: 8px;
+              }
+              .catalog-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-bottom: 10px;
+              }
+              .catalog-list {
+                max-height: 220px;
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                background: var(--surface-card);
+              }
+              .catalog-row {
+                display: grid;
+                grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 104px;
+                gap: 8px;
+                align-items: center;
+                padding: 7px 8px;
+                border-bottom: 1px solid var(--border);
+                font-size: 12px;
+              }
+              .catalog-row:last-child { border-bottom: 0; }
+              .catalog-source {
+                color: var(--muted);
+                font-size: 10px;
+                font-weight: 700;
+                text-transform: uppercase;
+              }
+              .catalog-buttons {
+                display: flex;
+                gap: 4px;
+                justify-content: flex-end;
+              }
+              .catalog-buttons button,
+              .catalog-toolbar button,
+              .catalog-actions button {
+                width: auto;
+                min-width: 0;
+                min-height: 30px;
+                padding: 0 10px;
+                font-size: 12px;
+                white-space: nowrap;
+              }
+              .catalog-buttons button.danger {
+                color: #b91c1c;
+                border-color: #fecaca;
+              }
               .floor-preview {
                 min-height: 34px;
                 padding: 8px 12px;
@@ -225,6 +407,65 @@ module TagApplier
               <label for="rootGroupName">Root group</label>
               <input id="rootGroupName" type="text" autocomplete="off">
             </div>
+            <div id="catalogManager" class="field catalog-manager collapsed">
+              <button id="catalogToggle" class="catalog-toggle" type="button" aria-expanded="false">
+                <span class="catalog-arrow">&gt;</span>
+                <span class="catalog-title">분류 관리</span>
+              </button>
+              <div id="catalogBody" class="catalog-body">
+                <div class="catalog-toolbar">
+                  <input id="userDivisionName" type="text" placeholder="새 구분">
+                  <button id="addUserDivision" class="secondary" type="button">구분 추가</button>
+                  <select id="deleteUserDivisionSelect"></select>
+                  <button id="deleteUserDivision" class="secondary" type="button">구분 삭제</button>
+                </div>
+                <div class="catalog-form">
+                  <div>
+                    <label for="categoryDivision">구분</label>
+                    <select id="categoryDivision"></select>
+                  </div>
+                  <div>
+                    <label for="majorCategoryName">대분류</label>
+                    <input id="majorCategoryName" type="text" placeholder="예: 방재시설">
+                    <div class="hint">Apply 화면의 대분류 목록에 표시되는 이름</div>
+                  </div>
+                  <div>
+                    <label for="majorCategoryCode">대분류 코드</label>
+                    <input id="majorCategoryCode" type="text" placeholder="예: FF, IP, MV">
+                    <div class="hint">TAG 이름의 첫 코드: F01F01_FF_FC_01</div>
+                  </div>
+                  <div>
+                    <label for="minorCategoryName">중분류</label>
+                    <input id="minorCategoryName" type="text" placeholder="예: 소화전">
+                    <div class="hint">Apply 화면의 중분류 버튼/후보 이름</div>
+                  </div>
+                  <div>
+                    <label for="minorCategoryCode">중분류 코드</label>
+                    <input id="minorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
+                    <div class="hint">TAG 이름의 두 번째 코드 또는 시설구분 코드</div>
+                  </div>
+                  <label class="checkbox-row">
+                    <input id="editableFacilitySuffix" type="checkbox">
+                    <span class="check-box"></span>
+                    <span>시설구분 번호 편집</span>
+                  </label>
+                  <div class="wide">
+                    <label for="categoryRemarks">비고</label>
+                    <input id="categoryRemarks" type="text" placeholder="여러 비고는 쉼표로 구분">
+                  </div>
+                </div>
+                <div class="catalog-actions">
+                  <button id="clearCategoryForm" class="secondary" type="button">새 항목</button>
+                  <button id="saveUserCategory" type="button">분류 저장</button>
+                </div>
+                <div class="catalog-filter">
+                  <select id="catalogFilterDivision"></select>
+                  <select id="catalogFilterMajor"></select>
+                  <input id="catalogFilterText" type="search" placeholder="검색: 중분류, 코드, 비고">
+                </div>
+                <div id="catalogList" class="catalog-list"></div>
+              </div>
+            </div>
             <div class="field">
               <label>층 목록</label>
               <div class="counts">
@@ -265,6 +506,8 @@ module TagApplier
             <script>
               window.TagApplierSettings = (() => {
                 const el = (id) => document.getElementById(id);
+                let latestPayload = {};
+                let catalogAdmin = { categories: [], user_divisions: [] };
 
                 function resolvedTheme(theme) {
                   if (theme === "dark" || theme === "light") return theme;
@@ -330,7 +573,158 @@ module TagApplier
                   renderFloorInputs(generatedFloors(), el("floor").value);
                 }
 
+                function setSelectOptions(select, values, selected) {
+                  select.innerHTML = "";
+                  values.forEach((value) => {
+                    const option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = value;
+                    option.selected = value === selected;
+                    select.appendChild(option);
+                  });
+                  if (!values.includes(select.value) && values.length > 0) select.value = values[0];
+                }
+
+                function categoryKey(category) {
+                  return [category.division, category.major_category, category.minor_category].map((value) => String(value || "").trim()).join("\\u0000");
+                }
+
+                function renderCatalog(payload) {
+                  latestPayload = payload || latestPayload || {};
+                  catalogAdmin = latestPayload.catalog_admin || { categories: [], user_divisions: [] };
+                  const divisions = latestPayload.available_divisions || ["지하철", "공공시설건물"];
+                  setSelectOptions(el("categoryDivision"), divisions, el("categoryDivision").value || latestPayload.division || divisions[0]);
+                  setSelectOptions(el("deleteUserDivisionSelect"), catalogAdmin.user_divisions || [], "");
+                  el("deleteUserDivision").disabled = (catalogAdmin.user_divisions || []).length === 0;
+                  renderCatalogFilters();
+                  renderCatalogList();
+                }
+
+                function renderCatalogFilters() {
+                  const categories = catalogAdmin.categories || [];
+                  const currentDivision = el("catalogFilterDivision").value || "";
+                  const currentMajor = el("catalogFilterMajor").value || "";
+                  const divisions = ["", ...Array.from(new Set(categories.map((category) => category.division || "").filter(Boolean)))];
+                  setSelectOptions(el("catalogFilterDivision"), divisions, currentDivision);
+                  el("catalogFilterDivision").options[0].textContent = "전체 구분";
+
+                  const selectedDivision = el("catalogFilterDivision").value;
+                  const majorSource = selectedDivision ? categories.filter((category) => category.division === selectedDivision) : categories;
+                  const majors = ["", ...Array.from(new Set(majorSource.map((category) => category.major_category || "").filter(Boolean)))];
+                  setSelectOptions(el("catalogFilterMajor"), majors, currentMajor);
+                  el("catalogFilterMajor").options[0].textContent = "전체 대분류";
+                }
+
+                function filteredCatalogCategories() {
+                  const selectedDivision = el("catalogFilterDivision").value;
+                  const selectedMajor = el("catalogFilterMajor").value;
+                  const keyword = el("catalogFilterText").value.trim().toLowerCase();
+                  return (catalogAdmin.categories || []).filter((category) => {
+                    if (selectedDivision && category.division !== selectedDivision) return false;
+                    if (selectedMajor && category.major_category !== selectedMajor) return false;
+                    if (!keyword) return true;
+                    return [
+                      category.division,
+                      category.major_category,
+                      category.major_code,
+                      category.minor_category,
+                      category.minor_code,
+                      category.source,
+                      ...(category.remarks || [])
+                    ].some((value) => String(value || "").toLowerCase().includes(keyword));
+                  });
+                }
+
+                function renderCatalogList() {
+                  const list = el("catalogList");
+                  list.innerHTML = "";
+                  filteredCatalogCategories().forEach((category) => {
+                    const row = document.createElement("div");
+                    row.className = "catalog-row";
+
+                    const source = document.createElement("div");
+                    source.className = "catalog-source";
+                    source.textContent = category.source || "";
+
+                    const major = document.createElement("div");
+                    major.textContent = `${category.division || ""} / ${category.major_category || ""} (${category.major_code || ""})`;
+
+                    const minor = document.createElement("div");
+                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})`;
+
+                    const buttons = document.createElement("div");
+                    buttons.className = "catalog-buttons";
+
+                    const edit = document.createElement("button");
+                    edit.type = "button";
+                    edit.className = "secondary";
+                    edit.textContent = category.editable ? "수정" : "복사";
+                    edit.onclick = () => fillCategoryForm(category);
+                    buttons.appendChild(edit);
+
+                    const del = document.createElement("button");
+                    del.type = "button";
+                    del.className = "secondary danger";
+                    del.textContent = "삭제";
+                    del.disabled = !category.editable;
+                    del.onclick = () => deleteCategory(category);
+                    buttons.appendChild(del);
+
+                    row.appendChild(source);
+                    row.appendChild(major);
+                    row.appendChild(minor);
+                    row.appendChild(buttons);
+                    list.appendChild(row);
+                  });
+                }
+
+                function fillCategoryForm(category) {
+                  setSelectOptions(el("categoryDivision"), latestPayload.available_divisions || [], category.division || "");
+                  el("majorCategoryName").value = category.major_category || "";
+                  el("majorCategoryCode").value = category.major_code || "";
+                  el("minorCategoryName").value = category.minor_category || "";
+                  el("minorCategoryCode").value = category.minor_code || "";
+                  el("editableFacilitySuffix").checked = category.editable_facility_code_suffix === true;
+                  el("categoryRemarks").value = (category.remarks || []).join(", ");
+                }
+
+                function clearCategoryForm() {
+                  el("majorCategoryName").value = "";
+                  el("majorCategoryCode").value = "";
+                  el("minorCategoryName").value = "";
+                  el("minorCategoryCode").value = "";
+                  el("editableFacilitySuffix").checked = false;
+                  el("categoryRemarks").value = "";
+                }
+
+                function readCategoryPayload() {
+                  return {
+                    division: el("categoryDivision").value,
+                    major_category: el("majorCategoryName").value.trim(),
+                    major_code: el("majorCategoryCode").value.trim(),
+                    minor_category: el("minorCategoryName").value.trim(),
+                    minor_code: el("minorCategoryCode").value.trim(),
+                    editable_facility_code_suffix: el("editableFacilitySuffix").checked,
+                    remarks: el("categoryRemarks").value.split(",").map((text) => text.trim()).filter(Boolean)
+                  };
+                }
+
+                function deleteCategory(category) {
+                  if (!category.editable) return;
+                  if (window.sketchup) window.sketchup.deleteUserCategory(JSON.stringify(category));
+                }
+
+                function catalogResult(result) {
+                  if (!result.ok) {
+                    el("message").textContent = result.message || "분류 저장 실패";
+                    return;
+                  }
+                  init(result.payload || latestPayload);
+                  el("message").textContent = "분류 저장 완료";
+                }
+
                 function init(payload) {
+                  latestPayload = payload || {};
                   el("theme").value = payload.theme || "system";
                   applyTheme(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
@@ -345,6 +739,7 @@ module TagApplier
                     divSelect.appendChild(opt);
                   });
                   el("rootGroupName").value = payload.root_group_name || "모델링";
+                  renderCatalog(payload);
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
                   el("basementCount").value = payload.basement_count === undefined ? 0 : payload.basement_count;
@@ -383,6 +778,18 @@ module TagApplier
                 }
 
                 document.addEventListener("DOMContentLoaded", () => {
+                  el("catalogToggle").addEventListener("click", () => {
+                    const manager = el("catalogManager");
+                    const collapsed = !manager.classList.toggle("collapsed");
+                    el("catalogToggle").setAttribute("aria-expanded", String(collapsed));
+                  });
+                  el("catalogFilterDivision").addEventListener("change", () => {
+                    el("catalogFilterMajor").value = "";
+                    renderCatalogFilters();
+                    renderCatalogList();
+                  });
+                  el("catalogFilterMajor").addEventListener("change", renderCatalogList);
+                  el("catalogFilterText").addEventListener("input", renderCatalogList);
                   el("groundCount").addEventListener("input", rebuildFloors);
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
@@ -390,6 +797,27 @@ module TagApplier
                   el("theme").addEventListener("change", () => applyTheme(el("theme").value));
                   el("normalizeMovementTags").addEventListener("click", () => {
                     if (window.sketchup) window.sketchup.normalizeMovementTags();
+                  });
+                  el("addUserDivision").addEventListener("click", () => {
+                    const division = el("userDivisionName").value.trim();
+                    if (!division) {
+                      el("message").textContent = "추가할 구분 이름을 입력하세요.";
+                      return;
+                    }
+                    if (window.sketchup) window.sketchup.saveUserDivision(JSON.stringify({ division }));
+                  });
+                  el("deleteUserDivision").addEventListener("click", () => {
+                    const division = el("deleteUserDivisionSelect").value;
+                    if (division && window.sketchup) window.sketchup.deleteUserDivision(JSON.stringify({ division }));
+                  });
+                  el("clearCategoryForm").addEventListener("click", clearCategoryForm);
+                  el("saveUserCategory").addEventListener("click", () => {
+                    const payload = readCategoryPayload();
+                    if (!payload.division || !payload.major_category || !payload.major_code || !payload.minor_category || !payload.minor_code) {
+                      el("message").textContent = "구분, 대분류/코드, 중분류/코드를 모두 입력하세요.";
+                      return;
+                    }
+                    if (window.sketchup) window.sketchup.saveUserCategory(JSON.stringify(payload));
                   });
                   el("save").addEventListener("click", () => {
                     const payload = readPayload();
@@ -402,7 +830,7 @@ module TagApplier
                   if (window.sketchup) window.sketchup.ready();
                 });
 
-                return { init, saveResult, normalizeResult };
+                return { init, saveResult, normalizeResult, catalogResult };
               })();
             </script>
           </body>

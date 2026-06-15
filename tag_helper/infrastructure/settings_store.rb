@@ -37,7 +37,10 @@ module TagApplier
         floors = generate_floors(ground_count, basement_count)
 
         rule_file = normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
-        division = Repository::TagCatalogRepository::DIVISION_RULE_FILES.key(File.basename(rule_file.to_s)) || DEFAULTS[:division]
+        stored_division = saved[:division] || read_string('default_division', '')
+        division = normalize_division(
+          stored_division.to_s.empty? ? Repository::TagCatalogRepository::DIVISION_RULE_FILES.key(File.basename(rule_file.to_s)) : stored_division
+        )
 
         {
           division: division,
@@ -165,7 +168,7 @@ module TagApplier
 
       def normalize_division(value)
         normalized = value.to_s.strip
-        DIVISIONS.include?(normalized) ? normalized : DEFAULTS[:division]
+        normalized.empty? ? DEFAULTS[:division] : normalized
       end
 
       def normalize_theme(value)

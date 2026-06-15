@@ -61,7 +61,8 @@ module TagApplier
     def settings_payload
       settings = @settings_store.settings
       settings.merge(
-        available_divisions: Repository::TagCatalogRepository::DIVISION_RULE_FILES.keys
+        available_divisions: @repository.available_divisions,
+        catalog_admin: catalog_admin_payload
       )
     rescue StandardError => e
       @settings_store.settings.merge(available_divisions: [], rule_error: e.message)
@@ -89,6 +90,45 @@ module TagApplier
         message: "이동시설 TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
         result: result
       }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def save_user_division(payload)
+      hash = symbolize_keys(payload)
+      @repository.user_catalog_store.save_division(hash[:division])
+      reload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      { ok: true, payload: settings_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def delete_user_division(payload)
+      hash = symbolize_keys(payload)
+      @repository.user_catalog_store.delete_division(hash[:division])
+      @settings_store.save_settings(@settings_store.settings.merge(division: Infrastructure::SettingsStore::DEFAULTS[:division])) if current_division == hash[:division].to_s
+      reload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      { ok: true, payload: settings_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def save_user_category(payload)
+      @repository.user_catalog_store.save_category(payload)
+      reload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      { ok: true, payload: settings_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def delete_user_category(payload)
+      @repository.user_catalog_store.delete_category(payload)
+      reload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      { ok: true, payload: settings_payload }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -155,7 +195,7 @@ module TagApplier
     end
 
     def selected_rule_file
-      valid_rule_file(@settings_store.settings[:rule_file])
+      valid_rule_file(@repository.division_to_rule_file(current_division))
     end
 
     def valid_rule_file(rule_file)
@@ -287,6 +327,31 @@ module TagApplier
       return value if value == true || value == false
 
       %w[true 1 yes on].include?(value.to_s.strip.downcase)
+    end
+
+    def catalog_admin_payload
+      base_keys = {}
+      base_categories = @repository.base_categories.map do |category|
+        key = category_admin_key(category)
+        base_keys[key] = true
+        category.merge(source: 'base', editable: false)
+      end
+      user_categories = @repository.user_categories.map do |category|
+        category.merge(source: base_keys[category_admin_key(category)] ? 'override' : 'user', editable: true)
+      end
+      {
+        data_path: @repository.user_catalog_store.path,
+        user_divisions: @repository.user_catalog_store.divisions,
+        categories: base_categories + user_categories
+      }
+    end
+
+    def category_admin_key(category)
+      [
+        category[:division].to_s,
+        category[:major_category].to_s,
+        category[:minor_category].to_s
+      ].join("\u0000")
     end
 
     def serialize_resolution(result)
