@@ -37,6 +37,16 @@ module TagApplier
         end
       end
 
+      def apply_outliner(entity, tag_entry, tag)
+        level2 = ensure_modeling_level2_group(tag_entry)
+        apply_tag(level2, tag)
+        untag(entity)
+
+        solid = place_entity_under(entity, level2.entities, tag_entry.outliner_level3_name)
+        untag(solid)
+        solid
+      end
+
       def normalize_movement_tag_floor_order(order_policy:)
         result = { updated: 0, skipped: 0 }
         return result if order_policy.to_s == Domain::FloorSelection::ORDER_NONE
@@ -70,6 +80,81 @@ module TagApplier
 
       def layers
         model.layers
+      end
+
+      def ensure_modeling_level2_group(tag_entry)
+        root = find_or_create_group(model.entities, 'Modeling')
+        untag(root)
+
+        floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)
+        untag(floor)
+
+        find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
+      end
+
+      def find_or_create_group(entities, name)
+        group_name = name.to_s.strip
+        existing = entities.grep(Sketchup::Group).find { |group| group.name.to_s == group_name }
+        return existing if existing
+
+        group = entities.add_group
+        group.name = group_name
+        group
+      end
+
+      def place_entity_under(entity, target_entities, name)
+        return rename_entity(entity, name) if entity_parent_entities(entity) == target_entities
+
+        copied = copy_instance_to(entity, target_entities)
+        erase_entity(entity)
+        rename_entity(copied, name)
+      end
+
+      def copy_instance_to(entity, target_entities)
+        if entity.respond_to?(:definition) && entity.respond_to?(:transformation)
+          target_entities.add_instance(entity.definition, entity.transformation)
+        elsif entity.is_a?(Sketchup::Group)
+          copy_group_geometry_to(entity, target_entities)
+        else
+          group = target_entities.add_group
+          group.entities.add_instance(entity.definition, entity.transformation) if entity.respond_to?(:definition)
+          group
+        end
+      end
+
+      def copy_group_geometry_to(group, target_entities)
+        copy = target_entities.add_group
+        group.entities.to_a.each do |child|
+          next unless child.respond_to?(:definition) && child.respond_to?(:transformation)
+
+          copy.entities.add_instance(child.definition, child.transformation)
+        end
+        copy
+      end
+
+      def rename_entity(entity, name)
+        entity.name = name.to_s if entity.respond_to?(:name=)
+        entity
+      end
+
+      def erase_entity(entity)
+        entity.erase! if entity.respond_to?(:erase!) && (!entity.respond_to?(:valid?) || entity.valid?)
+      rescue StandardError
+        nil
+      end
+
+      def entity_parent_entities(entity)
+        parent = entity.respond_to?(:parent) ? entity.parent : nil
+        return parent if parent.respond_to?(:add_group)
+
+        parent.respond_to?(:entities) ? parent.entities : nil
+      end
+
+      def untag(entity)
+        untagged = layers[0] rescue nil
+        apply_tag(entity, untagged) if untagged
+      rescue StandardError
+        nil
       end
 
       def assign_folder(tag, folder_name)

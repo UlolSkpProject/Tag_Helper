@@ -114,7 +114,8 @@ module TagApplier
           minor_category: minor_category,
           major_code: hash['major_code'],
           minor_code: hash['minor_code'],
-          code: code
+          code: code,
+          remarks: Array(hash['remarks']).map(&:to_s)
         }
       end
 

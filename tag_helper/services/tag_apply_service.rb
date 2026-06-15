@@ -21,7 +21,9 @@ module TagApplier
             color: tag_entry.color,
             update_existing_color: false
           )
-          entities.each { |entity| @tag_gateway.apply_tag(entity, tag) }
+          entities.each do |entity|
+            @tag_gateway.apply_outliner(entity, tag_entry, tag)
+          end
         end
       end
     end

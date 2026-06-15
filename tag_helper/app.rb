@@ -321,7 +321,8 @@ module TagApplier
           name: entry.name,
           folder: entry.folder,
           color: entry.color,
-          code: entry.code
+          code: entry.code,
+          outliner_path: entry.outliner_path
         }
       end
 

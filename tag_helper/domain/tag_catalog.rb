@@ -91,7 +91,8 @@ module TagApplier
             minor_category: query.minor_category,
             major_code: category[:major_code],
             minor_code: minor_code,
-            code: "#{category[:major_code]}_#{minor_code}"
+            code: "#{category[:major_code]}_#{minor_code}",
+            remarks: category[:remarks]
           )
         end
       end

@@ -7,7 +7,7 @@ module TagApplier
 
       attr_reader :name, :folder, :color, :visible, :used, :division,
                   :major_category, :minor_category, :major_code, :minor_code,
-                  :code, :raw
+                  :code, :remarks, :raw
 
       def initialize(attributes)
         @raw = attributes.dup
@@ -22,6 +22,7 @@ module TagApplier
         @major_code = attributes[:major_code].to_s
         @minor_code = attributes[:minor_code].to_s
         @code = attributes[:code].to_s.empty? ? inferred_code : attributes[:code].to_s
+        @remarks = Array(attributes[:remarks]).map(&:to_s)
       end
 
       def floor_prefix
@@ -36,7 +37,42 @@ module TagApplier
           floor_prefix == query.floor_prefix
       end
 
+      def outliner_level2_name
+        fire_poi? ? '소방POI' : minor_category
+      end
+
+      def outliner_level3_name
+        minor_category
+      end
+
+      def outliner_floor_name
+        floor = floor_prefix.scan(/[FB]\d{2}/).first
+        return '' unless floor
+
+        human_floor_name(floor)
+      end
+
+      def outliner_path
+        ['Modeling', outliner_floor_name, outliner_level2_name, outliner_level3_name]
+          .map(&:to_s)
+          .map(&:strip)
+          .reject(&:empty?)
+          .join('/')
+      end
+
       private
+
+      def fire_poi?
+        remarks.any? { |remark| remark.include?('소방 POI 조사대상') }
+      end
+
+      def human_floor_name(floor)
+        match = floor.to_s.match(/\A([FB])(\d{2})\z/)
+        return floor.to_s unless match
+
+        prefix = match[1] == 'B' ? '지하' : '지상'
+        "#{prefix} #{match[2].to_i}층"
+      end
 
       def inferred_code
         match = name.match(FLOOR_PREFIX_PATTERN)

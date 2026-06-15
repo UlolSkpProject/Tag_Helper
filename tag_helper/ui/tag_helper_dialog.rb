@@ -384,6 +384,29 @@ button.primary:disabled {
   display: grid;
   gap: 4px;
 }
+.status-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+.status-cell {
+  min-width: 0;
+}
+.status-label {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.status-value {
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .icon-button {
   width: 34px;
   height: 44px;
@@ -464,7 +487,16 @@ button.primary:disabled {
             </div>
             <div class="bottom-bar">
               <div class="bottom-messages">
-                <div id="status" class="status"></div>
+                <div class="status-row">
+                  <div class="status-cell">
+                    <div class="status-label">TAG</div>
+                    <div id="status" class="status status-value"></div>
+                  </div>
+                  <div class="status-cell">
+                    <div class="status-label">OUTLINER</div>
+                    <div id="outlinerStatus" class="status status-value"></div>
+                  </div>
+                </div>
                 <div id="message" class="message"></div>
               </div>
               <button id="settings" class="icon-button" type="button" title="Settings">⚙</button>
@@ -548,6 +580,7 @@ button.primary:disabled {
                   const candidate = el("candidate");
                   const apply = el("apply");
                   const status = el("status");
+                  const outlinerStatus = el("outlinerStatus");
                   const candidates = resolution.candidates || [];
 
                   candidate.innerHTML = "";
@@ -555,6 +588,7 @@ button.primary:disabled {
                     const option = document.createElement("option");
                     option.value = tag.name;
                     option.textContent = tag.name;
+                    option.dataset.outlinerPath = tag.outliner_path || "";
                     candidate.appendChild(option);
                   });
                   if (resolution.selected_tag_name) {
@@ -563,7 +597,14 @@ button.primary:disabled {
 
                   apply.disabled = resolution.status === "none";
                   status.textContent = resolution.message || "";
-                  status.className = "status" + (resolution.status === "none" ? " none" : "");
+                  status.className = "status status-value" + (resolution.status === "none" ? " none" : "");
+                  outlinerStatus.className = status.className;
+                  syncOutlinerPreview();
+                }
+
+                function syncOutlinerPreview() {
+                  const selected = el("candidate").selectedOptions[0];
+                  el("outlinerStatus").textContent = selected ? selected.dataset.outlinerPath || "" : "";
                 }
 
                 function resolvedTheme(theme) {
@@ -669,6 +710,7 @@ button.primary:disabled {
                         state.minor_category = el("minorCategory").value;
                         state.facility_code_suffix = "";
                       }
+                      if (id === "candidate") syncOutlinerPreview();
                       requestOptions();
                     });
                   });
