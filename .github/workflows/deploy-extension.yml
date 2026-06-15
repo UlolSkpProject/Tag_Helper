@@ -30,6 +30,7 @@ jobs:
       loader_file: tag_helper.rb 
       visibility: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.visibility || '' }}
       distribution: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.distribution || '' }}
+      category: SeoulSpace
       release_note_url: "https://u-lo-l.notion.site/TAG-Helper-36dbe883973b8126b3f9f0ac72d9e99c?pvs=143"
     secrets:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
