@@ -6,9 +6,7 @@
       "major_code": "FF",
       "minor_category": "소화전",
       "minor_code": "FC_01",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -23,9 +21,7 @@
       "major_code": "FF",
       "minor_category": "구호물품함",
       "minor_code": "FC_03",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -47,9 +43,7 @@
       "major_code": "FF",
       "minor_category": "심장전기충격기",
       "minor_code": "FC_06",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -57,9 +51,7 @@
       "major_code": "FF",
       "minor_category": "비상조명등",
       "minor_code": "FC_07",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -74,9 +66,7 @@
       "major_code": "FF",
       "minor_category": "완강기",
       "minor_code": "FC_09",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -84,9 +74,7 @@
       "major_code": "FF",
       "minor_category": "간이완강기",
       "minor_code": "FC_10",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -94,9 +82,7 @@
       "major_code": "FF",
       "minor_category": "발신기",
       "minor_code": "FC_11",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -104,9 +90,7 @@
       "major_code": "FF",
       "minor_category": "수신기",
       "minor_code": "FC_12",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -114,9 +98,7 @@
       "major_code": "FF",
       "minor_category": "비상용승강기",
       "minor_code": "FC_13",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -124,9 +106,7 @@
       "major_code": "FF",
       "minor_category": "구조대",
       "minor_code": "FC_14",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -134,9 +114,7 @@
       "major_code": "FF",
       "minor_category": "피난사다리",
       "minor_code": "FC_15",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -153,9 +131,9 @@
       "minor_code": "RM_01",
       "editable_facility_code_suffix": true,
       "remarks": [
-        "복수의 경계구역 존재 시 시설구분 01~ 넘버링",
-        "소방 POI 조사대상"
-      ]
+        "복수의 경계구역 존재 시 시설구분 01~ 넘버링"
+      ],
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -289,9 +267,7 @@
       "major_code": "IP",
       "minor_category": "출입구",
       "minor_code": "RM_18",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",
@@ -306,9 +282,7 @@
       "major_code": "IP",
       "minor_category": "비상구",
       "minor_code": "RM_20",
-      "remarks": [
-        "소방 POI 조사대상"
-      ]
+      "fire_poi": true
     },
     {
       "division": "공공시설건물",

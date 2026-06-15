@@ -210,14 +210,16 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 설정은 `Sketchup.write_default`로 저장되며 SketchUp 세션이 끝나도 유지됩니다.
 사용자 추가 분류는 `%APPDATA%/TAG Helper/catalog_overrides.json`에 별도로 저장됩니다.
 
-## 비고 및 시설구분
+## 비고, 소방 POI 및 시설구분
 
 일부 중분류는 비고를 표시합니다.
 
 예:
 
-- 소방 POI 조사대상
 - 복수의 경계구역 존재 시 시설구분 01~ 넘버링
+
+소방 POI 조사대상 여부는 비고 문구가 아니라 `fire_poi` 플래그로 관리합니다.
+Apply UI의 비고 영역에는 `fire_poi`가 켜진 항목에 대해 `소방 POI 조사대상` 문구를 표시합니다.
 
 경계구역은 시설구분 번호를 수정할 수 있습니다.
 

@@ -176,6 +176,7 @@ module TagApplier
           major_code: hash['major_code'].to_s,
           minor_code: hash['minor_code'].to_s,
           editable_facility_code_suffix: hash['editable_facility_code_suffix'] == true,
+          fire_poi: hash['fire_poi'] == true,
           remarks: Array(hash['remarks']).map(&:to_s)
         }
       end
@@ -202,6 +203,7 @@ module TagApplier
           major_code: hash['major_code'],
           minor_code: hash['minor_code'],
           code: code,
+          fire_poi: hash['fire_poi'] == true,
           remarks: Array(hash['remarks']).map(&:to_s)
         }
       end

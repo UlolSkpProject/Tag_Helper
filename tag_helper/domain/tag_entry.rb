@@ -7,7 +7,7 @@ module TagApplier
 
       attr_reader :name, :folder, :color, :visible, :used, :division,
                   :major_category, :minor_category, :major_code, :minor_code,
-                  :code, :remarks, :raw
+                  :code, :fire_poi, :remarks, :raw
 
       def initialize(attributes)
         @raw = attributes.dup
@@ -22,6 +22,7 @@ module TagApplier
         @major_code = attributes[:major_code].to_s
         @minor_code = attributes[:minor_code].to_s
         @code = attributes[:code].to_s.empty? ? inferred_code : attributes[:code].to_s
+        @fire_poi = attributes[:fire_poi] == true
         @remarks = Array(attributes[:remarks]).map(&:to_s)
       end
 
@@ -69,7 +70,7 @@ module TagApplier
       end
 
       def fire_poi?
-        remarks.any? { |remark| remark.include?('소방 POI 조사대상') }
+        fire_poi == true
       end
 
       def human_floor_name(floor)

@@ -127,6 +127,7 @@ module TagApplier
           'minor_category' => minor,
           'minor_code' => minor_code,
           'editable_facility_code_suffix' => truthy?(hash['editable_facility_code_suffix']),
+          'fire_poi' => truthy?(hash['fire_poi']),
           'remarks' => normalize_remarks(hash['remarks'])
         }
       end

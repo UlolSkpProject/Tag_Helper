@@ -167,11 +167,15 @@ module TagApplier
                 grid-template-columns: 1fr 1fr;
                 gap: 10px;
               }
-              .catalog-manager {
+              .section-manager {
                 border-top: 1px solid var(--border);
                 padding-top: 14px;
               }
-              .catalog-toggle {
+              .section-manager.after-divider {
+                border-top: 0;
+                padding-top: 0;
+              }
+              .section-toggle {
                 width: 100%;
                 min-width: 0;
                 min-height: 34px;
@@ -187,12 +191,12 @@ module TagApplier
                 text-align: left;
                 cursor: pointer;
               }
-              .catalog-toggle:hover {
+              .section-toggle:hover {
                 background: transparent;
                 box-shadow: none;
                 transform: none;
               }
-              .catalog-arrow {
+              .section-arrow {
                 width: 22px;
                 height: 22px;
                 display: inline-grid;
@@ -204,18 +208,31 @@ module TagApplier
                 font-size: 13px;
                 transition: transform 0.15s;
               }
-              .catalog-title {
+              .section-arrow::before {
+                content: "";
+                width: 0;
+                height: 0;
+                border-top: 4px solid transparent;
+                border-bottom: 4px solid transparent;
+                border-left: 6px solid var(--primary);
+              }
+              .section-title {
                 color: var(--muted);
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
               }
-              .catalog-manager:not(.collapsed) .catalog-arrow {
+              .section-manager:not(.collapsed) .section-arrow {
                 transform: rotate(90deg);
               }
-              .catalog-manager.collapsed .catalog-body {
+              .section-manager.collapsed .section-body {
                 display: none;
+              }
+              .section-divider {
+                height: 1px;
+                margin: 14px 0;
+                background: var(--border);
               }
               .catalog-toolbar {
                 display: grid;
@@ -231,6 +248,21 @@ module TagApplier
                 margin-bottom: 10px;
               }
               .catalog-form .wide { grid-column: 1 / -1; }
+              .boolean-options {
+                grid-column: 1 / -1;
+                display: flex;
+                gap: 16px;
+                align-items: center;
+                min-height: 34px;
+                padding: 2px 0;
+              }
+              .boolean-options-title {
+                color: var(--muted);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+              }
               .hint {
                 margin-top: 3px;
                 color: var(--muted);
@@ -407,12 +439,12 @@ module TagApplier
               <label for="rootGroupName">Root group</label>
               <input id="rootGroupName" type="text" autocomplete="off">
             </div>
-            <div id="catalogManager" class="field catalog-manager collapsed">
-              <button id="catalogToggle" class="catalog-toggle" type="button" aria-expanded="false">
-                <span class="catalog-arrow">&gt;</span>
-                <span class="catalog-title">분류 관리</span>
+            <div id="catalogManager" class="field section-manager collapsed">
+              <button id="catalogToggle" class="section-toggle" type="button" aria-expanded="false">
+                <span class="section-arrow"></span>
+                <span class="section-title">분류 관리</span>
               </button>
-              <div id="catalogBody" class="catalog-body">
+              <div id="catalogBody" class="section-body">
                 <div class="catalog-toolbar">
                   <input id="userDivisionName" type="text" placeholder="새 구분">
                   <button id="addUserDivision" class="secondary" type="button">구분 추가</button>
@@ -444,11 +476,19 @@ module TagApplier
                     <input id="minorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
                     <div class="hint">TAG 이름의 두 번째 코드 또는 시설구분 코드</div>
                   </div>
-                  <label class="checkbox-row">
-                    <input id="editableFacilitySuffix" type="checkbox">
-                    <span class="check-box"></span>
-                    <span>시설구분 번호 편집</span>
-                  </label>
+                  <div class="boolean-options">
+                    <div class="boolean-options-title">옵션</div>
+                    <label class="checkbox-row">
+                      <input id="editableFacilitySuffix" type="checkbox">
+                      <span class="check-box"></span>
+                      <span>시설구분 번호 편집</span>
+                    </label>
+                    <label class="checkbox-row">
+                      <input id="firePoiTarget" type="checkbox">
+                      <span class="check-box"></span>
+                      <span>소방 POI 조사대상</span>
+                    </label>
+                  </div>
                   <div class="wide">
                     <label for="categoryRemarks">비고</label>
                     <input id="categoryRemarks" type="text" placeholder="여러 비고는 쉼표로 구분">
@@ -466,26 +506,35 @@ module TagApplier
                 <div id="catalogList" class="catalog-list"></div>
               </div>
             </div>
-            <div class="field">
-              <label>층 목록</label>
-              <div class="counts">
-                <div>
-                  <label for="groundCount">지상층</label>
-                  <input id="groundCount" type="number" min="0" max="99" step="1">
+            <div class="section-divider"></div>
+            <div id="floorManager" class="field section-manager after-divider collapsed">
+              <button id="floorToggle" class="section-toggle" type="button" aria-expanded="false">
+                <span class="section-arrow"></span>
+                <span class="section-title">층 관리</span>
+              </button>
+              <div id="floorBody" class="section-body">
+                <div class="field">
+                  <label>층 목록</label>
+                  <div class="counts">
+                    <div>
+                      <label for="groundCount">지상층</label>
+                      <input id="groundCount" type="number" min="0" max="99" step="1">
+                    </div>
+                    <div>
+                      <label for="basementCount">지하층</label>
+                      <input id="basementCount" type="number" min="0" max="99" step="1">
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label for="basementCount">지하층</label>
-                  <input id="basementCount" type="number" min="0" max="99" step="1">
+                <div class="field">
+                  <label>층 목록 미리보기</label>
+                  <div id="floorPreview" class="floor-preview"></div>
+                </div>
+                <div class="field">
+                  <label for="floor">기본 층</label>
+                  <select id="floor"></select>
                 </div>
               </div>
-            </div>
-            <div class="field">
-              <label>층 목록 미리보기</label>
-              <div id="floorPreview" class="floor-preview"></div>
-            </div>
-            <div class="field">
-              <label for="floor">기본 층</label>
-              <select id="floor"></select>
             </div>
             <div class="field">
               <label for="movementFloorOrder">이동시설 TAG 층 순서</label>
@@ -630,6 +679,7 @@ module TagApplier
                       category.minor_category,
                       category.minor_code,
                       category.source,
+                      category.fire_poi ? "소방 POI 조사대상" : "",
                       ...(category.remarks || [])
                     ].some((value) => String(value || "").toLowerCase().includes(keyword));
                   });
@@ -650,7 +700,7 @@ module TagApplier
                     major.textContent = `${category.division || ""} / ${category.major_category || ""} (${category.major_code || ""})`;
 
                     const minor = document.createElement("div");
-                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})`;
+                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})${category.fire_poi ? " · 소방 POI" : ""}`;
 
                     const buttons = document.createElement("div");
                     buttons.className = "catalog-buttons";
@@ -685,6 +735,7 @@ module TagApplier
                   el("minorCategoryName").value = category.minor_category || "";
                   el("minorCategoryCode").value = category.minor_code || "";
                   el("editableFacilitySuffix").checked = category.editable_facility_code_suffix === true;
+                  el("firePoiTarget").checked = category.fire_poi === true;
                   el("categoryRemarks").value = (category.remarks || []).join(", ");
                 }
 
@@ -694,6 +745,7 @@ module TagApplier
                   el("minorCategoryName").value = "";
                   el("minorCategoryCode").value = "";
                   el("editableFacilitySuffix").checked = false;
+                  el("firePoiTarget").checked = false;
                   el("categoryRemarks").value = "";
                 }
 
@@ -705,6 +757,7 @@ module TagApplier
                     minor_category: el("minorCategoryName").value.trim(),
                     minor_code: el("minorCategoryCode").value.trim(),
                     editable_facility_code_suffix: el("editableFacilitySuffix").checked,
+                    fire_poi: el("firePoiTarget").checked,
                     remarks: el("categoryRemarks").value.split(",").map((text) => text.trim()).filter(Boolean)
                   };
                 }
@@ -777,12 +830,15 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
+                function toggleSection(managerId, toggleId) {
+                  const manager = el(managerId);
+                  const expanded = manager.classList.toggle("collapsed") === false;
+                  el(toggleId).setAttribute("aria-expanded", String(expanded));
+                }
+
                 document.addEventListener("DOMContentLoaded", () => {
-                  el("catalogToggle").addEventListener("click", () => {
-                    const manager = el("catalogManager");
-                    const collapsed = !manager.classList.toggle("collapsed");
-                    el("catalogToggle").setAttribute("aria-expanded", String(collapsed));
-                  });
+                  el("catalogToggle").addEventListener("click", () => toggleSection("catalogManager", "catalogToggle"));
+                  el("floorToggle").addEventListener("click", () => toggleSection("floorManager", "floorToggle"));
                   el("catalogFilterDivision").addEventListener("change", () => {
                     el("catalogFilterMajor").value = "";
                     renderCatalogFilters();

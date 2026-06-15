@@ -70,8 +70,9 @@ module TagApplier
           major_code: category[:major_code].to_s,
           minor_code: minor_code,
           editable_facility_code_suffix: category[:editable_facility_code_suffix] == true,
+          fire_poi: category[:fire_poi] == true,
           default_facility_code_suffix: facility_code_suffix(minor_code),
-          remarks: Array(category[:remarks]).map(&:to_s).reject(&:empty?)
+          remarks: visible_remarks(category)
         }
       end
 
@@ -92,6 +93,7 @@ module TagApplier
             major_code: category[:major_code],
             minor_code: minor_code,
             code: "#{category[:major_code]}_#{minor_code}",
+            fire_poi: category[:fire_poi] == true,
             remarks: category[:remarks]
           )
         end
@@ -164,9 +166,15 @@ module TagApplier
           major_code: '',
           minor_code: '',
           editable_facility_code_suffix: false,
+          fire_poi: false,
           default_facility_code_suffix: '',
           remarks: []
         }
+      end
+
+      def visible_remarks(category)
+        remarks = Array(category[:remarks]).map(&:to_s).reject(&:empty?)
+        category[:fire_poi] == true ? ['소방 POI 조사대상'] + remarks : remarks
       end
 
       def category_values(key)

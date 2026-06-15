@@ -352,12 +352,12 @@ select:focus, input:focus {
 .status {
   height: 38px;
   min-height: 38px;
-  padding: 7px 12px;
+  padding: 0 12px;
   border-radius: var(--radius);
   background: var(--surface-card);
   border: 1px solid var(--border);
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 38px;
   font-size: 12px;
 }
 .status.none {
@@ -436,6 +436,9 @@ button.primary:disabled {
   letter-spacing: 0.02em;
   cursor: pointer;
   user-select: none;
+}
+.switch-label {
+  color: var(--muted);
 }
 .switch input {
   position: absolute;
@@ -567,10 +570,11 @@ button.primary:disabled {
               <div class="status-label">TAG</div>
               <div class="status-header">
                 <div class="status-label">OUTLINER</div>
-                <label class="switch" title="Outliner 자동 정리">
-                  <input id="outlinerAutoOrganize" type="checkbox">
-                  <span class="switch-track"></span>
-                  <span id="outlinerAutoText" class="switch-text">ON</span>
+                      <label class="switch" title="Outliner 자동 정리">
+                        <span class="switch-label">자동 정리</span>
+                        <input id="outlinerAutoOrganize" type="checkbox">
+                        <span class="switch-track"></span>
+                        <span id="outlinerAutoText" class="switch-text">ON</span>
                 </label>
               </div>
               <div></div>
