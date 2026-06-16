@@ -3,18 +3,17 @@
 module TagApplier
   module Domain
     class TagCatalog
-      GLOBAL_MAJOR_CATEGORIES = ['구조'].freeze
+      GLOBAL_DIVISIONS = ['구조', '공통'].freeze
 
-      attr_reader :entries, :folders, :categories
+      attr_reader :folders, :categories
 
-      def initialize(entries:, folders: [], categories: [])
-        @entries = entries
+      def initialize(folders: [], categories: [])
         @folders = folders
         @categories = categories
       end
 
       def divisions
-        division_values = category_values(:division) + entries.map(&:division)
+        division_values = category_values(:division)
         unique_preserve(division_values.reject { |division| global_division?(division) })
       end
 
@@ -22,52 +21,58 @@ module TagApplier
         selected_division = division.to_s
         scoped = categories
                  .select { |category| category[:division] == selected_division }
-                 .map { |category| category[:major_category] }
-        scoped += entries.select { |entry| entry.division == selected_division }.map(&:major_category) if scoped.empty?
+                 .map { |category| major_option(category) }
 
         global = categories
-                 .select { |category| GLOBAL_MAJOR_CATEGORIES.include?(category[:major_category]) }
-                 .map { |category| category[:major_category] }
-        if global.empty?
-          global += entries.select { |entry| GLOBAL_MAJOR_CATEGORIES.include?(entry.major_category) }.map(&:major_category)
-        end
+                 .select { |category| global_category?(category) }
+                 .map { |category| major_option(category) }
 
-        unique_preserve(scoped + global)
+        unique_major_options(scoped + global)
       end
 
-      def minor_categories(division, major_category)
+      def major_category_name(major_code)
+        code = major_code.to_s
+        category = categories.find { |item| item[:major_code].to_s == code }
+        return category[:major_category].to_s if category
+
+        ''
+      end
+
+      def major_code_for_category(division, major_category)
+        selected_division = division.to_s
         selected_major = major_category.to_s
+        category = categories.find do |item|
+          item[:major_category].to_s == selected_major &&
+            (global_category?(item) || item[:division].to_s == selected_division)
+        end
+        return category[:major_code].to_s if category
+
+        ''
+      end
+
+      def minor_categories(division, major_code)
+        selected_major_code = major_code.to_s
         selected_division = division.to_s
 
-        scoped_categories = categories.select { |category| category[:major_category] == selected_major }
-        scoped_entries = entries.select { |entry| entry.major_category == selected_major }
-
-        unless global_major?(selected_major)
-          scoped_categories = scoped_categories.select { |category| category[:division] == selected_division }
-          scoped_entries = scoped_entries.select { |entry| entry.division == selected_division }
-        end
+        scoped_categories = categories.select { |category| category[:major_code].to_s == selected_major_code }
+        scoped_categories = scoped_categories.select { |category| category[:division] == selected_division || global_category?(category) }
 
         category_minors = scoped_categories.map { |category| category[:minor_category] }
-        entry_minors = scoped_entries.map(&:minor_category)
-        unique_preserve(category_minors.empty? ? entry_minors : category_minors)
+        unique_preserve(category_minors)
       end
 
       def find(query)
-        generated = generated_entries(query)
-        return generated unless generated.empty?
-
-        entries.select do |entry|
-          entry.matches?(query, ignore_division: global_major?(query.major_category))
-        end
+        generated_entries(query)
       end
 
-      def category_detail(division, major_category, minor_category)
-        category = matching_category(division, major_category, minor_category)
+      def category_detail(division, major_code, minor_category)
+        category = matching_category(division, major_code, minor_category)
         return empty_category_detail unless category
 
         minor_code = category[:minor_code].to_s
         {
           major_code: category[:major_code].to_s,
+          major_category: category[:major_category].to_s,
           minor_code: minor_code,
           editable_facility_code_suffix: category[:editable_facility_code_suffix] == true,
           fire_poi: category[:fire_poi] == true,
@@ -88,7 +93,7 @@ module TagApplier
             visible: true,
             used: true,
             division: query.division,
-            major_category: query.major_category,
+            major_category: category[:major_category],
             minor_category: query.minor_category,
             major_code: category[:major_code],
             minor_code: minor_code,
@@ -101,41 +106,56 @@ module TagApplier
 
       def matching_categories(query)
         categories.select do |category|
-          category[:major_category] == query.major_category &&
+          category[:major_code].to_s == query.major_code &&
             category[:minor_category] == query.minor_category &&
             !category[:major_code].to_s.empty? &&
             !category[:minor_code].to_s.empty? &&
-            (global_major?(query.major_category) || category[:division] == query.division)
+            (global_category?(category) || category[:division] == query.division)
         end
       end
 
-      def matching_category(division, major_category, minor_category)
+      def matching_category(division, major_code, minor_category)
         selected_division = division.to_s
-        selected_major = major_category.to_s
+        selected_major_code = major_code.to_s
         selected_minor = minor_category.to_s
 
         categories.find do |category|
-          category[:major_category] == selected_major &&
+          category[:major_code].to_s == selected_major_code &&
             category[:minor_category] == selected_minor &&
-            (global_major?(selected_major) || category[:division] == selected_division)
+            (global_category?(category) || category[:division] == selected_division)
         end
       end
 
+      ## 태그 명명 규칙
       def generated_tag_name(query, category, minor_code)
         "#{query.floor_prefix}_#{category[:major_code]}_#{minor_code}"
       end
 
       def generated_folder(query, category)
-        [query.division, query.major_category].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
+        [query.division, category[:major_category]].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
       end
 
-      def global_major?(major_category)
-        GLOBAL_MAJOR_CATEGORIES.include?(major_category.to_s)
+      def global_category?(category)
+        global_division?(category[:division])
       end
 
       def global_division?(division)
-        categories.any? do |category|
-          category[:division].to_s == division.to_s && global_major?(category[:major_category])
+        GLOBAL_DIVISIONS.include?(division.to_s)
+      end
+
+      def major_option(category)
+        code = category[:major_code].to_s
+        name = category[:major_category].to_s
+        { code: code, name: name, label: name, value: code }
+      end
+
+      def unique_major_options(options)
+        seen = {}
+        options.select do |option|
+          code = option[:code].to_s
+          next false if code.empty? || seen[code]
+
+          seen[code] = true
         end
       end
 
@@ -164,6 +184,7 @@ module TagApplier
       def empty_category_detail
         {
           major_code: '',
+          major_category: '',
           minor_code: '',
           editable_facility_code_suffix: false,
           fire_poi: false,

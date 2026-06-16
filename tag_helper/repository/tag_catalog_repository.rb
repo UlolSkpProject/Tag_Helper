@@ -16,22 +16,6 @@ module TagApplier
         '공공시설건물' => 'public_building.json'
       }.freeze
 
-      CODE_CLASSIFICATIONS = {
-        'MVFC_01' => ['이동시설', '계단'],
-        'MVFC_02' => ['이동시설', '에스컬레이터'],
-        'MVFC_03' => ['이동시설', '엘리베이터'],
-        'MVFC_04' => ['이동시설', '엘리베이터'],
-        'AMNT_01' => ['편의시설', '화장실'],
-        'FIRE_01' => ['방재시설', '소화전'],
-        'SIGN_01' => ['안내시설', '안내표지'],
-        'IMPT_01' => ['중요시설', '전기실'],
-        'ETC_01' => ['기타', '기타'],
-        'ISWL' => ['구조', '벽'],
-        'ISCL' => ['구조', '기둥'],
-        'ISSL' => ['구조', '슬래브'],
-        'ISBM' => ['구조', '보']
-      }.freeze
-
       def initialize(path: nil, data_dir: DATA_DIR, user_catalog_store: Infrastructure::UserCatalogStore.new)
         @data_dir = data_dir
         @path = path
@@ -44,9 +28,7 @@ module TagApplier
         user_data = load_user_data
 
         categories = merge_categories(adapt_categories(division_data) + adapt_categories(shared_data), adapt_categories(user_data))
-        entries = adapt_entries(division_data) + adapt_entries(shared_data) + adapt_entries(user_data)
-
-        Domain::TagCatalog.new(entries: entries, folders: [], categories: categories)
+        Domain::TagCatalog.new(folders: [], categories: categories)
       end
 
       def rule_files
@@ -111,8 +93,7 @@ module TagApplier
       def load_user_data
         {
           'divisions' => @user_catalog_store.divisions,
-          'categories' => @user_catalog_store.categories,
-          'tags' => []
+          'categories' => @user_catalog_store.categories
         }
       end
 
@@ -134,17 +115,13 @@ module TagApplier
       def category_key(category)
         [
           category[:division].to_s,
-          category[:major_category].to_s,
+          category[:major_code].to_s,
           category[:minor_category].to_s
         ].join("\u0000")
       end
 
       def adapt_categories(data)
         Array(data['categories']).map { |category| adapt_category(category) }
-      end
-
-      def adapt_entries(data)
-        Array(data['tags']).map { |tag| Domain::TagEntry.new(adapt_tag(tag)) }
       end
 
       def path_for_rule(rule_file)
@@ -181,63 +158,10 @@ module TagApplier
         }
       end
 
-      def adapt_tag(raw)
-        hash = stringify_keys(raw)
-        name = hash['name'].to_s
-        code = hash['code'].to_s.empty? ? code_from_name(name) : hash['code'].to_s
-        inferred_major, inferred_minor = classification_for(code)
-        folder_parts = folder_parts(hash['folder'])
-        division = value_or(hash['division'], folder_parts[0], '지하철')
-        major_category = value_or(hash['major_category'], inferred_major, folder_parts[1])
-        minor_category = value_or(hash['minor_category'], inferred_minor, folder_parts[2])
-
-        {
-          name: name,
-          folder: folder_name_for(division, major_category),
-          color: hash['color'],
-          visible: hash.key?('visible') ? hash['visible'] : true,
-          used: hash.key?('used') ? hash['used'] : true,
-          division: division,
-          major_category: major_category,
-          minor_category: minor_category,
-          major_code: hash['major_code'],
-          minor_code: hash['minor_code'],
-          code: code,
-          fire_poi: hash['fire_poi'] == true,
-          remarks: Array(hash['remarks']).map(&:to_s)
-        }
-      end
-
       def stringify_keys(raw)
         (raw || {}).each_with_object({}) { |(key, value), memo| memo[key.to_s] = value }
       end
 
-      def normalize_folder(folder)
-        return folder['name'].to_s if folder.is_a?(Hash)
-
-        folder.to_s
-      end
-
-      def folder_parts(folder)
-        folder.to_s.split(/[\/>]/).map(&:strip).reject(&:empty?)
-      end
-
-      def code_from_name(name)
-        match = name.to_s.match(/\A[A-Z]\d{2}[A-Z]\d{2}_?(.+)\z/)
-        match ? match[1].to_s : ''
-      end
-
-      def classification_for(code)
-        CODE_CLASSIFICATIONS[code.to_s] || [nil, nil]
-      end
-
-      def value_or(*values)
-        values.map { |value| value.to_s.strip }.find { |value| !value.empty? }.to_s
-      end
-
-      def folder_name_for(division, major_category)
-        [division, major_category].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
-      end
     end
   end
 end

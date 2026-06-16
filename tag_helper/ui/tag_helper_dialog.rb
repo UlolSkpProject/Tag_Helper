@@ -592,24 +592,38 @@ button.primary:disabled {
 
                 const el = (id) => document.getElementById(id);
 
+                function optionValue(value) {
+                  return value && typeof value === "object" ? String(value.value || value.code || "") : String(value);
+                }
+
+                function optionLabel(value) {
+                  return value && typeof value === "object" ? String(value.label || value.name || value.code || "") : String(value);
+                }
+
+                function optionValues(values) {
+                  return values.map(optionValue);
+                }
+
                 function setOptions(select, values, selected) {
                   select.innerHTML = "";
                   values.forEach((value) => {
                     const option = document.createElement("option");
-                    option.value = value;
-                    option.textContent = value;
-                    option.selected = value === selected;
+                    option.value = optionValue(value);
+                    option.textContent = optionLabel(value);
+                    option.selected = option.value === selected;
                     select.appendChild(option);
                   });
-                  if (!values.includes(select.value) && values.length > 0) {
-                    select.value = values[0];
+                  const valuesOnly = optionValues(values);
+                  if (!valuesOnly.includes(select.value) && values.length > 0) {
+                    select.value = valuesOnly[0];
                   }
                   return select.value;
                 }
 
                 function readState() {
                   const nextState = {
-                    major_category: el("majorCategory").value,
+                    major_code: el("majorCategory").value,
+                    major_category: el("majorCategory").selectedOptions[0] ? el("majorCategory").selectedOptions[0].textContent : "",
                     minor_category: el("minorCategory").value || state.minor_category || "",
                     floor: el("floor").value,
                     from_floor: el("fromFloor").value,
@@ -735,7 +749,7 @@ button.primary:disabled {
                 }
 
                 function applyVisibility() {
-                  const movement = state.major_category === payload.movement_major_category;
+                  const movement = state.major_code === payload.movement_major_code;
                   el("singleFloorWrap").hidden = movement;
                   el("rangeFloorWrap").hidden = !movement;
                 }
@@ -749,7 +763,7 @@ button.primary:disabled {
 
                   el("divisionDisplay").textContent = (payload.settings && payload.settings.division) || "";
                   syncOutlinerToggle(state.outliner_auto_organize);
-                  state.major_category = setOptions(el("majorCategory"), payload.major_categories || [], state.major_category);
+                  state.major_code = setOptions(el("majorCategory"), payload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), payload.floors || [], state.floor);
                   state.from_floor = setOptions(el("fromFloor"), payload.floors || [], state.from_floor);
@@ -769,7 +783,7 @@ button.primary:disabled {
                   }
                   minorCategories = nextPayload.minor_categories || [];
                   el("divisionDisplay").textContent = (nextPayload.settings && nextPayload.settings.division) || (payload && payload.settings && payload.settings.division) || "";
-                  state.major_category = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_category);
+                  state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), nextPayload.floors || [], state.floor);
                   state.from_floor = setOptions(el("fromFloor"), nextPayload.floors || [], state.from_floor);

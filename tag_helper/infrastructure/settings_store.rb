@@ -28,7 +28,7 @@ module TagApplier
         Domain::FloorSelection::ORDER_NONE
       ].freeze
 
-      LAST_KEYS = %i[division major_category minor_category floor from_floor to_floor].freeze
+      LAST_KEYS = %i[division major_code major_category minor_category floor from_floor to_floor].freeze
 
       def settings
         saved = @settings_snapshot || saved_settings

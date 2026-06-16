@@ -32,8 +32,9 @@ module TagApplier
       end
 
       def matches?(query, ignore_division: false)
+        major_matches = query.major_code.to_s.empty? ? major_category == query.major_category : major_code == query.major_code
         (ignore_division || division == query.division) &&
-          major_category == query.major_category &&
+          major_matches &&
           minor_category == query.minor_category &&
           floor_prefix == query.floor_prefix
       end

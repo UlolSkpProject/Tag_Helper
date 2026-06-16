@@ -141,7 +141,7 @@ module TagApplier
         hash = stringify_keys(raw)
         [
           utf8_string(hash['division']).strip,
-          utf8_string(hash['major_category']).strip,
+          utf8_string(hash['major_code']).strip,
           utf8_string(hash['minor_category']).strip
         ].join("\u0000")
       end

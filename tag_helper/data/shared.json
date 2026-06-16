@@ -41,74 +41,27 @@
       "major_code": "IS",
       "minor_category": "창문",
       "minor_code": "WD"
-    }
-  ],
-  "tags": [
-    {
-      "name": "F01F01_ISWL",
-      "folder": "지하철/구조/벽",
-      "color": "#64748B",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "벽",
-      "code": "ISWL"
     },
     {
-      "name": "B01B01_ISWL",
-      "folder": "지하철/구조/벽",
-      "color": "#64748B",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "벽",
-      "code": "ISWL"
+      "division": "공통",
+      "major_category": "공간",
+      "major_code": "RM",
+      "minor_category": "문(공간)",
+      "minor_code": "DR"
     },
     {
-      "name": "B02B02_ISWL",
-      "folder": "지하철/구조/벽",
-      "color": "#64748B",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "벽",
-      "code": "ISWL"
+      "division": "공통",
+      "major_category": "공간",
+      "major_code": "RM",
+      "minor_category": "창문(공간)",
+      "minor_code": "WD"
     },
     {
-      "name": "B01B01_ISCL",
-      "folder": "지하철/구조/기둥",
-      "color": "#475569",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "기둥",
-      "code": "ISCL"
-    },
-    {
-      "name": "B01B01_ISSL",
-      "folder": "지하철/구조/슬래브",
-      "color": "#334155",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "슬래브",
-      "code": "ISSL"
-    },
-    {
-      "name": "B01B01_ISBM",
-      "folder": "지하철/구조/보",
-      "color": "#1F2937",
-      "visible": true,
-      "used": true,
-      "division": "구조",
-      "major_category": "구조",
-      "minor_category": "보",
-      "code": "ISBM"
+      "division": "공통",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "계단(공간)",
+      "minor_code": "RM_05"
     }
   ]
 }

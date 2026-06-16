@@ -157,6 +157,13 @@
     },
     {
       "division": "지하철",
+      "major_category": "중요시설",
+      "major_code": "IP",
+      "minor_category": "기계실",
+      "minor_code": "RM_07"
+    },
+    {
+      "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "스크린도어",
@@ -301,107 +308,41 @@
       "major_code": "ET",
       "minor_category": "지하철탑승위치",
       "minor_code": "RM_01"
-    }
-  ],
-  "tags": [
-    {
-      "name": "B01B07_MVFC_01",
-      "folder": "지하철/이동시설/계단",
-      "color": "#7C3AED",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "이동시설",
-      "minor_category": "계단",
-      "code": "MVFC_01"
     },
     {
-      "name": "B01B07_MVFC_02",
-      "folder": "지하철/이동시설/에스컬레이터",
-      "color": "#2563EB",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "이동시설",
-      "minor_category": "에스컬레이터",
-      "code": "MVFC_02"
-    },
-    {
-      "name": "B01B07_MVFC_04",
-      "folder": "지하철/이동시설/엘리베이터",
-      "color": "#0891B2",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "이동시설",
-      "minor_category": "엘리베이터",
-      "code": "MVFC_04"
-    },
-    {
-      "name": "B07B08_MVFC_01",
-      "folder": "지하철/이동시설/계단",
-      "color": "#7C3AED",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "이동시설",
-      "minor_category": "계단",
-      "code": "MVFC_01"
-    },
-    {
-      "name": "B01B01_AMNT_01",
-      "folder": "지하철/편의시설/화장실",
-      "color": "#16A34A",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "편의시설",
-      "minor_category": "화장실",
-      "code": "AMNT_01"
-    },
-    {
-      "name": "B01B01_FIRE_01",
-      "folder": "지하철/방재시설/소화전",
-      "color": "#DC2626",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "방재시설",
-      "minor_category": "소화전",
-      "code": "FIRE_01"
-    },
-    {
-      "name": "B01B01_SIGN_01",
-      "folder": "지하철/안내시설/안내표지",
-      "color": "#F59E0B",
-      "visible": true,
-      "used": true,
-      "division": "지하철",
-      "major_category": "안내시설",
-      "minor_category": "안내표지",
-      "code": "SIGN_01"
-    },
-    {
-      "name": "B01B01_IMPT_01",
-      "folder": "지하철/중요시설/전기실",
-      "color": "#4B5563",
-      "visible": true,
-      "used": true,
       "division": "지하철",
       "major_category": "중요시설",
-      "minor_category": "전기실",
-      "code": "IMPT_01"
+      "major_code": "IP",
+      "minor_category": "기타공간",
+      "minor_code": "RM_23"
     },
     {
-      "name": "B01B01_ETC_01",
-      "folder": "지하철/기타/기타",
-      "color": "#6B7280",
-      "visible": true,
-      "used": true,
       "division": "지하철",
       "major_category": "기타",
-      "minor_category": "기타",
-      "code": "ETC_01"
+      "major_code": "ET",
+      "minor_category": "기타공간(진입불가 구역)",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "기타",
+      "major_code": "ET",
+      "minor_category": "철로",
+      "minor_code": "RM_02"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "엘리베이터(공간)",
+      "minor_code": "RM_01"
+    },
+    {
+      "division": "지하철",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "에스컬레이터(공간)",
+      "minor_code": "RM_02"
     }
   ]
 }

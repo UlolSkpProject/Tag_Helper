@@ -2,6 +2,7 @@
 
 module TagApplier
   class App
+    MOVEMENT_MAJOR_CODE = 'MV'.freeze
     MOVEMENT_MAJOR_CATEGORY = '이동시설'.freeze
 
     def initialize(
@@ -50,10 +51,11 @@ module TagApplier
         settings: settings_payload,
         selection: selection,
         major_categories: @catalog.major_categories(current_division),
-        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_code]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
-        movement_major_category: MOVEMENT_MAJOR_CATEGORY,
+        movement_major_code: MOVEMENT_MAJOR_CODE,
+        movement_major_category: @catalog.major_category_name(MOVEMENT_MAJOR_CODE),
         resolution: result
       }
     end
@@ -80,14 +82,16 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
-    def normalize_existing_movement_tags
+    def normalize_existing_tags
       settings = @settings_store.settings
-      result = @tag_gateway.normalize_movement_tag_floor_order(
-        order_policy: settings[:movement_floor_order]
+      result = @tag_gateway.normalize_tag_names(
+        order_policy: settings[:movement_floor_order],
+        valid_codes: valid_tag_codes,
+        movement_codes: valid_movement_tag_codes
       )
       {
         ok: true,
-        message: "이동시설 TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
+        message: "TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
         result: result
       }
     rescue StandardError => e
@@ -147,7 +151,7 @@ module TagApplier
         settings: settings_payload,
         selection: selection,
         major_categories: @catalog.major_categories(current_division),
-        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_code]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
         resolution: resolve_selection(query_hash_from_selection(selection))
@@ -232,7 +236,7 @@ module TagApplier
     def normalize_selection(selection)
       division = current_division
       major_categories = @catalog.major_categories(division)
-      major = valid_or_first(selection[:major_category], major_categories)
+      major = valid_or_first_major_code(selection[:major_code], selection[:major_category], major_categories)
       minor_categories = @catalog.minor_categories(division, major)
       minor = valid_or_first(selection[:minor_category], minor_categories)
       default_floor = default_floor(selection[:floor])
@@ -241,7 +245,8 @@ module TagApplier
 
       {
         division: division,
-        major_category: major,
+        major_code: major,
+        major_category: @catalog.major_category_name(major),
         minor_category: minor,
         floor: default_floor,
         from_floor: default_from_floor,
@@ -264,6 +269,7 @@ module TagApplier
     def query_hash_from_selection(selection)
       {
         division: selection[:division],
+        major_code: selection[:major_code],
         major_category: selection[:major_category],
         minor_category: selection[:minor_category],
         floor: selection[:floor],
@@ -275,8 +281,10 @@ module TagApplier
 
     def build_query(hash)
       hash[:division] = current_division if hash[:division].to_s.empty?
-      major = hash[:major_category].to_s
-      floor_selection = if major == MOVEMENT_MAJOR_CATEGORY
+      major_code = hash[:major_code].to_s
+      major_code = @catalog.major_code_for_category(hash[:division], hash[:major_category]) if major_code.empty?
+      major_category = @catalog.major_category_name(major_code)
+      floor_selection = if major_code == MOVEMENT_MAJOR_CODE
                           Domain::FloorSelection.range(
                             hash[:from_floor],
                             hash[:to_floor],
@@ -289,7 +297,8 @@ module TagApplier
 
       Domain::TagQuery.new(
         division: hash[:division],
-        major_category: major,
+        major_code: major_code,
+        major_category: major_category,
         minor_category: hash[:minor_category],
         floor_selection: floor_selection,
         facility_code_suffix: hash[:facility_code_suffix]
@@ -299,6 +308,7 @@ module TagApplier
     def selection_from_query_hash(hash)
       {
         division: current_division,
+        major_code: hash[:major_code],
         major_category: hash[:major_category],
         minor_category: hash[:minor_category],
         floor: hash[:floor],
@@ -311,7 +321,7 @@ module TagApplier
     def category_detail(selection)
       @catalog.category_detail(
         current_division,
-        selection[:major_category],
+        selection[:major_code],
         selection[:minor_category]
       )
     end
@@ -349,9 +359,37 @@ module TagApplier
     def category_admin_key(category)
       [
         category[:division].to_s,
-        category[:major_category].to_s,
+        category[:major_code].to_s,
         category[:minor_category].to_s
       ].join("\u0000")
+    end
+
+    def valid_or_first_major_code(value, legacy_value, candidates)
+      codes = candidates.map { |candidate| major_option_code(candidate) }
+      value = value.to_s
+      return value if codes.include?(value)
+
+      legacy_code = @catalog.major_code_for_category(current_division, legacy_value)
+      return legacy_code if codes.include?(legacy_code)
+
+      codes.first.to_s
+    end
+
+    def major_option_code(candidate)
+      candidate.is_a?(Hash) ? candidate[:code].to_s : candidate.to_s
+    end
+
+    def valid_movement_tag_codes
+      @catalog.categories
+              .select { |category| category[:major_code].to_s == MOVEMENT_MAJOR_CODE }
+              .map { |category| "#{category[:major_code]}_#{category[:minor_code]}" }
+              .uniq
+    end
+
+    def valid_tag_codes
+      @catalog.categories
+              .map { |category| "#{category[:major_code]}_#{category[:minor_code]}" }
+              .uniq
     end
 
     def serialize_resolution(result)

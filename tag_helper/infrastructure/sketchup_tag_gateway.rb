@@ -49,14 +49,20 @@ module TagApplier
         solid
       end
 
-      def normalize_movement_tag_floor_order(order_policy:)
+      def normalize_tag_names(order_policy:, valid_codes: nil, movement_codes: nil)
         result = { updated: 0, skipped: 0 }
-        return result if order_policy.to_s == Domain::FloorSelection::ORDER_NONE
+        valid_codes = Array(valid_codes).map(&:to_s).reject(&:empty?)
+        movement_codes = Array(movement_codes).map(&:to_s).reject(&:empty?)
 
-        transaction('Normalize Movement TAG Floor Order') do
+        transaction('Normalize TAG Names') do
           layers.to_a.each do |tag|
             current_name = tag.respond_to?(:name) ? tag.name.to_s : ''
-            next_name = normalized_movement_tag_name(current_name, order_policy)
+            next_name = normalized_tag_name(
+              current_name,
+              order_policy,
+              valid_codes: valid_codes,
+              movement_codes: movement_codes
+            )
             next if next_name == current_name
 
             if layers[next_name]
@@ -210,17 +216,23 @@ module TagApplier
         [hex[0, 2], hex[2, 2], hex[4, 2]].map { |part| part.to_i(16) }
       end
 
-      def normalized_movement_tag_name(name, order_policy)
-        match = name.to_s.match(/\A([FB]\d{2})([FB]\d{2})(_?)(MV.+)\z/)
+      def normalized_tag_name(name, order_policy, valid_codes: [], movement_codes: [])
+        match = name.to_s.match(/\A([FB]\d{2})([FB]\d{2})_?([A-Z]{2})_?(.+)\z/)
         return name unless match
+
+        next_code = "#{match[3]}_#{match[4]}"
+        return name unless valid_codes.empty? || valid_codes.include?(next_code)
 
         from_floor = match[1]
         to_floor = match[2]
-        return name if from_floor == to_floor
-
-        floors = [from_floor, to_floor].sort_by { |floor| floor_rank(floor) }
-        floors.reverse! if order_policy.to_s == Domain::FloorSelection::ORDER_DESCENDING
-        "#{floors.join}#{match[3]}#{match[4]}"
+        movement_code = movement_codes.include?(next_code)
+        floors = if !movement_code || from_floor == to_floor || order_policy.to_s == Domain::FloorSelection::ORDER_NONE
+                   [from_floor, to_floor]
+                 else
+                   ordered = [from_floor, to_floor].sort_by { |floor| floor_rank(floor) }
+                   order_policy.to_s == Domain::FloorSelection::ORDER_DESCENDING ? ordered.reverse : ordered
+                 end
+        "#{floors.join}_#{next_code}"
       end
 
       def floor_rank(value)
