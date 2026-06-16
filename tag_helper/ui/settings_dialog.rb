@@ -108,16 +108,17 @@ module TagApplier
                 --radius: 6px;
               }
               body.theme-dark {
-                --border: #334155;
-                --border-focus: #818cf8;
-                --text: #e5e7eb;
-                --muted: #94a3b8;
-                --primary: #818cf8;
-                --primary-dark: #6366f1;
-                --primary-light: #312e81;
-                --surface: #0f172a;
-                --surface-card: #1e293b;
-                --success: #34d399;
+                color-scheme: dark;
+                --border: #30363d;
+                --border-focus: #58a6ff;
+                --text: #c9d1d9;
+                --muted: #8b949e;
+                --primary: #58a6ff;
+                --primary-dark: #1f6feb;
+                --primary-light: #0d419d;
+                --surface: #0d1117;
+                --surface-card: #161b22;
+                --success: #3fb950;
               }
               * { box-sizing: border-box; }
               body {

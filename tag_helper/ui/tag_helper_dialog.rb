@@ -129,21 +129,21 @@ module TagApplier
 }
 body.theme-dark {
   color-scheme: dark;
-  --border: #334155;
-  --border-focus: #818cf8;
-  --text: #e5e7eb;
-  --muted: #94a3b8;
-  --primary: #818cf8;
-  --primary-dark: #6366f1;
-  --primary-light: #312e81;
-  --surface: #0f172a;
-  --surface-card: #1e293b;
-  --accent: #fbbf24;
-  --success: #34d399;
-  --danger-bg: #450a0a;
-  --danger-text: #fecaca;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
-  --shadow: 0 4px 12px rgba(0,0,0,0.35);
+  --border: #30363d;
+  --border-focus: #58a6ff;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --primary: #58a6ff;
+  --primary-dark: #1f6feb;
+  --primary-light: #0d419d;
+  --surface: #0d1117;
+  --surface-card: #161b22;
+  --accent: #d29922;
+  --success: #3fb950;
+  --danger-bg: #490202;
+  --danger-text: #ff7b72;
+  --shadow-sm: 0 1px 3px rgba(1,4,9,0.45), 0 1px 2px rgba(1,4,9,0.35);
+  --shadow: 0 4px 12px rgba(1,4,9,0.45);
 }
 * { box-sizing: border-box; }
 body {
