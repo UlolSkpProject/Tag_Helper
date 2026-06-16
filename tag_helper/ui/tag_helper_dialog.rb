@@ -4,7 +4,7 @@ module TagApplier
   module UI
     class TagHelperDialog
       MIN_WIDTH = 860
-      MIN_HEIGHT = 480
+      MIN_HEIGHT = 520
 
       def initialize(app)
         @app = app
@@ -150,7 +150,7 @@ body {
   margin: 0;
   padding: 14px;
   min-width: 836px;
-  min-height: 456px;
+  min-height: 496px;
   overflow-x: hidden;
   overflow-y: hidden;
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
