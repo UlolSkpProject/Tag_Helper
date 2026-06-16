@@ -585,12 +585,12 @@ module TagApplier
               </select>
             </div>
             <div class="field">
-              <label for="division">구분 (Division)</label>
-              <select id="division"></select>
+              <label for="rootGroupName">Modeling Group Name</label>
+              <input id="rootGroupName" type="text" autocomplete="off">
             </div>
             <div class="field">
-              <label for="rootGroupName">Root group</label>
-              <input id="rootGroupName" type="text" autocomplete="off">
+              <label for="rmRootGroupName">RM Group Name</label>
+              <input id="rmRootGroupName" type="text" autocomplete="off">
             </div>
             <div id="catalogManager" class="field section-manager collapsed">
               <button id="catalogToggle" class="section-toggle" type="button" aria-expanded="false">
@@ -1066,17 +1066,8 @@ module TagApplier
                   el("theme").value = payload.theme || "system";
                   applyTheme(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
-                  const divisions = payload.available_divisions || ["지하철", "공공시설건물"];
-                  const divSelect = el("division");
-                  divSelect.innerHTML = "";
-                  divisions.forEach((name) => {
-                    const opt = document.createElement("option");
-                    opt.value = name;
-                    opt.textContent = name;
-                    opt.selected = name === payload.division;
-                    divSelect.appendChild(opt);
-                  });
                   el("rootGroupName").value = payload.root_group_name || "모델링";
+                  el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
                   renderCatalog(payload);
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
@@ -1092,8 +1083,8 @@ module TagApplier
                   setDefaultFloorOptions(el("floor").value);
                   return {
                     theme: el("theme").value,
-                    division: el("division").value,
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
+                    rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,

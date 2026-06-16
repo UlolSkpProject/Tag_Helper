@@ -17,6 +17,7 @@ module TagApplier
         theme: 'system',
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
         root_group_name: '모델링',
+        rm_root_group_name: 'RM',
         outliner_auto_organize: true,
         rule_file: 'subway.json'
       }.freeze
@@ -57,6 +58,9 @@ module TagApplier
           root_group_name: normalize_root_group_name(
             saved[:root_group_name] || read_string('root_group_name', DEFAULTS[:root_group_name])
           ),
+          rm_root_group_name: normalize_rm_root_group_name(
+            saved[:rm_root_group_name] || read_string('rm_root_group_name', DEFAULTS[:rm_root_group_name])
+          ),
           outliner_auto_organize: normalize_boolean(
             saved.key?(:outliner_auto_organize) ? saved[:outliner_auto_organize] : read('outliner_auto_organize', DEFAULTS[:outliner_auto_organize])
           ),
@@ -76,20 +80,33 @@ module TagApplier
 
         normalized_floors = generate_floors(ground_count, basement_count)
         snapshot = {
-          division: normalize_division(hash[:division]),
+          division: normalize_division(hash.fetch(:division, settings[:division])),
           floor: normalize_floor(hash[:floor], normalized_floors),
           ground_count: ground_count,
           basement_count: basement_count,
           floors: normalized_floors,
           theme: normalize_theme(hash[:theme]),
           movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
-          root_group_name: normalize_root_group_name(hash[:root_group_name]),
+          root_group_name: normalize_root_group_name(hash.fetch(:root_group_name, settings[:root_group_name])),
+          rm_root_group_name: normalize_rm_root_group_name(hash.fetch(:rm_root_group_name, settings[:rm_root_group_name])),
           outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize])),
-          rule_file: normalize_rule_file(hash[:rule_file])
+          rule_file: normalize_rule_file(hash.fetch(:rule_file, settings[:rule_file]))
         }
 
         @settings_snapshot = snapshot
         write_legacy_settings(snapshot)
+      end
+
+      def save_division(value)
+        division = normalize_division(value)
+        rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[division] || settings[:rule_file]
+        snapshot = settings.merge(
+          division: division,
+          rule_file: normalize_rule_file(rule_file)
+        )
+        @settings_snapshot = snapshot
+        write('default_division', snapshot[:division])
+        write('rule_file', snapshot[:rule_file])
       end
 
       def floors
@@ -136,6 +153,7 @@ module TagApplier
         write('theme', snapshot[:theme])
         write('movement_floor_order', snapshot[:movement_floor_order])
         write('root_group_name', snapshot[:root_group_name])
+        write('rm_root_group_name', snapshot[:rm_root_group_name])
         write('outliner_auto_organize', snapshot[:outliner_auto_organize])
         write('rule_file', snapshot[:rule_file])
       end
@@ -189,6 +207,11 @@ module TagApplier
       def normalize_root_group_name(value)
         normalized = value.to_s.strip
         normalized.empty? ? DEFAULTS[:root_group_name] : normalized
+      end
+
+      def normalize_rm_root_group_name(value)
+        normalized = value.to_s.strip
+        normalized.empty? ? DEFAULTS[:rm_root_group_name] : normalized
       end
 
       def normalize_boolean(value)

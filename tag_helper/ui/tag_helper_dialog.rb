@@ -64,6 +64,10 @@ module TagApplier
         dlg.add_action_callback('setOutlinerAutoOrganize') do |_context, value|
           @app.set_outliner_auto_organize(value)
         end
+        dlg.add_action_callback('setDivision') do |_context, json|
+          result = @app.set_division(JSON.parse(json))
+          execute("window.TagApplier.divisionResult(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('openSettings') do
           puts '[TAG Applier] open settings requested'
           @app.show_settings_dialog
@@ -517,7 +521,7 @@ button.primary:disabled {
           <body>
             <div class="division-row">
               <div class="division-label">구분</div>
-              <div id="divisionDisplay" class="division-value"></div>
+              <select id="division" class="division-value"></select>
             </div>
             <div class="toolbar">
               <div class="control">
@@ -713,6 +717,11 @@ button.primary:disabled {
                   el("outlinerStatus").classList.toggle("disabled", !enabled);
                 }
 
+                function syncDivision(settings) {
+                  settings = settings || {};
+                  setOptions(el("division"), settings.available_divisions || [], settings.division || "");
+                }
+
                 function resolvedTheme(theme) {
                   if (theme === "dark" || theme === "light") return theme;
                   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -761,7 +770,7 @@ button.primary:disabled {
                   state.outliner_auto_organize = payload.settings ? payload.settings.outliner_auto_organize !== false : true;
                   minorCategories = payload.minor_categories || [];
 
-                  el("divisionDisplay").textContent = (payload.settings && payload.settings.division) || "";
+                  syncDivision(payload.settings || {});
                   syncOutlinerToggle(state.outliner_auto_organize);
                   state.major_code = setOptions(el("majorCategory"), payload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
@@ -782,7 +791,7 @@ button.primary:disabled {
                     syncOutlinerToggle(state.outliner_auto_organize);
                   }
                   minorCategories = nextPayload.minor_categories || [];
-                  el("divisionDisplay").textContent = (nextPayload.settings && nextPayload.settings.division) || (payload && payload.settings && payload.settings.division) || "";
+                  syncDivision(nextPayload.settings || (payload && payload.settings) || {});
                   state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), nextPayload.floors || [], state.floor);
@@ -802,6 +811,14 @@ button.primary:disabled {
                   el("message").textContent = result.message || "";
                 }
 
+                function divisionResult(result) {
+                  if (!result.ok) {
+                    el("message").textContent = result.message || "";
+                    return;
+                  }
+                  renderBase(result.payload || {});
+                }
+
                 let eventsBound = false;
 
                 function bindEvents() {
@@ -811,6 +828,9 @@ button.primary:disabled {
                   window.addEventListener("focus", syncLatestOptions);
                   window.addEventListener("resize", () => {
                     if (window.sketchup) window.sketchup.enforceMinSize();
+                  });
+                  el("division").addEventListener("change", () => {
+                    if (window.sketchup) window.sketchup.setDivision(JSON.stringify({ division: el("division").value }));
                   });
                   ["majorCategory", "minorCategory", "floor", "fromFloor", "toFloor", "candidate"].forEach((id) => {
                     el(id).addEventListener("change", () => {
@@ -876,7 +896,7 @@ button.primary:disabled {
                   bindEvents();
                 }
 
-                return { init, updateOptions, applyResult };
+                return { init, updateOptions, applyResult, divisionResult };
               })();
             </script>
           </body>

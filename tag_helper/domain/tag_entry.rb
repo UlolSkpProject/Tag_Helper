@@ -31,6 +31,10 @@ module TagApplier
         match ? match[1] : ''
       end
 
+      def rm_space?
+        minor_code.start_with?('RM') || major_code == 'RM'
+      end
+
       def matches?(query, ignore_division: false)
         major_matches = query.major_code.to_s.empty? ? major_category == query.major_category : major_code == query.major_code
         (ignore_division || division == query.division) &&

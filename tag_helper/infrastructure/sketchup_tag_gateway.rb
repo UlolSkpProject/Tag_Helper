@@ -3,7 +3,7 @@
 module TagApplier
   module Infrastructure
     class SketchupTagGateway
-      attr_writer :root_group_name
+      attr_writer :root_group_name, :rm_root_group_name
 
       def selected_entities
         model.selection.to_a
@@ -40,13 +40,11 @@ module TagApplier
       end
 
       def apply_outliner(entity, tag_entry, tag)
-        level2 = ensure_modeling_level2_group(tag_entry)
-        apply_tag(level2, tag)
-        untag(entity)
-
-        solid = place_entity_under(entity, level2.entities, tag_entry.outliner_level3_name)
-        untag(solid)
-        solid
+        if tag_entry.rm_space?
+          apply_outliner_rm(entity, tag_entry, tag)
+        else
+          apply_outliner_modeling(entity, tag_entry, tag)
+        end
       end
 
       def normalize_tag_names(order_policy:, valid_codes: nil, movement_codes: nil)
@@ -87,12 +85,51 @@ module TagApplier
         value.empty? ? '모델링' : value
       end
 
+      def rm_root_group_name
+        value = @rm_root_group_name.to_s.strip
+        value.empty? ? 'RM' : value
+      end
+
       def model
         Sketchup.active_model
       end
 
       def layers
         model.layers
+      end
+
+      def apply_outliner_modeling(entity, tag_entry, tag)
+        level2 = ensure_modeling_level2_group(tag_entry)
+        apply_tag(level2, tag)
+        untag(entity)
+
+        solid = place_entity_under(entity, level2.entities, tag_entry.outliner_level3_name)
+        untag(solid)
+        solid
+      end
+
+      def apply_outliner_rm(entity, tag_entry, tag)
+        root = find_or_create_group(model.entities, rm_root_group_name)
+        untag(root)
+
+        floor_label = tag_entry.outliner_floor_name
+        floor_label = '미분류' if floor_label.empty?
+        floor_group = find_or_create_group(
+          root.entities,
+          "#{floor_label} RM"
+        )
+        untag(floor_group)
+
+        space_group = find_or_create_group(
+          floor_group.entities,
+          "#{tag_entry.minor_category} RM"
+        )
+        untag(space_group)
+        apply_tag(space_group, tag)
+
+        solid = place_entity_under(entity, space_group.entities, entity_name(entity))
+        untag(solid)
+        solid
       end
 
       def ensure_modeling_level2_group(tag_entry)
@@ -168,6 +205,10 @@ module TagApplier
         apply_tag(entity, untagged) if untagged
       rescue StandardError
         nil
+      end
+
+      def entity_name(entity)
+        entity.respond_to?(:name) ? entity.name.to_s : ''
       end
 
       def assign_folder(tag, folder_name)

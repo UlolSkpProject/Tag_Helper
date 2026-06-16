@@ -18,6 +18,7 @@ module TagApplier
 
     def reload
       @tag_gateway.root_group_name = root_group_name if @tag_gateway.respond_to?(:root_group_name=)
+      @tag_gateway.rm_root_group_name = rm_root_group_name if @tag_gateway.respond_to?(:rm_root_group_name=)
       @catalog = @repository.load(rule_file: selected_rule_file)
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
@@ -144,6 +145,17 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def set_division(payload)
+      hash = symbolize_keys(payload)
+      @settings_store.save_division(hash[:division])
+      reload
+      next_payload = apply_payload(use_last_selection: false)
+      refresh_apply_dialog(next_payload)
+      { ok: true, payload: next_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def options_for(selection_hash)
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
@@ -196,6 +208,11 @@ module TagApplier
     def root_group_name
       value = @settings_store.settings[:root_group_name].to_s.strip
       value.empty? ? Infrastructure::SettingsStore::DEFAULTS[:root_group_name] : value
+    end
+
+    def rm_root_group_name
+      value = @settings_store.settings[:rm_root_group_name].to_s.strip
+      value.empty? ? Infrastructure::SettingsStore::DEFAULTS[:rm_root_group_name] : value
     end
 
     def selected_rule_file
@@ -399,7 +416,7 @@ module TagApplier
           folder: entry.folder,
           color: entry.color,
           code: entry.code,
-          outliner_path: entry.outliner_path(root_group_name)
+          outliner_path: outliner_path(entry)
         }
       end
 
@@ -409,6 +426,18 @@ module TagApplier
         candidates: candidates,
         selected_tag_name: result.auto_selected? ? candidates.first && candidates.first[:name] : nil
       }
+    end
+
+    def outliner_path(entry)
+      return entry.outliner_path(root_group_name) unless entry.rm_space?
+
+      floor_label = entry.outliner_floor_name
+      floor_label = '미분류' if floor_label.empty?
+      [
+        rm_root_group_name,
+        "#{floor_label} RM",
+        "#{entry.minor_category} RM"
+      ].map { |part| part.to_s.strip }.reject(&:empty?).join('/')
     end
 
     def symbolize_keys(hash)
