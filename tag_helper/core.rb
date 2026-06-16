@@ -41,7 +41,7 @@ module TagApplier
       ::UI.add_context_menu_handler do |menu|
         next unless selected_group_or_component?
 
-        submenu = menu.add_submenu('TAG Applier')
+        submenu = menu.add_submenu('TAG Helper')
         submenu.add_item('Apply Tag') { app.show_apply_dialog }
       end
 
