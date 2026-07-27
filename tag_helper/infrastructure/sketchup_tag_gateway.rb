@@ -5,6 +5,8 @@ module TagApplier
     class SketchupTagGateway
       OUTLINER_ATTRIBUTE_DICTIONARY = 'TagApplier'.freeze
       OUTLINER_ROLE_KEY = 'outliner_role'.freeze
+      OUTLINER_CONTAINER_ROLE = 'container'.freeze
+      OUTLINER_DIRECT_SOLID_ROLE = 'direct_solid'.freeze
       OUTLINER_CATEGORY_ROLE = 'category'.freeze
 
       attr_writer :root_group_name, :rm_root_group_name
@@ -43,12 +45,18 @@ module TagApplier
         end
       end
 
-      def apply_outliner(entity, tag_entry, tag)
+      def apply_outliner(entity, tag_entry, tag, force_container: false)
         source_world_transform = entity_world_transformation(entity)
         if tag_entry.rm_space?
           apply_outliner_rm(entity, tag_entry, tag, source_world_transform)
         else
-          apply_outliner_modeling(entity, tag_entry, tag, source_world_transform)
+          apply_outliner_modeling(
+            entity,
+            tag_entry,
+            tag,
+            source_world_transform,
+            force_container: force_container
+          )
         end
       end
 
@@ -103,61 +111,140 @@ module TagApplier
         model.layers
       end
 
-      def apply_outliner_modeling(entity, tag_entry, tag, source_world_transform)
-        level2, level2_world_transform = ensure_modeling_level2_group(tag_entry)
-
-        if tag_entry.fire_poi?
-          place_fire_poi_under(
-            entity,
-            level2,
-            tag_entry,
-            tag,
-            level2_world_transform,
-            source_world_transform
-          )
-        else
-          apply_tag(level2, tag)
-          untag(entity)
-          solid = place_entity_under(
-            entity,
-            level2.entities,
-            tag_entry.outliner_level3_name,
-            level2_world_transform,
-            source_world_transform
-          )
-          untag(solid)
-          solid
-        end
-      end
-
-      def place_fire_poi_under(
+      def apply_outliner_modeling(
         entity,
-        fire_poi_group,
         tag_entry,
         tag,
-        fire_poi_world_transform,
+        source_world_transform,
+        force_container: false
+      )
+        parent_group, parent_world_transform = ensure_modeling_parent_group(tag_entry)
+        place_entity_in_tag_bucket(
+          entity,
+          parent_group,
+          tag_entry.outliner_level3_name,
+          tag,
+          parent_world_transform,
+          source_world_transform,
+          force_container: force_container
+        )
+      end
+
+      def place_entity_in_tag_bucket(
+        entity,
+        parent_group,
+        bucket_name,
+        tag,
+        parent_world_transform,
+        source_world_transform,
+        force_container: false
+      )
+        container = find_outliner_container(parent_group.entities, bucket_name, tag)
+        if container
+          if !force_container && container_contains_only?(container, entity)
+            return collapse_single_entity_container(
+              entity,
+              container,
+              parent_group,
+              bucket_name,
+              tag,
+              parent_world_transform,
+              source_world_transform
+            )
+          end
+
+          if container == entity
+            apply_tag(container, tag)
+            return container
+          end
+
+          return place_solid_in_container(
+            entity,
+            container,
+            source_world_transform,
+            parent_world_transform,
+            bucket_name
+          )
+        end
+
+        direct_entities = find_direct_bucket_entities(
+          parent_group.entities,
+          bucket_name,
+          tag,
+          entity
+        )
+        other_direct_entity = direct_entities.find { |candidate| candidate != entity }
+        needs_container = force_container || !other_direct_entity.nil?
+
+        unless needs_container
+          solid = place_entity_under(
+            entity,
+            parent_group.entities,
+            bucket_name,
+            parent_world_transform,
+            source_world_transform
+          )
+          apply_tag(solid, tag)
+          mark_outliner_role(solid, OUTLINER_DIRECT_SOLID_ROLE)
+          return solid
+        end
+
+        container = create_outliner_container(parent_group.entities, bucket_name, tag)
+        container_world_transform = parent_world_transform * container.transformation
+        entity_was_direct = direct_entities.include?(entity)
+
+        direct_entities.each do |direct_entity|
+          direct_world_transform = if direct_entity == entity
+                                     source_world_transform
+                                   else
+                                     entity_world_transformation(direct_entity)
+                                   end
+          place_solid_in_container(
+            direct_entity,
+            container,
+            direct_world_transform,
+            parent_world_transform,
+            bucket_name,
+            container_world_transform: container_world_transform
+          )
+        end
+
+        return container if entity_was_direct
+
+        place_solid_in_container(
+          entity,
+          container,
+          source_world_transform,
+          parent_world_transform,
+          bucket_name,
+          container_world_transform: container_world_transform
+        )
+      end
+
+      def container_contains_only?(container, entity)
+        children = container.entities.to_a
+        children.length == 1 && children.first == entity
+      end
+
+      def collapse_single_entity_container(
+        entity,
+        container,
+        parent_group,
+        bucket_name,
+        tag,
+        parent_world_transform,
         source_world_transform
       )
-        untag(fire_poi_group)
-        category_group = find_or_create_outliner_category_group(
-          fire_poi_group.entities,
-          tag_entry.outliner_level3_name,
-          tag
-        )
-        return category_group if category_group == entity
-
-        untag(entity)
-        category_world_transform = fire_poi_world_transform * category_group.transformation
-        solid_name = entity_name(entity).strip
-        solid_name = tag_entry.outliner_level3_name if solid_name.empty?
         solid = place_entity_under(
           entity,
-          category_group.entities,
-          solid_name,
-          category_world_transform,
+          parent_group.entities,
+          bucket_name,
+          parent_world_transform,
           source_world_transform
         )
-        untag(solid)
+        apply_tag(solid, tag)
+        mark_outliner_role(solid, OUTLINER_DIRECT_SOLID_ROLE)
+        erase_entity(container)
         solid
       end
 
@@ -192,16 +279,20 @@ module TagApplier
         solid
       end
 
-      def ensure_modeling_level2_group(tag_entry)
+      def ensure_modeling_parent_group(tag_entry)
         root = find_or_create_group(model.entities, root_group_name)
         untag(root)
 
         floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)
         untag(floor)
+        return [floor, instance_path_transformation([root, floor])] unless tag_entry.fire_poi?
 
-        level2 = find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
-        level2_world_transform = instance_path_transformation([root, floor, level2])
-        [level2, level2_world_transform]
+        fire_poi_group = find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
+        untag(fire_poi_group)
+        [
+          fire_poi_group,
+          instance_path_transformation([root, floor, fire_poi_group])
+        ]
       end
 
       def find_or_create_group(entities, name)
@@ -214,24 +305,111 @@ module TagApplier
         group
       end
 
-      def find_or_create_outliner_category_group(entities, name, tag)
-        group_name = name.to_s.strip
-        existing = entities.grep(Sketchup::Group).find do |group|
-          group.name.to_s == group_name &&
-            group.get_attribute(OUTLINER_ATTRIBUTE_DICTIONARY, OUTLINER_ROLE_KEY) == OUTLINER_CATEGORY_ROLE &&
-            entity_tag(group) == tag
-        end
-        return existing if existing
-
+      def create_outliner_container(entities, name, tag)
         group = entities.add_group
-        group.name = group_name
+        group.name = name.to_s.strip
         apply_tag(group, tag)
-        group.set_attribute(
+        mark_outliner_role(group, OUTLINER_CONTAINER_ROLE)
+        group
+      end
+
+      def find_outliner_container(entities, name, tag)
+        outliner_instances(entities).find do |candidate|
+          next false unless entity_name(candidate) == name.to_s.strip
+          next false unless entity_tag(candidate) == tag
+
+          role = outliner_role(candidate)
+          role == OUTLINER_CONTAINER_ROLE ||
+            role == OUTLINER_CATEGORY_ROLE ||
+            (role.empty? && legacy_outliner_container?(candidate))
+        end
+      end
+
+      def find_direct_bucket_entities(entities, name, tag, incoming_entity)
+        bucket_name = name.to_s.strip
+        outliner_instances(entities).select do |candidate|
+          next false unless entity_name(candidate) == bucket_name
+          next false if outliner_container?(candidate)
+
+          tagged_direct = entity_tag(candidate) == tag &&
+                          [OUTLINER_DIRECT_SOLID_ROLE, ''].include?(outliner_role(candidate))
+          incoming_direct = candidate == incoming_entity
+          tagged_direct || incoming_direct
+        end
+      end
+
+      def outliner_instances(entities)
+        entities.select do |entity|
+          entity.is_a?(Sketchup::Group) ||
+            entity.is_a?(Sketchup::ComponentInstance)
+        end
+      end
+
+      def outliner_container?(entity)
+        role = outliner_role(entity)
+        role == OUTLINER_CONTAINER_ROLE ||
+          role == OUTLINER_CATEGORY_ROLE ||
+          (role.empty? && legacy_outliner_container?(entity))
+      end
+
+      def legacy_outliner_container?(entity)
+        return false unless entity.is_a?(Sketchup::Group)
+
+        entity.entities.any? do |child|
+          outliner_instance?(child) && entity_name(child) == entity_name(entity)
+        end
+      end
+
+      def outliner_instance?(entity)
+        entity.is_a?(Sketchup::Group) ||
+          entity.is_a?(Sketchup::ComponentInstance)
+      end
+
+      def outliner_role(entity)
+        return '' unless entity.respond_to?(:get_attribute)
+
+        entity.get_attribute(
           OUTLINER_ATTRIBUTE_DICTIONARY,
           OUTLINER_ROLE_KEY,
-          OUTLINER_CATEGORY_ROLE
+          ''
+        ).to_s
+      end
+
+      def mark_outliner_role(entity, role)
+        return entity unless entity.respond_to?(:set_attribute)
+
+        entity.set_attribute(OUTLINER_ATTRIBUTE_DICTIONARY, OUTLINER_ROLE_KEY, role)
+        entity
+      end
+
+      def clear_outliner_role(entity)
+        return entity unless entity.respond_to?(:delete_attribute)
+
+        entity.delete_attribute(OUTLINER_ATTRIBUTE_DICTIONARY, OUTLINER_ROLE_KEY)
+        entity
+      end
+
+      def place_solid_in_container(
+        entity,
+        container,
+        source_world_transform,
+        parent_world_transform,
+        bucket_name,
+        container_world_transform: nil
+      )
+        container_world_transform ||= parent_world_transform * container.transformation
+        solid_name = entity_name(entity).strip
+        solid_name = bucket_name.to_s if solid_name.empty?
+        solid = place_entity_under(
+          entity,
+          container.entities,
+          solid_name,
+          container_world_transform,
+          source_world_transform
         )
-        group
+        untag(solid)
+        clear_outliner_role(solid)
+        solid
       end
 
       def entity_tag(entity)

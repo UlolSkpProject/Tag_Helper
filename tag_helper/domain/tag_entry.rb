@@ -63,11 +63,12 @@ module TagApplier
       end
 
       def outliner_path(root_group_name = '모델링')
-        [root_group_name, outliner_floor_name, outliner_level2_name, outliner_level3_name]
-          .map { |part| utf8_string(part) }
-          .map(&:strip)
-          .reject(&:empty?)
-          .join('/')
+        parts = [root_group_name, outliner_floor_name, outliner_level2_name, outliner_level3_name]
+                .map { |part| utf8_string(part).strip }
+                .reject(&:empty?)
+        parts.each_with_object([]) do |part, path|
+          path << part unless path.last == part
+        end.join('/')
       end
 
       private

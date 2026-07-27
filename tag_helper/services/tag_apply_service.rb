@@ -21,9 +21,15 @@ module TagApplier
             color: tag_entry.color,
             update_existing_color: false
           )
+          force_container = entities.length > 1
           entities.each do |entity|
             if organize_outliner
-              @tag_gateway.apply_outliner(entity, tag_entry, tag)
+              @tag_gateway.apply_outliner(
+                entity,
+                tag_entry,
+                tag,
+                force_container: force_container
+              )
             else
               @tag_gateway.apply_tag(entity, tag)
             end
