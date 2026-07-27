@@ -99,11 +99,16 @@ module TagApplier
       end
 
       def apply_outliner_modeling(entity, tag_entry, tag)
-        level2 = ensure_modeling_level2_group(tag_entry)
+        level2, level2_world_transform = ensure_modeling_level2_group(tag_entry)
         apply_tag(level2, tag)
         untag(entity)
 
-        solid = place_entity_under(entity, level2.entities, tag_entry.outliner_level3_name)
+        solid = place_entity_under(
+          entity,
+          level2.entities,
+          tag_entry.outliner_level3_name,
+          level2_world_transform
+        )
         untag(solid)
         solid
       end
@@ -111,6 +116,7 @@ module TagApplier
       def apply_outliner_rm(entity, tag_entry, tag)
         root = find_or_create_group(model.entities, rm_root_group_name)
         untag(root)
+        root_world_transform = root.transformation
 
         floor_label = tag_entry.outliner_floor_name
         floor_label = '미분류' if floor_label.empty?
@@ -119,6 +125,7 @@ module TagApplier
           "#{floor_label} RM"
         )
         untag(floor_group)
+        floor_world_transform = root_world_transform * floor_group.transformation
 
         space_group = find_or_create_group(
           floor_group.entities,
@@ -126,8 +133,14 @@ module TagApplier
         )
         untag(space_group)
         apply_tag(space_group, tag)
+        space_world_transform = floor_world_transform * space_group.transformation
 
-        solid = place_entity_under(entity, space_group.entities, entity_name(entity))
+        solid = place_entity_under(
+          entity,
+          space_group.entities,
+          entity_name(entity),
+          space_world_transform
+        )
         untag(solid)
         solid
       end
@@ -135,11 +148,15 @@ module TagApplier
       def ensure_modeling_level2_group(tag_entry)
         root = find_or_create_group(model.entities, root_group_name)
         untag(root)
+        root_world_transform = root.transformation
 
         floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)
         untag(floor)
+        floor_world_transform = root_world_transform * floor.transformation
 
-        find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
+        level2 = find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
+        level2_world_transform = floor_world_transform * level2.transformation
+        [level2, level2_world_transform]
       end
 
       def find_or_create_group(entities, name)
@@ -152,28 +169,32 @@ module TagApplier
         group
       end
 
-      def place_entity_under(entity, target_entities, name)
+      def place_entity_under(entity, target_entities, name, target_world_transform)
         return rename_entity(entity, name) if entity_parent_entities(entity) == target_entities
 
-        copied = copy_instance_to(entity, target_entities)
+        source_world_transform = model.edit_transform * entity.transformation
+        target_local_transform = target_world_transform.inverse * source_world_transform
+        copied = copy_instance_to(entity, target_entities, target_local_transform)
         erase_entity(entity)
         rename_entity(copied, name)
       end
 
-      def copy_instance_to(entity, target_entities)
+      def copy_instance_to(entity, target_entities, transformation)
         if entity.respond_to?(:definition) && entity.respond_to?(:transformation)
-          target_entities.add_instance(entity.definition, entity.transformation)
+          target_entities.add_instance(entity.definition, transformation)
         elsif entity.is_a?(Sketchup::Group)
-          copy_group_geometry_to(entity, target_entities)
+          copy_group_geometry_to(entity, target_entities, transformation)
         else
           group = target_entities.add_group
+          group.transformation = transformation if group.respond_to?(:transformation=)
           group.entities.add_instance(entity.definition, entity.transformation) if entity.respond_to?(:definition)
           group
         end
       end
 
-      def copy_group_geometry_to(group, target_entities)
+      def copy_group_geometry_to(group, target_entities, transformation)
         copy = target_entities.add_group
+        copy.transformation = transformation
         group.entities.to_a.each do |child|
           next unless child.respond_to?(:definition) && child.respond_to?(:transformation)
 
