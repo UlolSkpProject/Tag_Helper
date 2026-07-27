@@ -44,10 +44,11 @@ module TagApplier
       end
 
       def apply_outliner(entity, tag_entry, tag)
+        source_world_transform = entity_world_transformation(entity)
         if tag_entry.rm_space?
-          apply_outliner_rm(entity, tag_entry, tag)
+          apply_outliner_rm(entity, tag_entry, tag, source_world_transform)
         else
-          apply_outliner_modeling(entity, tag_entry, tag)
+          apply_outliner_modeling(entity, tag_entry, tag, source_world_transform)
         end
       end
 
@@ -102,7 +103,7 @@ module TagApplier
         model.layers
       end
 
-      def apply_outliner_modeling(entity, tag_entry, tag)
+      def apply_outliner_modeling(entity, tag_entry, tag, source_world_transform)
         level2, level2_world_transform = ensure_modeling_level2_group(tag_entry)
 
         if tag_entry.fire_poi?
@@ -111,7 +112,8 @@ module TagApplier
             level2,
             tag_entry,
             tag,
-            level2_world_transform
+            level2_world_transform,
+            source_world_transform
           )
         else
           apply_tag(level2, tag)
@@ -120,14 +122,22 @@ module TagApplier
             entity,
             level2.entities,
             tag_entry.outliner_level3_name,
-            level2_world_transform
+            level2_world_transform,
+            source_world_transform
           )
           untag(solid)
           solid
         end
       end
 
-      def place_fire_poi_under(entity, fire_poi_group, tag_entry, tag, fire_poi_world_transform)
+      def place_fire_poi_under(
+        entity,
+        fire_poi_group,
+        tag_entry,
+        tag,
+        fire_poi_world_transform,
+        source_world_transform
+      )
         untag(fire_poi_group)
         category_group = find_or_create_outliner_category_group(
           fire_poi_group.entities,
@@ -144,16 +154,16 @@ module TagApplier
           entity,
           category_group.entities,
           solid_name,
-          category_world_transform
+          category_world_transform,
+          source_world_transform
         )
         untag(solid)
         solid
       end
 
-      def apply_outliner_rm(entity, tag_entry, tag)
+      def apply_outliner_rm(entity, tag_entry, tag, source_world_transform)
         root = find_or_create_group(model.entities, rm_root_group_name)
         untag(root)
-        root_world_transform = root.transformation
 
         floor_label = tag_entry.outliner_floor_name
         floor_label = '미분류' if floor_label.empty?
@@ -162,7 +172,6 @@ module TagApplier
           "#{floor_label} RM"
         )
         untag(floor_group)
-        floor_world_transform = root_world_transform * floor_group.transformation
 
         space_group = find_or_create_group(
           floor_group.entities,
@@ -170,13 +179,14 @@ module TagApplier
         )
         untag(space_group)
         apply_tag(space_group, tag)
-        space_world_transform = floor_world_transform * space_group.transformation
+        space_world_transform = instance_path_transformation([root, floor_group, space_group])
 
         solid = place_entity_under(
           entity,
           space_group.entities,
           entity_name(entity),
-          space_world_transform
+          space_world_transform,
+          source_world_transform
         )
         untag(solid)
         solid
@@ -185,14 +195,12 @@ module TagApplier
       def ensure_modeling_level2_group(tag_entry)
         root = find_or_create_group(model.entities, root_group_name)
         untag(root)
-        root_world_transform = root.transformation
 
         floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)
         untag(floor)
-        floor_world_transform = root_world_transform * floor.transformation
 
         level2 = find_or_create_group(floor.entities, tag_entry.outliner_level2_name)
-        level2_world_transform = floor_world_transform * level2.transformation
+        level2_world_transform = instance_path_transformation([root, floor, level2])
         [level2, level2_world_transform]
       end
 
@@ -233,10 +241,15 @@ module TagApplier
         nil
       end
 
-      def place_entity_under(entity, target_entities, name, target_world_transform)
+      def place_entity_under(
+        entity,
+        target_entities,
+        name,
+        target_world_transform,
+        source_world_transform
+      )
         return rename_entity(entity, name) if entity_parent_entities(entity) == target_entities
 
-        source_world_transform = model.edit_transform * entity.transformation
         target_local_transform = target_world_transform.inverse * source_world_transform
         copied = copy_instance_to(entity, target_entities, target_local_transform)
         erase_entity(entity)
@@ -283,6 +296,38 @@ module TagApplier
         return parent if parent.respond_to?(:add_group)
 
         parent.respond_to?(:entities) ? parent.entities : nil
+      end
+
+      def entity_world_transformation(entity)
+        instance_path_transformation(entity_instance_path(entity))
+      end
+
+      def entity_instance_path(entity)
+        active_path = model.respond_to?(:active_path) && model.active_path
+        if entity_parent_entities(entity) == model.active_entities
+          return Array(active_path && active_path.to_a) + [entity]
+        end
+
+        paths = instance_paths_for_entity(entity)
+        return paths.first if paths.length == 1
+
+        raise "선택 객체의 월드 경로를 하나로 확정할 수 없습니다: #{entity_name(entity)}"
+      end
+
+      def instance_paths_for_entity(entity)
+        parent = entity.respond_to?(:parent) ? entity.parent : nil
+        return [[entity]] if parent == model
+        return [] unless parent.respond_to?(:instances)
+
+        parent.instances.each_with_object([]) do |parent_instance, paths|
+          instance_paths_for_entity(parent_instance).each do |parent_path|
+            paths << (parent_path + [entity])
+          end
+        end
+      end
+
+      def instance_path_transformation(path)
+        Sketchup::InstancePath.new(path).transformation
       end
 
       def untag(entity)
