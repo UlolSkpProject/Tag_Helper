@@ -3,6 +3,10 @@
 module TagApplier
   module Infrastructure
     class SketchupTagGateway
+      OUTLINER_ATTRIBUTE_DICTIONARY = 'TagApplier'.freeze
+      OUTLINER_ROLE_KEY = 'outliner_role'.freeze
+      OUTLINER_CATEGORY_ROLE = 'category'.freeze
+
       attr_writer :root_group_name, :rm_root_group_name
 
       def selected_entities
@@ -100,14 +104,47 @@ module TagApplier
 
       def apply_outliner_modeling(entity, tag_entry, tag)
         level2, level2_world_transform = ensure_modeling_level2_group(tag_entry)
-        apply_tag(level2, tag)
-        untag(entity)
 
+        if tag_entry.fire_poi?
+          place_fire_poi_under(
+            entity,
+            level2,
+            tag_entry,
+            tag,
+            level2_world_transform
+          )
+        else
+          apply_tag(level2, tag)
+          untag(entity)
+          solid = place_entity_under(
+            entity,
+            level2.entities,
+            tag_entry.outliner_level3_name,
+            level2_world_transform
+          )
+          untag(solid)
+          solid
+        end
+      end
+
+      def place_fire_poi_under(entity, fire_poi_group, tag_entry, tag, fire_poi_world_transform)
+        untag(fire_poi_group)
+        category_group = find_or_create_outliner_category_group(
+          fire_poi_group.entities,
+          tag_entry.outliner_level3_name,
+          tag
+        )
+        return category_group if category_group == entity
+
+        untag(entity)
+        category_world_transform = fire_poi_world_transform * category_group.transformation
+        solid_name = entity_name(entity).strip
+        solid_name = tag_entry.outliner_level3_name if solid_name.empty?
         solid = place_entity_under(
           entity,
-          level2.entities,
-          tag_entry.outliner_level3_name,
-          level2_world_transform
+          category_group.entities,
+          solid_name,
+          category_world_transform
         )
         untag(solid)
         solid
@@ -167,6 +204,33 @@ module TagApplier
         group = entities.add_group
         group.name = group_name
         group
+      end
+
+      def find_or_create_outliner_category_group(entities, name, tag)
+        group_name = name.to_s.strip
+        existing = entities.grep(Sketchup::Group).find do |group|
+          group.name.to_s == group_name &&
+            group.get_attribute(OUTLINER_ATTRIBUTE_DICTIONARY, OUTLINER_ROLE_KEY) == OUTLINER_CATEGORY_ROLE &&
+            entity_tag(group) == tag
+        end
+        return existing if existing
+
+        group = entities.add_group
+        group.name = group_name
+        apply_tag(group, tag)
+        group.set_attribute(
+          OUTLINER_ATTRIBUTE_DICTIONARY,
+          OUTLINER_ROLE_KEY,
+          OUTLINER_CATEGORY_ROLE
+        )
+        group
+      end
+
+      def entity_tag(entity)
+        return entity.layer if entity.respond_to?(:layer)
+        return entity.tag if entity.respond_to?(:tag)
+
+        nil
       end
 
       def place_entity_under(entity, target_entities, name, target_world_transform)

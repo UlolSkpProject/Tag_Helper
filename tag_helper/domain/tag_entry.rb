@@ -35,6 +35,10 @@ module TagApplier
         minor_code.start_with?('RM') || major_code == 'RM'
       end
 
+      def fire_poi?
+        fire_poi == true
+      end
+
       def matches?(query, ignore_division: false)
         major_matches = query.major_code.to_s.empty? ? major_category == query.major_category : major_code == query.major_code
         (ignore_division || division == query.division) &&
@@ -72,10 +76,6 @@ module TagApplier
         value.to_s.encode('UTF-8', invalid: :replace, undef: :replace)
       rescue Encoding::UndefinedConversionError, Encoding::InvalidByteSequenceError
         value.to_s
-      end
-
-      def fire_poi?
-        fire_poi == true
       end
 
       def human_floor_name(floor)
