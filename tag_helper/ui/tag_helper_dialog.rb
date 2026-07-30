@@ -589,6 +589,10 @@ button.primary:disabled {
             </div>
 
             <script>
+              #{File.read(File.join(__dir__, 'external_file_drop_guard.js'), encoding: 'UTF-8')}
+
+              initExternalFileDropGuard();
+
               window.TagApplier = (() => {
                 const state = {};
                 let payload = null;
