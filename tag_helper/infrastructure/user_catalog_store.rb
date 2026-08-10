@@ -126,6 +126,7 @@ module TagApplier
           'major_code' => major_code,
           'minor_category' => minor,
           'minor_code' => minor_code,
+          'floor_scope' => normalize_floor_scope(hash['floor_scope'], major_code),
           'editable_facility_code_suffix' => truthy?(hash['editable_facility_code_suffix']),
           'fire_poi' => truthy?(hash['fire_poi']),
           'remarks' => normalize_remarks(hash['remarks'])
@@ -144,6 +145,14 @@ module TagApplier
           utf8_string(hash['major_code']).strip,
           utf8_string(hash['minor_category']).strip
         ].join("\u0000")
+      end
+
+      def normalize_floor_scope(value, major_code)
+        normalized = value.to_s
+        return Domain::TagCatalog::FLOOR_SCOPE_SPAN if normalized == Domain::TagCatalog::FLOOR_SCOPE_SPAN
+        return Domain::TagCatalog::FLOOR_SCOPE_SINGLE unless normalized.empty?
+
+        major_code.to_s == 'MV' ? Domain::TagCatalog::FLOOR_SCOPE_SPAN : Domain::TagCatalog::FLOOR_SCOPE_SINGLE
       end
 
       def stringify_keys(raw)

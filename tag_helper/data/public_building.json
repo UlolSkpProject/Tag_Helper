@@ -174,13 +174,6 @@
       "division": "공공시설건물",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "공연장",
-      "minor_code": "RM_05"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "중요시설",
-      "major_code": "IP",
       "minor_category": "교육실",
       "minor_code": "RM_06"
     },
@@ -310,42 +303,32 @@
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "계단",
-      "minor_code": "FC_01"
+      "minor_code": "FC_01",
+      "floor_scope": "span"
     },
     {
       "division": "공공시설건물",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "엘리베이터",
-      "minor_code": "FC_02"
+      "minor_code": "FC_02",
+      "floor_scope": "span"
     },
     {
       "division": "공공시설건물",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "에스컬레이터",
-      "minor_code": "FC_03"
+      "minor_code": "FC_03",
+      "floor_scope": "span"
     },
     {
       "division": "공공시설건물",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "장애인이동시설",
-      "minor_code": "FC_04"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "이동시설",
-      "major_code": "MV",
-      "minor_category": "엘리베이터(공간)",
-      "minor_code": "RM_01"
-    },
-    {
-      "division": "공공시설건물",
-      "major_category": "이동시설",
-      "major_code": "MV",
-      "minor_category": "에스컬레이터(공간)",
-      "minor_code": "RM_02"
+      "minor_code": "FC_04",
+      "floor_scope": "span"
     },
     {
       "division": "공공시설건물",
@@ -472,6 +455,22 @@
       "major_code": "ET",
       "minor_category": "기타 공간",
       "minor_code": "RM_01"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "엘리베이터(공간)",
+      "minor_code": "RM_01",
+      "floor_scope": "span"
+    },
+    {
+      "division": "공공시설건물",
+      "major_category": "이동시설",
+      "major_code": "MV",
+      "minor_category": "에스컬레이터(공간)",
+      "minor_code": "RM_02",
+      "floor_scope": "span"
     }
   ]
 }

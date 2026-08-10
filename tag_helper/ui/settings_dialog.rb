@@ -693,7 +693,7 @@ module TagApplier
               </div>
             </div>
             <div class="field">
-              <label for="movementFloorOrder">이동시설 TAG 층 순서</label>
+              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
               <select id="movementFloorOrder">
                 <option value="ascending">오름차순: 아래 층 먼저</option>
                 <option value="descending">내림차순: 위 층 먼저</option>
@@ -736,6 +736,13 @@ module TagApplier
                     <div>
                       <label for="modalMinorCategoryCode">중분류 코드</label>
                       <input id="modalMinorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
+                    </div>
+                    <div>
+                      <label for="modalFloorScope">층 선택</label>
+                      <select id="modalFloorScope">
+                        <option value="single">단일층</option>
+                        <option value="span">층 범위</option>
+                      </select>
                     </div>
                     <div class="boolean-options">
                       <div class="boolean-options-title">옵션</div>
@@ -899,6 +906,7 @@ module TagApplier
                       category.major_code,
                       category.minor_category,
                       category.minor_code,
+                      category.floor_scope === "span" ? "층 범위" : "단일층",
                       category.source,
                       category.fire_poi ? "소방 POI 조사대상" : "",
                       ...(category.remarks || [])
@@ -964,7 +972,8 @@ module TagApplier
                     major.textContent = `${category.division || ""} / ${category.major_category || ""} (${category.major_code || ""})`;
 
                     const minor = document.createElement("div");
-                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})${category.fire_poi ? " · 소방 POI" : ""}`;
+                    const floorScope = category.floor_scope === "span" ? "층 범위" : "단일층";
+                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""}) · ${floorScope}${category.fire_poi ? " · 소방 POI" : ""}`;
 
                     const buttons = document.createElement("div");
                     buttons.className = "catalog-buttons";
@@ -1033,6 +1042,7 @@ module TagApplier
                   el("modalMajorCategoryCode").value = category.major_code || "";
                   el("modalMinorCategoryName").value = category.minor_category || "";
                   el("modalMinorCategoryCode").value = category.minor_code || "";
+                  el("modalFloorScope").value = category.floor_scope === "span" ? "span" : "single";
                   el("modalEditableFacilitySuffix").checked = category.editable_facility_code_suffix === true;
                   el("modalFirePoiTarget").checked = category.fire_poi === true;
                   el("modalCategoryRemarks").value = (category.remarks || []).join(", ");
@@ -1045,6 +1055,7 @@ module TagApplier
                     major_code: el("modalMajorCategoryCode").value.trim(),
                     minor_category: el("modalMinorCategoryName").value.trim(),
                     minor_code: el("modalMinorCategoryCode").value.trim(),
+                    floor_scope: el("modalFloorScope").value,
                     editable_facility_code_suffix: el("modalEditableFacilitySuffix").checked,
                     fire_poi: el("modalFirePoiTarget").checked,
                     remarks: el("modalCategoryRemarks").value.split(",").map((text) => text.trim()).filter(Boolean)

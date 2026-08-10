@@ -2,9 +2,6 @@
 
 module TagApplier
   class App
-    MOVEMENT_MAJOR_CODE = 'MV'.freeze
-    MOVEMENT_MAJOR_CATEGORY = '이동시설'.freeze
-
     def initialize(
       repository: Repository::TagCatalogRepository.new,
       settings_store: Infrastructure::SettingsStore.new,
@@ -55,8 +52,6 @@ module TagApplier
         minor_categories: @catalog.minor_categories(current_division, selection[:major_code]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
-        movement_major_code: MOVEMENT_MAJOR_CODE,
-        movement_major_category: @catalog.major_category_name(MOVEMENT_MAJOR_CODE),
         resolution: result
       }
     end
@@ -88,7 +83,7 @@ module TagApplier
       result = @tag_gateway.normalize_tag_names(
         order_policy: settings[:movement_floor_order],
         valid_codes: valid_tag_codes,
-        movement_codes: valid_movement_tag_codes
+        movement_codes: valid_span_tag_codes
       )
       {
         ok: true,
@@ -253,7 +248,8 @@ module TagApplier
     def normalize_selection(selection)
       division = current_division
       major_categories = @catalog.major_categories(division)
-      major = valid_or_first_major_code(selection[:major_code], selection[:major_category], major_categories)
+      requested_major = @catalog.ui_major_code_for(division, selection[:major_code], selection[:minor_category])
+      major = valid_or_first_major_code(requested_major, selection[:major_category], major_categories)
       minor_categories = @catalog.minor_categories(division, major)
       minor = valid_or_first(selection[:minor_category], minor_categories)
       default_floor = default_floor(selection[:floor])
@@ -301,7 +297,8 @@ module TagApplier
       major_code = hash[:major_code].to_s
       major_code = @catalog.major_code_for_category(hash[:division], hash[:major_category]) if major_code.empty?
       major_category = @catalog.major_category_name(major_code)
-      floor_selection = if major_code == MOVEMENT_MAJOR_CODE
+      detail = @catalog.category_detail(hash[:division], major_code, hash[:minor_category])
+      floor_selection = if detail[:floor_scope] == Domain::TagCatalog::FLOOR_SCOPE_SPAN
                           Domain::FloorSelection.range(
                             hash[:from_floor],
                             hash[:to_floor],
@@ -396,9 +393,9 @@ module TagApplier
       candidate.is_a?(Hash) ? candidate[:code].to_s : candidate.to_s
     end
 
-    def valid_movement_tag_codes
+    def valid_span_tag_codes
       @catalog.categories
-              .select { |category| category[:major_code].to_s == MOVEMENT_MAJOR_CODE }
+              .select { |category| category[:floor_scope].to_s == Domain::TagCatalog::FLOOR_SCOPE_SPAN }
               .map { |category| "#{category[:major_code]}_#{category[:minor_code]}" }
               .uniq
     end

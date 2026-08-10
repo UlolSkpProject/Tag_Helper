@@ -254,18 +254,28 @@ select:focus, input:focus {
   gap: 12px;
   margin-top: 12px;
   height: 236px;
+  min-height: 0;
 }
-.panel { min-width: 0; }
+.panel {
+  min-width: 0;
+  min-height: 0;
+}
 
 /* ── Minor panel (left) ── */
 .minor-panel {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 .minor-list {
-  flex: 1;
+  flex: 1 1 0;
+  height: 0;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
@@ -274,6 +284,27 @@ select:focus, input:focus {
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 4px;
+}
+.minor-list::-webkit-scrollbar {
+  width: 10px;
+}
+.minor-list::-webkit-scrollbar-track {
+  background: var(--surface);
+  border-radius: 999px;
+}
+.minor-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+}
+.minor-list::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.theme-dark .minor-list::-webkit-scrollbar-thumb {
+  background: #484f58;
+}
+.theme-dark .minor-list::-webkit-scrollbar-thumb:hover {
+  background: #6e7681;
 }
 .minor-item {
   height: 30px;
@@ -762,9 +793,9 @@ button.primary:disabled {
                 }
 
                 function applyVisibility() {
-                  const movement = state.major_code === payload.movement_major_code;
-                  el("singleFloorWrap").hidden = movement;
-                  el("rangeFloorWrap").hidden = !movement;
+                  const span = payload && payload.category_detail && payload.category_detail.floor_scope === "span";
+                  el("singleFloorWrap").hidden = span;
+                  el("rangeFloorWrap").hidden = !span;
                 }
 
                 function renderBase(nextPayload) {
@@ -788,6 +819,7 @@ button.primary:disabled {
                 }
 
                 function updateOptions(nextPayload) {
+                  payload = Object.assign({}, payload || {}, nextPayload);
                   applyTheme(nextPayload.settings || (payload && payload.settings) || {});
                   Object.assign(state, nextPayload.selection || {});
                   if (nextPayload.settings && nextPayload.settings.outliner_auto_organize !== undefined) {

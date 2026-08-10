@@ -152,13 +152,6 @@
       "division": "지하철",
       "major_category": "중요시설",
       "major_code": "IP",
-      "minor_category": "비상구",
-      "minor_code": "RM_05"
-    },
-    {
-      "division": "지하철",
-      "major_category": "중요시설",
-      "major_code": "IP",
       "minor_category": "기계실",
       "minor_code": "RM_07"
     },
@@ -167,42 +160,48 @@
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "스크린도어",
-      "minor_code": "FC_01"
+      "minor_code": "FC_01",
+      "floor_scope": "single"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "계단",
-      "minor_code": "FC_02"
+      "minor_code": "FC_02",
+      "floor_scope": "span"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "에스컬레이터",
-      "minor_code": "FC_03"
+      "minor_code": "FC_03",
+      "floor_scope": "span"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "엘리베이터",
-      "minor_code": "FC_04"
+      "minor_code": "FC_04",
+      "floor_scope": "span"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "장애인리프트",
-      "minor_code": "FC_05"
+      "minor_code": "FC_05",
+      "floor_scope": "span"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "무빙워크",
-      "minor_code": "FC_06"
+      "minor_code": "FC_06",
+      "floor_scope": "single"
     },
     {
       "division": "지하철",
@@ -304,13 +303,6 @@
     },
     {
       "division": "지하철",
-      "major_category": "기타",
-      "major_code": "ET",
-      "minor_category": "지하철탑승위치",
-      "minor_code": "RM_01"
-    },
-    {
-      "division": "지하철",
       "major_category": "중요시설",
       "major_code": "IP",
       "minor_category": "기타공간",
@@ -335,14 +327,16 @@
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "엘리베이터(공간)",
-      "minor_code": "RM_01"
+      "minor_code": "RM_01",
+      "floor_scope": "span"
     },
     {
       "division": "지하철",
       "major_category": "이동시설",
       "major_code": "MV",
       "minor_category": "에스컬레이터(공간)",
-      "minor_code": "RM_02"
+      "minor_code": "RM_02",
+      "floor_scope": "span"
     }
   ]
 }

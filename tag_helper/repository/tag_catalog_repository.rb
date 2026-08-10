@@ -152,6 +152,7 @@ module TagApplier
           minor_category: hash['minor_category'].to_s,
           major_code: hash['major_code'].to_s,
           minor_code: hash['minor_code'].to_s,
+          floor_scope: normalize_floor_scope(hash['floor_scope'], hash['major_code']),
           editable_facility_code_suffix: hash['editable_facility_code_suffix'] == true,
           fire_poi: hash['fire_poi'] == true,
           remarks: Array(hash['remarks']).map(&:to_s)
@@ -160,6 +161,14 @@ module TagApplier
 
       def stringify_keys(raw)
         (raw || {}).each_with_object({}) { |(key, value), memo| memo[key.to_s] = value }
+      end
+
+      def normalize_floor_scope(value, major_code)
+        normalized = value.to_s
+        return Domain::TagCatalog::FLOOR_SCOPE_SPAN if normalized == Domain::TagCatalog::FLOOR_SCOPE_SPAN
+        return Domain::TagCatalog::FLOOR_SCOPE_SINGLE unless normalized.empty?
+
+        major_code.to_s == 'MV' ? Domain::TagCatalog::FLOOR_SCOPE_SPAN : Domain::TagCatalog::FLOOR_SCOPE_SINGLE
       end
 
     end

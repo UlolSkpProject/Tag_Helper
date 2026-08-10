@@ -435,16 +435,54 @@ module TagApplier
       end
 
       def copy_instance_to(entity, target_entities, transformation)
-        if entity.respond_to?(:definition) && entity.respond_to?(:transformation)
-          target_entities.add_instance(entity.definition, transformation)
-        elsif entity.is_a?(Sketchup::Group)
-          copy_group_geometry_to(entity, target_entities, transformation)
-        else
-          group = target_entities.add_group
-          group.transformation = transformation if group.respond_to?(:transformation=)
-          group.entities.add_instance(entity.definition, entity.transformation) if entity.respond_to?(:definition)
-          group
+        copied = if entity.respond_to?(:definition) && entity.respond_to?(:transformation)
+                   # Reusing the same definition preserves face materials, textures,
+                   # projected texture state, and per-face UV coordinates exactly.
+                   target_entities.add_instance(entity.definition, transformation)
+                 elsif entity.is_a?(Sketchup::Group)
+                   copy_group_geometry_to(entity, target_entities, transformation)
+                 else
+                   group = target_entities.add_group
+                   group.transformation = transformation if group.respond_to?(:transformation=)
+                   group.entities.add_instance(entity.definition, entity.transformation) if entity.respond_to?(:definition)
+                   group
+                 end
+
+        copy_rendering_properties(entity, copied)
+        copied
+      end
+
+      def copy_rendering_properties(source, target)
+        copy_effective_material(source, target)
+        copy_property(source, target, :back_material, :back_material=)
+        copy_property(source, target, :hidden?, :hidden=)
+        copy_property(source, target, :casts_shadows?, :casts_shadows=)
+        copy_property(source, target, :receives_shadows?, :receives_shadows=)
+        target
+      end
+
+      def copy_effective_material(source, target)
+        return unless source.respond_to?(:material) && target.respond_to?(:material=)
+
+        material = source.material || inherited_material(source)
+        target.material = material if material
+      end
+
+      def inherited_material(entity)
+        path = entity_instance_path(entity)
+        Array(path)[0...-1].reverse_each do |ancestor|
+          next unless ancestor.respond_to?(:material)
+
+          material = ancestor.material
+          return material if material
         end
+        nil
+      end
+
+      def copy_property(source, target, reader, writer)
+        return unless source.respond_to?(reader) && target.respond_to?(writer)
+
+        target.public_send(writer, source.public_send(reader))
       end
 
       def copy_group_geometry_to(group, target_entities, transformation)
