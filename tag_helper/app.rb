@@ -1,5 +1,8 @@
 # encoding: UTF-8
 
+require 'base64'
+require 'securerandom'
+
 module TagApplier
   class App
     def initialize(
@@ -142,6 +145,66 @@ module TagApplier
     def set_outliner_auto_organize(value)
       @settings_store.save_outliner_auto_organize(value)
       { ok: true, outliner_auto_organize: @settings_store.settings[:outliner_auto_organize] }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def preview_catalog_import(payload)
+      hash = symbolize_keys(payload)
+      preview = Services::CatalogImportService.new(effective_catalog_categories).preview(
+        hash[:rows],
+        source: hash[:source],
+        filename: hash[:filename]
+      )
+      token = nil
+      if preview[:can_apply]
+        token = SecureRandom.hex(12)
+        @pending_catalog_imports = { token => preview[:changes] }
+      else
+        @pending_catalog_imports = {}
+      end
+      public_preview = preview.reject { |key, _value| key == :changes }
+      public_preview[:token] = token
+      { ok: true, preview: public_preview }
+    rescue StandardError => e
+      @pending_catalog_imports = {}
+      { ok: false, message: e.message }
+    end
+
+    def apply_catalog_import(payload)
+      hash = symbolize_keys(payload)
+      changes = (@pending_catalog_imports || {}).delete(hash[:token].to_s)
+      return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless changes
+
+      @repository.user_catalog_store.merge_categories(changes)
+      reload
+      next_payload = settings_payload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      { ok: true, message: "분류 #{changes.length}개를 병합했습니다.", payload: next_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def save_catalog_workbook(payload)
+      hash = symbolize_keys(payload)
+      encoded = hash[:base64].to_s
+      raise '저장할 Excel 데이터가 없습니다.' if encoded.empty?
+
+      bytes = Base64.strict_decode64(encoded)
+      raise 'Excel 파일이 너무 큽니다.' if bytes.bytesize > 20 * 1024 * 1024
+
+      filename = File.basename(hash[:filename].to_s.strip)
+      filename = 'TAG_Applier_객체코드표.xlsx' if filename.empty?
+      filename = "#{filename}.xlsx" unless filename.downcase.end_with?('.xlsx')
+      path = if defined?(::UI) && ::UI.respond_to?(:savepanel)
+               ::UI.savepanel('Excel 파일 저장', nil, filename)
+             end
+      return { ok: false, canceled: true, message: '저장을 취소했습니다.' } if path.to_s.empty?
+
+      File.binwrite(path, bytes)
+      { ok: true, message: "Excel 저장 완료: #{File.basename(path)}" }
+    rescue ArgumentError
+      { ok: false, message: 'Excel 데이터 형식이 올바르지 않습니다.' }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -390,6 +453,17 @@ module TagApplier
         category[:major_code].to_s,
         category[:minor_category].to_s
       ].join("\u0000")
+    end
+
+    def effective_catalog_categories
+      merged = {}
+      order = []
+      catalog_admin_payload[:categories].each do |category|
+        key = category_admin_key(category)
+        order << key unless merged.key?(key)
+        merged[key] = category
+      end
+      order.map { |key| merged[key] }
     end
 
     def valid_or_first_major_code(value, legacy_value, candidates)

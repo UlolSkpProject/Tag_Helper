@@ -68,6 +68,18 @@ module TagApplier
           result = @app.delete_user_category(JSON.parse(json))
           execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
         end
+        dlg.add_action_callback('previewCatalogImport') do |_context, json|
+          result = @app.preview_catalog_import(JSON.parse(json))
+          execute("window.TagApplierSettings.importPreviewResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('applyCatalogImport') do |_context, json|
+          result = @app.apply_catalog_import(JSON.parse(json))
+          execute("window.TagApplierSettings.importApplyResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveCatalogWorkbook') do |_context, json|
+          result = @app.save_catalog_workbook(JSON.parse(json))
+          execute("window.TagApplierSettings.workbookSaveResult(#{JSON.generate(result)})")
+        end
       end
 
       def push_payload(payload)
@@ -332,6 +344,58 @@ module TagApplier
                 justify-content: flex-end;
                 margin-top: 10px;
               }
+              .spreadsheet-panel {
+                margin-bottom: 12px;
+                padding: 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .spreadsheet-heading {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 10px;
+              }
+              .spreadsheet-heading strong {
+                display: block;
+                margin-bottom: 3px;
+                font-size: 13px;
+              }
+              .spreadsheet-heading span,
+              .original-converter-copy span {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
+              .spreadsheet-actions {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+              }
+              .spreadsheet-actions button,
+              .original-converter button {
+                width: 100%;
+                min-width: 0;
+                min-height: 34px;
+                padding: 7px 8px;
+                font-size: 11px;
+              }
+              .original-converter {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 12px;
+                align-items: center;
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px solid var(--border);
+              }
+              .original-converter-copy strong {
+                display: block;
+                margin-bottom: 2px;
+                font-size: 11px;
+              }
               .catalog-actions {
                 display: flex;
                 justify-content: flex-end;
@@ -570,6 +634,73 @@ module TagApplier
                 width: auto;
                 min-width: 90px;
               }
+              .import-preview-modal {
+                width: min(780px, calc(100vw - 28px));
+              }
+              .import-preview-meta {
+                color: var(--muted);
+                font-size: 11px;
+              }
+              .import-summary {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 6px;
+                margin-bottom: 12px;
+              }
+              .import-summary-item {
+                padding: 8px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-card);
+              }
+              .import-summary-item span {
+                display: block;
+                color: var(--muted);
+                font-size: 10px;
+              }
+              .import-summary-item strong { font-size: 16px; }
+              .import-preview-list {
+                max-height: calc(100vh - 330px);
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-card);
+              }
+              .import-preview-row {
+                display: grid;
+                grid-template-columns: 48px 58px minmax(120px, 0.9fr) minmax(180px, 1.35fr);
+                gap: 8px;
+                align-items: start;
+                padding: 8px;
+                border-bottom: 1px solid var(--border);
+                font-size: 11px;
+              }
+              .import-preview-row:last-child { border-bottom: 0; }
+              .import-preview-row.has-error { background: rgba(239, 68, 68, 0.07); }
+              .import-status {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 22px;
+                padding: 0 6px;
+                border-radius: 999px;
+                background: var(--primary-light);
+                color: var(--primary);
+                font-size: 10px;
+                font-weight: 700;
+              }
+              .import-status.error { background: #fee2e2; color: #b91c1c; }
+              .import-status.unchanged { background: var(--surface); color: var(--muted); }
+              .import-row-title { font-weight: 700; }
+              .import-row-code { color: var(--muted); }
+              .import-row-messages div { margin-bottom: 3px; color: #b91c1c; }
+              .import-row-messages .warning { color: #b45309; }
+              .import-preview-note {
+                margin-top: 10px;
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
               .message {
                 margin-top: 10px;
                 color: var(--success);
@@ -755,6 +886,28 @@ module TagApplier
                 <span class="section-title">분류 관리</span>
               </button>
               <div id="catalogBody" class="section-body">
+                <div class="spreadsheet-panel">
+                  <div class="spreadsheet-heading">
+                    <div>
+                      <strong>Excel로 TAG 관리</strong>
+                      <span>Extension 전용 형식으로 내보내거나, 편집한 파일을 기존 데이터에 병합합니다.</span>
+                    </div>
+                  </div>
+                  <div class="spreadsheet-actions">
+                    <button id="exportCatalogTemplate" class="secondary" type="button">빈 템플릿</button>
+                    <button id="exportCatalogWorkbook" class="secondary" type="button">현재 목록 내보내기</button>
+                    <button id="importCatalogWorkbook" type="button">Excel 가져오기</button>
+                  </div>
+                  <div class="original-converter">
+                    <div class="original-converter-copy">
+                      <strong>원본 객체코드표</strong>
+                      <span>기존 배포 형식의 3D 객체코드 시트를 Extension 형식으로 변환해 미리봅니다.</span>
+                    </div>
+                    <button id="convertOriginalWorkbook" class="secondary" type="button">원본 형식 변환</button>
+                  </div>
+                  <input id="catalogWorkbookInput" type="file" accept=".xlsx,.xlsm" hidden>
+                  <input id="originalWorkbookInput" type="file" accept=".xlsx,.xlsm" hidden>
+                </div>
                 <div class="catalog-toolbar">
                   <input id="userDivisionName" type="text" placeholder="새 구분">
                   <button id="addUserDivision" class="secondary" type="button">구분 추가</button>
@@ -927,6 +1080,30 @@ module TagApplier
               </div>
             </div>
 
+            <div id="importPreviewModal" class="modal-backdrop hidden">
+              <div class="modal import-preview-modal">
+                <div class="modal-header">
+                  <div class="modal-icon">↥</div>
+                  <div>
+                    <div class="modal-title">Excel 가져오기 미리보기</div>
+                    <div id="importPreviewMeta" class="import-preview-meta"></div>
+                  </div>
+                </div>
+                <div class="modal-body">
+                  <div id="importSummary" class="import-summary"></div>
+                  <div id="importPreviewList" class="import-preview-list"></div>
+                  <div class="import-preview-note">가져오기는 기존 분류를 삭제하지 않습니다. 같은 구분·대분류 코드·중분류 이름은 수정하고, 나머지는 새로 추가합니다.</div>
+                </div>
+                <div class="modal-footer">
+                  <button id="cancelImportPreview" class="secondary" type="button">취소</button>
+                  <button id="applyCatalogImport" type="button" disabled>병합 적용</button>
+                </div>
+              </div>
+            </div>
+
+            <script>
+              #{File.read(File.join(__dir__, 'vendor', 'xlsx.full.min.js'), encoding: 'UTF-8')}
+            </script>
             <script>
               #{File.read(File.join(__dir__, 'external_file_drop_guard.js'), encoding: 'UTF-8')}
 
@@ -937,6 +1114,29 @@ module TagApplier
                 let latestPayload = {};
                 let catalogAdmin = { categories: [], user_divisions: [] };
                 const catalogGroupCollapsed = { base: false, user: false };
+                let pendingImportToken = null;
+                const catalogColumns = [
+                  { key: "division", label: "구분", width: 16 },
+                  { key: "major_category", label: "대분류", width: 20 },
+                  { key: "major_code", label: "대분류 코드", width: 14 },
+                  { key: "minor_category", label: "중분류", width: 28 },
+                  { key: "minor_code", label: "중분류 코드", width: 16 },
+                  { key: "floor_scope", label: "층 방식", width: 12 },
+                  { key: "editable_facility_code_suffix", label: "시설번호 편집", width: 14 },
+                  { key: "fire_poi", label: "소방 POI", width: 12 },
+                  { key: "remarks", label: "비고", width: 42 }
+                ];
+                const headerAliases = {
+                  division: ["구분", "division"],
+                  major_category: ["대분류", "major_category"],
+                  major_code: ["대분류 코드", "대분류코드", "major_code"],
+                  minor_category: ["중분류", "minor_category"],
+                  minor_code: ["중분류 코드", "중분류코드", "minor_code"],
+                  floor_scope: ["층 방식", "층방식", "floor_scope"],
+                  editable_facility_code_suffix: ["시설번호 편집", "시설번호편집", "editable_facility_code_suffix"],
+                  fire_poi: ["소방 POI", "소방poi", "fire_poi"],
+                  remarks: ["비고", "remarks"]
+                };
 
                 function bridge() {
                   if (window.sketchup) return window.sketchup;
@@ -1030,6 +1230,197 @@ module TagApplier
 
                 function categoryKey(category) {
                   return [category.division, category.major_code, category.minor_category].map((value) => String(value || "").trim()).join("\\u0000");
+                }
+
+                function effectiveCatalogCategories() {
+                  const merged = new Map();
+                  (catalogAdmin.categories || []).forEach((category) => merged.set(categoryKey(category), category));
+                  return Array.from(merged.values());
+                }
+
+                function workbookRows(categories) {
+                  return categories.map((category) => ({
+                    division: category.division || "",
+                    major_category: category.major_category || "",
+                    major_code: category.major_code || "",
+                    minor_category: category.minor_category || "",
+                    minor_code: category.minor_code || "",
+                    floor_scope: category.floor_scope === "span" ? "span" : "single",
+                    editable_facility_code_suffix: category.editable_facility_code_suffix === true ? "TRUE" : "FALSE",
+                    fire_poi: category.fire_poi === true ? "TRUE" : "FALSE",
+                    remarks: Array.isArray(category.remarks) ? category.remarks.join(" | ") : String(category.remarks || "")
+                  }));
+                }
+
+                function buildCatalogWorkbook(categories) {
+                  const rows = workbookRows(categories);
+                  const data = [catalogColumns.map((column) => column.label)];
+                  rows.forEach((row) => data.push(catalogColumns.map((column) => row[column.key])));
+                  const sheet = XLSX.utils.aoa_to_sheet(data);
+                  sheet["!cols"] = catalogColumns.map((column) => ({ wch: column.width }));
+                  sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
+
+                  const guide = XLSX.utils.aoa_to_sheet([
+                    ["TAG Applier 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["사용 방법", "객체코드 시트에서 행을 추가·수정한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
+                    ["병합 기준", "구분 + 대분류 코드 + 중분류 이름이 같으면 수정, 다르면 추가됩니다. 기존 행은 삭제되지 않습니다."],
+                    ["필수 열", "구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식"],
+                    ["층 방식", "single: 단일층 / span: 시작층과 종료층"],
+                    ["옵션 값", "시설번호 편집과 소방 POI는 TRUE 또는 FALSE"],
+                    ["코드 규칙", "영문 대문자, 숫자, 밑줄(_)만 사용"],
+                    ["비고", "여러 비고는 | 또는 줄바꿈으로 구분"],
+                    ["예시", "지하철 | 이동시설 | MV | 에스컬레이터 | FC_03 | span | FALSE | FALSE"]
+                  ]);
+                  guide["!cols"] = [{ wch: 16 }, { wch: 92 }];
+
+                  const workbook = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
+                  XLSX.utils.book_append_sheet(workbook, guide, "안내");
+                  workbook.Props = { Title: "TAG Applier 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  return workbook;
+                }
+
+                function requestWorkbookSave(filename, categories) {
+                  try {
+                    const base64 = XLSX.write(buildCatalogWorkbook(categories), { bookType: "xlsx", type: "base64", compression: true });
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.saveCatalogWorkbook(JSON.stringify({ filename, base64 }));
+                  } catch (error) {
+                    el("message").textContent = `Excel 생성 실패: ${error.message || error}`;
+                  }
+                }
+
+                function normalizedHeader(value) {
+                  return String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+                }
+
+                function findHeaderIndex(header, aliases) {
+                  const normalizedAliases = aliases.map(normalizedHeader);
+                  return header.findIndex((value) => normalizedAliases.includes(normalizedHeader(value)));
+                }
+
+                function templateRowsFromSheet(sheet) {
+                  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+                  const requiredKeys = ["division", "major_category", "major_code", "minor_category", "minor_code", "floor_scope"];
+                  let headerRowIndex = -1;
+                  let indexes = {};
+                  matrix.slice(0, 10).some((row, rowIndex) => {
+                    const candidate = {};
+                    catalogColumns.forEach((column) => {
+                      candidate[column.key] = findHeaderIndex(row, headerAliases[column.key]);
+                    });
+                    if (requiredKeys.every((key) => candidate[key] >= 0)) {
+                      headerRowIndex = rowIndex;
+                      indexes = candidate;
+                      return true;
+                    }
+                    return false;
+                  });
+                  if (headerRowIndex < 0) throw new Error("Extension 전용 객체코드 헤더를 찾지 못했습니다. 빈 템플릿을 내려받아 형식을 확인하세요.");
+
+                  return matrix.slice(headerRowIndex + 1).map((row, index) => {
+                    const item = { source_row: headerRowIndex + index + 2 };
+                    catalogColumns.forEach((column) => {
+                      item[column.key] = indexes[column.key] >= 0 ? row[indexes[column.key]] : "";
+                    });
+                    return item;
+                  }).filter((row) => [row.division, row.major_category, row.major_code, row.minor_category, row.minor_code].some((value) => String(value || "").trim()));
+                }
+
+                function normalizeOriginalText(value) {
+                  return String(value || "").replace(/\\r?\\n/g, " ").replace(/\\s+/g, " ").trim();
+                }
+
+                function cleanOriginalLabel(value) {
+                  return normalizeOriginalText(value).replace(/\\s*\\([A-Za-z][A-Za-z .-]*\\)\\s*/g, " ").replace(/\\s+/g, " ").trim();
+                }
+
+                function normalizedOriginalCode(value) {
+                  const text = String(value || "").trim().toUpperCase();
+                  return /^\\d+$/.test(text) ? text.padStart(2, "0") : text;
+                }
+
+                function originalRowsFromWorkbook(workbook) {
+                  const sheetName = workbook.SheetNames.find((name) => name.includes("3D 객체코드")) || workbook.SheetNames[1] || workbook.SheetNames[0];
+                  const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "", raw: false });
+                  const current = new Map(effectiveCatalogCategories().map((category) => [categoryKey(category), category]));
+                  const currentByCode = new Map(effectiveCatalogCategories().map((category) => [
+                    [category.division, category.major_code, category.minor_code].map((value) => String(value || "").trim()).join("\\u0000"),
+                    category
+                  ]));
+                  const rows = [];
+                  let division = "";
+                  let majorCategory = "";
+
+                  matrix.slice(2).forEach((source, index) => {
+                    const nextDivision = cleanOriginalLabel(source[0]);
+                    const nextMajorCategory = cleanOriginalLabel(source[1]);
+                    if (nextDivision) {
+                      division = nextDivision;
+                      majorCategory = nextMajorCategory || nextDivision;
+                    } else if (nextMajorCategory) {
+                      majorCategory = nextMajorCategory;
+                    }
+                    const minorCategory = normalizeOriginalText(source[2]);
+                    const majorCode = normalizedOriginalCode(source[4]);
+                    const structureCode = normalizedOriginalCode(source[5]);
+                    const facilityCode = normalizedOriginalCode(source[6]);
+                    if (!minorCategory && !majorCode && !structureCode && !facilityCode) return;
+
+                    const minorCode = facilityCode && facilityCode !== "-" ? `${structureCode}_${facilityCode}` : structureCode;
+                    const lookupKey = categoryKey({ division, major_code: majorCode, minor_category: minorCategory });
+                    const codeKey = [division, majorCode, minorCode].join("\\u0000");
+                    const existing = current.get(lookupKey) || currentByCode.get(codeKey);
+                    const warnings = [];
+                    if (!existing) warnings.push("원본에 없는 Extension 옵션은 기본값으로 추론했습니다.");
+                    if (existing && existing.minor_category !== minorCategory) {
+                      warnings.push(`원본 이름 '${minorCategory}' 대신 현재 Extension 이름 '${existing.minor_category}'을 유지합니다.`);
+                    }
+                    rows.push({
+                      source_row: index + 3,
+                      division,
+                      major_category: majorCategory,
+                      major_code: majorCode,
+                      minor_category: existing ? existing.minor_category : minorCategory,
+                      minor_code: minorCode,
+                      floor_scope: existing ? (existing.floor_scope || "single") : (majorCode === "MV" ? "span" : "single"),
+                      editable_facility_code_suffix: existing ? existing.editable_facility_code_suffix === true : false,
+                      fire_poi: existing ? existing.fire_poi === true : false,
+                      remarks: existing ? (existing.remarks || []) : String(source[7] || ""),
+                      warnings
+                    });
+                  });
+                  if (rows.length === 0) throw new Error("원본 형식에서 변환할 3D 객체코드 행을 찾지 못했습니다.");
+                  return { rows, sheetName };
+                }
+
+                async function readWorkbook(file) {
+                  if (!file) return null;
+                  const bytes = await file.arrayBuffer();
+                  return XLSX.read(bytes, { type: "array", cellDates: false });
+                }
+
+                async function previewTemplateWorkbook(file) {
+                  try {
+                    const workbook = await readWorkbook(file);
+                    const sheetName = workbook.SheetNames.includes("객체코드") ? "객체코드" : workbook.SheetNames[0];
+                    const rows = templateRowsFromSheet(workbook.Sheets[sheetName]);
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({ source: "template", filename: file.name, rows }));
+                  } catch (error) {
+                    el("message").textContent = `Excel 읽기 실패: ${error.message || error}`;
+                  }
+                }
+
+                async function previewOriginalWorkbook(file) {
+                  try {
+                    const workbook = await readWorkbook(file);
+                    const converted = originalRowsFromWorkbook(workbook);
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({ source: "original", filename: `${file.name} · ${converted.sheetName}`, rows: converted.rows }));
+                  } catch (error) {
+                    el("message").textContent = `원본 형식 변환 실패: ${error.message || error}`;
+                  }
                 }
 
                 function renderCatalog(payload) {
@@ -1249,6 +1640,111 @@ module TagApplier
                   el("message").textContent = "분류 저장 완료";
                 }
 
+                function summaryItem(label, count) {
+                  const item = document.createElement("div");
+                  const name = document.createElement("span");
+                  const value = document.createElement("strong");
+                  item.className = "import-summary-item";
+                  name.textContent = label;
+                  value.textContent = String(count || 0);
+                  item.appendChild(name);
+                  item.appendChild(value);
+                  return item;
+                }
+
+                function renderImportPreview(preview) {
+                  pendingImportToken = preview.token || null;
+                  const sourceLabel = preview.source === "original" ? "원본 형식 변환" : "Extension 전용 형식";
+                  el("importPreviewMeta").textContent = `${sourceLabel} · ${preview.filename || "선택한 파일"}`;
+                  const summary = preview.summary || {};
+                  const summaryBox = el("importSummary");
+                  summaryBox.innerHTML = "";
+                  summaryBox.appendChild(summaryItem("추가", summary.add));
+                  summaryBox.appendChild(summaryItem("수정", summary.update));
+                  summaryBox.appendChild(summaryItem("변경 없음", summary.unchanged));
+                  summaryBox.appendChild(summaryItem("오류", summary.error));
+
+                  const list = el("importPreviewList");
+                  list.innerHTML = "";
+                  const labels = { add: "추가", update: "수정", unchanged: "동일", error: "오류" };
+                  (preview.rows || []).forEach((row) => {
+                    const item = document.createElement("div");
+                    const rowNumber = document.createElement("div");
+                    const status = document.createElement("span");
+                    const category = document.createElement("div");
+                    const messages = document.createElement("div");
+                    item.className = `import-preview-row${row.status === "error" ? " has-error" : ""}`;
+                    rowNumber.textContent = `${row.row}행`;
+                    status.className = `import-status ${row.status || ""}`;
+                    status.textContent = labels[row.status] || row.status || "";
+
+                    const title = document.createElement("div");
+                    const code = document.createElement("div");
+                    title.className = "import-row-title";
+                    code.className = "import-row-code";
+                    title.textContent = `${row.division || "-"} / ${row.major_category || "-"} / ${row.minor_category || "-"}`;
+                    code.textContent = `${row.major_code || "-"} / ${row.minor_code || "-"}`;
+                    category.appendChild(title);
+                    category.appendChild(code);
+
+                    messages.className = "import-row-messages";
+                    (row.errors || []).forEach((text) => {
+                      const message = document.createElement("div");
+                      message.textContent = text;
+                      messages.appendChild(message);
+                    });
+                    (row.warnings || []).forEach((text) => {
+                      const message = document.createElement("div");
+                      message.className = "warning";
+                      message.textContent = text;
+                      messages.appendChild(message);
+                    });
+
+                    item.appendChild(rowNumber);
+                    item.appendChild(status);
+                    item.appendChild(category);
+                    item.appendChild(messages);
+                    list.appendChild(item);
+                  });
+                  if ((preview.rows || []).length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "catalog-empty";
+                    empty.textContent = "가져올 데이터 행이 없습니다.";
+                    list.appendChild(empty);
+                  }
+                  el("applyCatalogImport").disabled = preview.can_apply !== true || !pendingImportToken;
+                  el("importPreviewModal").classList.remove("hidden");
+                }
+
+                function closeImportPreview() {
+                  pendingImportToken = null;
+                  el("importPreviewModal").classList.add("hidden");
+                }
+
+                function importPreviewResult(result) {
+                  if (!result || !result.ok) {
+                    el("message").textContent = (result && result.message) || "가져오기 미리보기 생성 실패";
+                    return;
+                  }
+                  renderImportPreview(result.preview || {});
+                }
+
+                function importApplyResult(result) {
+                  if (!result || !result.ok) {
+                    el("message").textContent = (result && result.message) || "Excel 병합 실패";
+                    return;
+                  }
+                  closeImportPreview();
+                  init(result.payload || latestPayload);
+                  showSettingsPage("catalog");
+                  el("message").textContent = result.message || "Excel 병합 완료";
+                }
+
+                function workbookSaveResult(result) {
+                  if (!result || result.canceled) return;
+                  el("message").textContent = result.message || (result.ok ? "Excel 저장 완료" : "Excel 저장 실패");
+                }
+
                 function init(payload) {
                   latestPayload = payload || {};
                   el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
@@ -1388,13 +1884,42 @@ module TagApplier
                     if (division && sketchup) sketchup.deleteUserDivision(JSON.stringify({ division }));
                   });
                   el("addCategory").addEventListener("click", addCategory);
+                  el("exportCatalogTemplate").addEventListener("click", () => {
+                    requestWorkbookSave("TAG_Applier_빈_템플릿.xlsx", []);
+                  });
+                  el("exportCatalogWorkbook").addEventListener("click", () => {
+                    requestWorkbookSave("TAG_Applier_객체코드표.xlsx", effectiveCatalogCategories());
+                  });
+                  el("importCatalogWorkbook").addEventListener("click", () => {
+                    el("catalogWorkbookInput").value = "";
+                    el("catalogWorkbookInput").click();
+                  });
+                  el("convertOriginalWorkbook").addEventListener("click", () => {
+                    el("originalWorkbookInput").value = "";
+                    el("originalWorkbookInput").click();
+                  });
+                  el("catalogWorkbookInput").addEventListener("change", (event) => previewTemplateWorkbook(event.target.files[0]));
+                  el("originalWorkbookInput").addEventListener("change", (event) => previewOriginalWorkbook(event.target.files[0]));
+                  el("cancelImportPreview").addEventListener("click", closeImportPreview);
+                  el("importPreviewModal").addEventListener("click", (event) => {
+                    if (event.target === el("importPreviewModal")) closeImportPreview();
+                  });
+                  el("applyCatalogImport").addEventListener("click", () => {
+                    const sketchup = bridge();
+                    if (pendingImportToken && sketchup) {
+                      el("applyCatalogImport").disabled = true;
+                      sketchup.applyCatalogImport(JSON.stringify({ token: pendingImportToken }));
+                    }
+                  });
                   el("cancelCategoryModal").addEventListener("click", closeCategoryModal);
                   el("categoryModal").addEventListener("click", (event) => {
                     if (event.target === el("categoryModal")) closeCategoryModal();
                   });
                   document.addEventListener("keydown", (event) => {
                     if (event.key !== "Escape") return;
-                    if (!el("categoryModal").classList.contains("hidden")) {
+                    if (!el("importPreviewModal").classList.contains("hidden")) {
+                      closeImportPreview();
+                    } else if (!el("categoryModal").classList.contains("hidden")) {
                       closeCategoryModal();
                     } else if (document.body.classList.contains("settings-page-open")) {
                       showSettingsHome();
@@ -1420,7 +1945,17 @@ module TagApplier
                   }
                 });
 
-                return { init, saveResult, normalizeResult, catalogResult, showSettingsHome, saveSettings };
+                return {
+                  init,
+                  saveResult,
+                  normalizeResult,
+                  catalogResult,
+                  importPreviewResult,
+                  importApplyResult,
+                  workbookSaveResult,
+                  showSettingsHome,
+                  saveSettings
+                };
               })();
             </script>
           </body>

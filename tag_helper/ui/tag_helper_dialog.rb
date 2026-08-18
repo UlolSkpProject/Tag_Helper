@@ -99,6 +99,18 @@ module TagApplier
           result = @app.delete_user_category(JSON.parse(json))
           execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
         end
+        dlg.add_action_callback('previewCatalogImport') do |_context, json|
+          result = @app.preview_catalog_import(JSON.parse(json))
+          execute("window.TagApplier.settingsImportPreviewResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('applyCatalogImport') do |_context, json|
+          result = @app.apply_catalog_import(JSON.parse(json))
+          execute("window.TagApplier.settingsImportApplyResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveCatalogWorkbook') do |_context, json|
+          result = @app.save_catalog_workbook(JSON.parse(json))
+          execute("window.TagApplier.settingsWorkbookSaveResult(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('resizeDialog') do |_context, content_height, chrome_height|
           content = [content_height.to_i, 0].max
           chrome = chrome_height.to_i
@@ -1199,6 +1211,22 @@ body.modal-open > .top-settings {
                   if (api && api.catalogResult) api.catalogResult(result || {});
                 }
 
+                function settingsImportPreviewResult(result) {
+                  const api = settingsApi();
+                  if (api && api.importPreviewResult) api.importPreviewResult(result || {});
+                }
+
+                function settingsImportApplyResult(result) {
+                  const api = settingsApi();
+                  if (result && result.ok && result.payload) pendingSettingsPayload = result.payload;
+                  if (api && api.importApplyResult) api.importApplyResult(result || {});
+                }
+
+                function settingsWorkbookSaveResult(result) {
+                  const api = settingsApi();
+                  if (api && api.workbookSaveResult) api.workbookSaveResult(result || {});
+                }
+
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
@@ -1608,6 +1636,9 @@ body.modal-open > .top-settings {
                   settingsSaveResult,
                   settingsNormalizeResult,
                   settingsCatalogResult,
+                  settingsImportPreviewResult,
+                  settingsImportApplyResult,
+                  settingsWorkbookSaveResult,
                   settingsPageChanged,
                   closeSettingsModal
                 };

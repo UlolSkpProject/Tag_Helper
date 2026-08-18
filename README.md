@@ -18,6 +18,9 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 - Settings 저장 및 복원
 - 지상층/지하층 수 기반 층 목록 생성
 - 라이트/다크/시스템 테마 설정
+- Extension 전용 XLSX 템플릿 및 현재 객체코드표 내보내기
+- XLSX 가져오기 전 추가·수정·오류 미리보기와 기존 데이터 병합
+- 기존 배포 객체코드표의 원본 형식 변환
 - SketchUp Tag 및 Tag Folder 생성/재사용
 
 ## 실행 메뉴
@@ -57,6 +60,7 @@ TagMagician/
       tag_query.rb
 
     services/
+      catalog_import_service.rb
       tag_apply_service.rb
       tag_resolver.rb
 
@@ -68,6 +72,12 @@ TagMagician/
     ui/
       settings_dialog.rb
       tag_helper_dialog.rb
+      vendor/
+        xlsx.full.min.js
+
+  test/
+    catalog_import_service_test.rb
+    user_catalog_store_test.rb
 ```
 
 ## 설치
@@ -169,7 +179,23 @@ Settings Modal에서 구분을 선택하면 내부적으로 해당 구분 전용
 ```
 
 이 파일은 extension 업데이트 대상이 아니므로 사용자가 추가한 분류가 업데이트 중 삭제되지 않습니다.
-사용자 분류가 기본 분류와 같은 `구분 + 대분류 + 중분류`를 가지면 사용자 분류가 우선 적용됩니다.
+사용자 분류가 기본 분류와 같은 `구분 + 대분류 코드 + 중분류 이름`을 가지면 사용자 분류가 우선 적용됩니다.
+
+### Excel 객체코드 관리
+
+Settings Modal의 `TAG 관리`에서 다음 작업을 할 수 있습니다.
+
+- `빈 템플릿`: Extension 전용 XLSX 열과 작성 안내를 내보냅니다.
+- `현재 목록 내보내기`: 기본 분류와 사용자 override가 반영된 현재 목록을 내보냅니다.
+- `Excel 가져오기`: Extension 전용 XLSX를 읽고 추가·수정·변경 없음·오류를 먼저 보여줍니다.
+- `원본 형식 변환`: 기존 객체코드표의 `3D 객체코드` 시트를 별도로 변환해 미리봅니다.
+
+가져오기의 기본 동작은 병합입니다. `구분 + 대분류 코드 + 중분류 이름`이 같은 행은
+사용자 override로 갱신하고, 새로운 행은 추가합니다. 가져오기 파일에 없는 기존 데이터는
+삭제하지 않습니다. 오류가 하나라도 있으면 병합 버튼이 비활성화됩니다.
+
+XLSX는 편집·교환 형식으로만 사용합니다. 적용 화면에서 사용하는 내부 데이터는 계속
+flat JSON이며, 병합 결과는 `%APPDATA%/TAG Helper/catalog_overrides.json`에 저장됩니다.
 
 현재 지원 범위:
 
