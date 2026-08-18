@@ -22,14 +22,14 @@ module TagApplier
 
       def outliner_target_preview(tag_entry, tag_name)
         entities = selected_entities
-        return { type: 'group', solid: false } if tag_entry.rm_space? || entities.length != 1
+        return { type: 'group', solid: false, container: true } if tag_entry.rm_space? || entities.length != 1
 
         entity = entities.first
-        return { type: 'group', solid: false } unless direct_modeling_target?(entity, tag_entry, tag_name)
+        return { type: 'group', solid: false, container: true } unless direct_modeling_target?(entity, tag_entry, tag_name)
 
-        entity_preview(entity)
+        entity_preview(entity).merge(container: false)
       rescue StandardError
-        { type: 'group', solid: false }
+        { type: 'group', solid: false, container: true }
       end
 
       def tag_preview_color(name, fallback_color = '')
@@ -122,12 +122,19 @@ module TagApplier
       private
 
       def entity_preview(entity)
+        type = entity.is_a?(Sketchup::Group) ? 'group' : 'component'
+        name = entity_name(entity).strip
+        if name.empty? && type == 'component' && entity.respond_to?(:definition)
+          name = entity.definition.name.to_s.strip
+        end
+        name = type == 'group' ? '그룹' : '컴포넌트' if name.empty?
         {
-          type: entity.is_a?(Sketchup::Group) ? 'group' : 'component',
+          name: name,
+          type: type,
           solid: entity.respond_to?(:manifold?) ? entity.manifold? : false
         }
       rescue StandardError
-        { type: 'group', solid: false }
+        { name: '그룹', type: 'group', solid: false }
       end
 
       def direct_modeling_target?(entity, tag_entry, tag_name)

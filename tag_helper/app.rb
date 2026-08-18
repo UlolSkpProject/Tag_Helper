@@ -232,6 +232,7 @@ module TagApplier
     def options_for(selection_hash)
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
+      @settings_store.save_last_selection(selection)
       {
         settings: settings_payload,
         selection: selection,
@@ -290,9 +291,14 @@ module TagApplier
 
     def floor_name_formatter(scope)
       settings = @settings_store.settings
+      suffix = if settings["#{scope}_floor_suffix_enabled".to_sym]
+                 settings["#{scope}_floor_suffix".to_sym].to_s
+               else
+                 ''
+               end
       Domain::FloorNameFormatter.new(
-        ground_format: settings["#{scope}_ground_floor_format".to_sym],
-        basement_format: settings["#{scope}_basement_floor_format".to_sym]
+        ground_format: "#{settings["#{scope}_ground_floor_format".to_sym]}#{suffix}",
+        basement_format: "#{settings["#{scope}_basement_floor_format".to_sym]}#{suffix}"
       )
     end
 
@@ -560,7 +566,7 @@ module TagApplier
                        elsif !entry.rm_space? && selection_preview.length == 1
                          selection_preview.first
                        else
-                         { type: 'group', solid: false }
+                         { type: 'group', solid: false, container: true }
                        end
       tag_color = if @tag_gateway.respond_to?(:tag_preview_color)
                     @tag_gateway.tag_preview_color(entry.name, entry.color)
@@ -568,7 +574,7 @@ module TagApplier
                     entry.color
                   end
 
-      parts.each_with_index.map do |name, index|
+      nodes = parts.each_with_index.map do |name, index|
         final_node = index == final_index
         {
           name: name,
@@ -578,6 +584,20 @@ module TagApplier
           tag: final_node ? { name: entry.name, color: tag_color.to_s } : nil
         }
       end
+
+      if target_preview[:container] == true
+        selection_preview.each do |preview|
+          nodes << {
+            name: preview[:name].to_s,
+            depth: parts.length,
+            type: preview[:type].to_s,
+            solid: preview[:solid] == true,
+            tag: nil
+          }
+        end
+      end
+
+      nodes
     end
 
     def symbolize_keys(hash)

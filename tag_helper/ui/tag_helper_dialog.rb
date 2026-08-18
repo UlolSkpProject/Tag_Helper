@@ -522,9 +522,16 @@ button.primary:disabled {
 }
 .status-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  min-height: 14px;
+  height: 18px;
+  min-height: 18px;
+}
+.outliner-heading {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
 }
 .switch {
   display: inline-flex;
@@ -743,7 +750,8 @@ body {
   gap: 10px;
 }
 .preview-block { min-width: 0; }
-.status-label, .status-header { margin-bottom: 4px; }
+.status-header { margin-bottom: 4px; }
+.status-header .status-label { margin-bottom: 0; }
 .status {
   height: 40px;
   min-height: 40px;
@@ -757,6 +765,12 @@ body {
   font-family: "Consolas", "Courier New", monospace;
   font-size: 13px;
   font-weight: 700;
+  cursor: grab;
+  user-select: text;
+  -webkit-user-drag: element;
+}
+#status:active {
+  cursor: grabbing;
 }
 #status.none {
   color: var(--danger-text);
@@ -772,24 +786,46 @@ body {
 #outlinerStatus {
   height: auto;
   min-height: 40px;
+  max-height: 124px;
   padding: 8px 12px;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   line-height: 1.45;
   white-space: normal;
 }
+.outliner-refresh {
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-card);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.outliner-refresh:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
 .outliner-tree {
   display: grid;
-  gap: 2px;
+  gap: 0;
   font-size: 12px;
 }
 .outliner-tree-node {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 22px;
-  padding-top: 2px;
+  min-height: 19px;
+  padding-top: 0;
   padding-right: 6px;
-  padding-bottom: 2px;
+  padding-bottom: 0;
+  line-height: 19px;
 }
 .outliner-tree-node:nth-child(even) {
   background: rgba(100, 116, 139, 0.025);
@@ -798,10 +834,35 @@ body {
   background: rgba(255, 255, 255, 0.018);
 }
 .outliner-tree-branch {
-  width: 15px;
-  flex: 0 0 15px;
+  position: relative;
+  width: 18px;
+  height: 19px;
+  flex: 0 0 18px;
   color: var(--muted);
-  font-family: "Consolas", "Courier New", monospace;
+}
+.outliner-tree-branch::before,
+.outliner-tree-branch::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+.outliner-tree-branch::before {
+  top: 0;
+  bottom: 9px;
+  left: 5px;
+  border-left: 1px solid currentColor;
+}
+.outliner-tree-branch.has-previous::before {
+  top: -10px;
+}
+.outliner-tree-branch.has-next::before {
+  bottom: -10px;
+}
+.outliner-tree-branch::after {
+  top: 9px;
+  left: 5px;
+  width: 9px;
+  border-top: 1px solid currentColor;
 }
 .outliner-tree-node:first-child .outliner-tree-branch { display: none; }
 .outliner-tree-icon {
@@ -1035,12 +1096,17 @@ body.modal-open > .top-settings {
                 </div>
                 <div class="preview-grid">
                   <div class="preview-block">
-                    <div class="status-label">TAG Preview</div>
-                    <div id="status" class="status status-value"></div>
+                    <div class="status-header">
+                      <div class="status-label">TAG Preview</div>
+                    </div>
+                    <div id="status" class="status status-value" draggable="true" data-allow-drag="true" title="TAG를 드래그하여 복사"></div>
                   </div>
                   <div class="preview-block">
                     <div class="status-header">
-                      <div class="status-label">OUTLINER Preview</div>
+                      <div class="outliner-heading">
+                        <div class="status-label">OUTLINER Preview</div>
+                        <button id="refreshSelection" class="outliner-refresh" type="button" title="현재 Selection으로 새로고침" aria-label="현재 Selection으로 새로고침">↻</button>
+                      </div>
                       <label class="switch" title="Outliner 자동 정리">
                         <span class="switch-label">자동 정리</span>
                         <input id="outlinerAutoOrganize" type="checkbox">
@@ -1342,6 +1408,7 @@ body.modal-open > .top-settings {
                       .filter((node) => node.name);
                   }
                   container.innerHTML = "";
+                  container.scrollTop = 0;
                   if (nodes.length === 0) return;
 
                   const tree = document.createElement("div");
@@ -1349,6 +1416,24 @@ body.modal-open > .top-settings {
                   tree.setAttribute("role", "tree");
                   nodes.forEach((nodeInfo, index) => {
                     const depth = Number.isFinite(Number(nodeInfo.depth)) ? Math.max(0, Number(nodeInfo.depth)) : index;
+                    let hasPreviousSibling = false;
+                    for (let previousIndex = index - 1; previousIndex >= 0; previousIndex -= 1) {
+                      const previousDepth = Number(nodes[previousIndex].depth);
+                      if (previousDepth < depth) break;
+                      if (previousDepth === depth) {
+                        hasPreviousSibling = true;
+                        break;
+                      }
+                    }
+                    let hasFollowingSibling = false;
+                    for (let nextIndex = index + 1; nextIndex < nodes.length; nextIndex += 1) {
+                      const nextDepth = Number(nodes[nextIndex].depth);
+                      if (nextDepth < depth) break;
+                      if (nextDepth === depth) {
+                        hasFollowingSibling = true;
+                        break;
+                      }
+                    }
                     const node = document.createElement("div");
                     node.className = "outliner-tree-node";
                     node.setAttribute("role", "treeitem");
@@ -1357,7 +1442,9 @@ body.modal-open > .top-settings {
 
                     const branch = document.createElement("span");
                     branch.className = "outliner-tree-branch";
-                    branch.textContent = depth === 0 ? "" : "└";
+                    branch.setAttribute("aria-hidden", "true");
+                    if (hasPreviousSibling) branch.classList.add("has-previous");
+                    if (hasFollowingSibling) branch.classList.add("has-next");
 
                     const icon = document.createElement("span");
                     icon.className = "outliner-tree-icon";
@@ -1585,11 +1672,17 @@ body.modal-open > .top-settings {
                     requestOptions();
                   });
                   el("minorSearch").addEventListener("input", renderMinorList);
+                  el("minorList").addEventListener("wheel", (event) => {
+                    if (!event.deltaY) return;
+                    event.preventDefault();
+                    el("minorList").scrollTop += event.deltaY * 0.6;
+                  }, { passive: false });
                   el("outlinerAutoOrganize").addEventListener("change", () => {
                     state.outliner_auto_organize = el("outlinerAutoOrganize").checked;
                     syncOutlinerToggle(state.outliner_auto_organize);
                     if (window.sketchup) window.sketchup.setOutlinerAutoOrganize(String(state.outliner_auto_organize));
                   });
+                  el("refreshSelection").addEventListener("click", syncLatestOptions);
                   ["floor", "fromFloor", "toFloor"].forEach((id) => {
                     el(id).addEventListener("mousedown", syncLatestOptions);
                     el(id).addEventListener("focus", syncLatestOptions);
