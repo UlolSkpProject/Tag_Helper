@@ -1168,10 +1168,15 @@ body.modal-open > .top-settings {
                   return values.map(optionValue);
                 }
 
-                function sortKoreanOptions(values) {
-                  return Array.from(values || []).sort((left, right) => (
-                    koreanCollator.compare(optionLabel(left), optionLabel(right))
-                  ));
+                function sortMinorOptions(values) {
+                  return Array.from(values || []).sort((left, right) => {
+                    const leftLabel = optionLabel(left);
+                    const rightLabel = optionLabel(right);
+                    const leftIsSpace = leftLabel.includes("(공간)");
+                    const rightIsSpace = rightLabel.includes("(공간)");
+                    if (leftIsSpace !== rightIsSpace) return leftIsSpace ? -1 : 1;
+                    return koreanCollator.compare(leftLabel, rightLabel);
+                  });
                 }
 
                 function setOptions(select, values, selected) {
@@ -1567,7 +1572,7 @@ body.modal-open > .top-settings {
                   applyTheme(payload.settings || {});
                   Object.assign(state, payload.selection || {});
                   state.outliner_auto_organize = payload.settings ? payload.settings.outliner_auto_organize !== false : true;
-                  minorCategories = sortKoreanOptions(payload.minor_categories);
+                  minorCategories = sortMinorOptions(payload.minor_categories);
 
                   syncDivision(payload.settings || {});
                   syncOutlinerToggle(state.outliner_auto_organize);
@@ -1591,7 +1596,7 @@ body.modal-open > .top-settings {
                     state.outliner_auto_organize = nextPayload.settings.outliner_auto_organize !== false;
                     syncOutlinerToggle(state.outliner_auto_organize);
                   }
-                  minorCategories = sortKoreanOptions(nextPayload.minor_categories);
+                  minorCategories = sortMinorOptions(nextPayload.minor_categories);
                   syncDivision(nextPayload.settings || (payload && payload.settings) || {});
                   state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);

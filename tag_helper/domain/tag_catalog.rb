@@ -6,8 +6,11 @@ module TagApplier
       GLOBAL_DIVISIONS = ['구조', '공통'].freeze
       FLOOR_SCOPE_SINGLE = 'single'.freeze
       FLOOR_SCOPE_SPAN = 'span'.freeze
-      SPACE_MAJOR_CODE = 'RM'.freeze
-      SPACE_MAJOR_CATEGORY = '공간'.freeze
+      SELECTION_MAJOR_OVERRIDES = {
+        '계단(공간)' => { code: 'MV', category: '이동시설' },
+        '문(공간)' => { code: 'IS', category: '구조' },
+        '창문(공간)' => { code: 'IS', category: '구조' }
+      }.freeze
 
       attr_reader :folders, :categories
 
@@ -36,10 +39,8 @@ module TagApplier
 
       def major_category_name(major_code)
         code = major_code.to_s
-        return SPACE_MAJOR_CATEGORY if code == SPACE_MAJOR_CODE
-
-        category = categories.find { |item| display_major_code(item) == code }
-        return display_major_category(category) if category
+        category = categories.find { |item| selection_major_code(item) == code }
+        return selection_major_category(category) if category
 
         ''
       end
@@ -48,10 +49,10 @@ module TagApplier
         selected_division = division.to_s
         selected_major = major_category.to_s
         category = categories.find do |item|
-          display_major_category(item) == selected_major &&
+          selection_major_category(item) == selected_major &&
             (global_category?(item) || item[:division].to_s == selected_division)
         end
-        return display_major_code(category) if category
+        return selection_major_code(category) if category
 
         ''
       end
@@ -60,7 +61,7 @@ module TagApplier
         selected_major_code = major_code.to_s
         selected_division = division.to_s
 
-        scoped_categories = categories.select { |category| display_major_code(category) == selected_major_code }
+        scoped_categories = categories.select { |category| selection_major_code(category) == selected_major_code }
         scoped_categories = scoped_categories.select { |category| category[:division] == selected_division || global_category?(category) }
 
         category_minors = scoped_categories.map { |category| category[:minor_category] }
@@ -69,19 +70,6 @@ module TagApplier
 
       def find(query)
         generated_entries(query)
-      end
-
-      def ui_major_code_for(division, tag_major_code, minor_category)
-        selected_division = division.to_s
-        selected_tag_major_code = tag_major_code.to_s
-        selected_minor = minor_category.to_s
-        category = categories.find do |item|
-          item[:major_code].to_s == selected_tag_major_code &&
-            item[:minor_category].to_s == selected_minor &&
-            (global_category?(item) || item[:division].to_s == selected_division)
-        end
-
-        category ? display_major_code(category) : selected_tag_major_code
       end
 
       def category_detail(division, major_code, minor_category)
@@ -127,7 +115,7 @@ module TagApplier
 
       def matching_categories(query)
         categories.select do |category|
-          display_major_code(category) == query.major_code &&
+          selection_major_code(category) == query.major_code &&
             category[:minor_category] == query.minor_category &&
             !category[:major_code].to_s.empty? &&
             !category[:minor_code].to_s.empty? &&
@@ -141,7 +129,7 @@ module TagApplier
         selected_minor = minor_category.to_s
 
         categories.find do |category|
-          display_major_code(category) == selected_major_code &&
+          selection_major_code(category) == selected_major_code &&
             category[:minor_category] == selected_minor &&
             (global_category?(category) || category[:division] == selected_division)
         end
@@ -153,7 +141,7 @@ module TagApplier
       end
 
       def generated_folder(query, category)
-        [query.division, display_major_category(category)].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
+        [query.division, selection_major_category(category)].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
       end
 
       def global_category?(category)
@@ -165,21 +153,21 @@ module TagApplier
       end
 
       def major_option(category)
-        code = display_major_code(category)
-        name = display_major_category(category)
+        code = selection_major_code(category)
+        name = selection_major_category(category)
         { code: code, name: name, label: name, value: code }
       end
 
-      def display_major_code(category)
-        space_category?(category) ? SPACE_MAJOR_CODE : category[:major_code].to_s
+      def selection_major_code(category)
+        selection_major_override(category)&.fetch(:code) || category[:major_code].to_s
       end
 
-      def display_major_category(category)
-        space_category?(category) ? SPACE_MAJOR_CATEGORY : category[:major_category].to_s
+      def selection_major_category(category)
+        selection_major_override(category)&.fetch(:category) || category[:major_category].to_s
       end
 
-      def space_category?(category)
-        category[:major_code].to_s == SPACE_MAJOR_CODE || category[:minor_code].to_s.start_with?('RM_')
+      def selection_major_override(category)
+        SELECTION_MAJOR_OVERRIDES[category[:minor_category].to_s]
       end
 
       def unique_major_options(options)

@@ -340,8 +340,7 @@ module TagApplier
     def normalize_selection(selection)
       division = current_division
       major_categories = @catalog.major_categories(division)
-      requested_major = @catalog.ui_major_code_for(division, selection[:major_code], selection[:minor_category])
-      major = valid_or_first_major_code(requested_major, selection[:major_category], major_categories)
+      major = valid_or_first_major_code(selection[:major_code], selection[:major_category], major_categories)
       minor_categories = @catalog.minor_categories(division, major)
       minor = valid_or_first(selection[:minor_category], minor_categories)
       default_floor = default_floor(selection[:floor])
