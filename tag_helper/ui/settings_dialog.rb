@@ -369,6 +369,34 @@ module TagApplier
                 font-size: 10px;
                 line-height: 1.45;
               }
+              .catalog-data-mode {
+                flex: 0 0 auto;
+                padding: 4px 7px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                color: var(--muted);
+                background: var(--surface);
+                font-size: 9px;
+                font-weight: 700;
+                white-space: nowrap;
+              }
+              .catalog-data-mode.replaced {
+                border-color: var(--primary);
+                color: var(--primary);
+                background: var(--primary-light);
+              }
+              .import-mode-field {
+                display: grid;
+                grid-template-columns: 94px minmax(0, 1fr);
+                gap: 4px 10px;
+                align-items: center;
+                margin-bottom: 10px;
+              }
+              .import-mode-field label { margin: 0; }
+              .import-mode-field .hint {
+                grid-column: 2;
+                margin: 0;
+              }
               .spreadsheet-actions {
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -643,7 +671,7 @@ module TagApplier
               }
               .import-summary {
                 display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
                 gap: 6px;
                 margin-bottom: 12px;
               }
@@ -691,6 +719,7 @@ module TagApplier
               }
               .import-status.error { background: #fee2e2; color: #b91c1c; }
               .import-status.unchanged { background: var(--surface); color: var(--muted); }
+              .import-status.delete { background: #fff7ed; color: #c2410c; }
               .import-row-title { font-weight: 700; }
               .import-row-code { color: var(--muted); }
               .import-row-messages div { margin-bottom: 3px; color: #b91c1c; }
@@ -892,6 +921,15 @@ module TagApplier
                       <strong>Excel로 TAG 관리</strong>
                       <span>Extension 전용 형식으로 내보내거나, 편집한 파일을 기존 데이터에 병합합니다.</span>
                     </div>
+                    <span id="catalogDataMode" class="catalog-data-mode">기본 데이터 사용</span>
+                  </div>
+                  <div class="import-mode-field">
+                    <label for="catalogImportMode">가져오기 방식</label>
+                    <select id="catalogImportMode">
+                      <option value="merge">기존 데이터와 병합</option>
+                      <option value="replace">Excel 내용으로 전체 교체</option>
+                    </select>
+                    <div id="catalogImportModeHint" class="hint">Excel에 없는 기존 분류는 유지합니다.</div>
                   </div>
                   <div class="spreadsheet-actions">
                     <button id="exportCatalogTemplate" class="secondary" type="button">빈 템플릿</button>
@@ -901,7 +939,7 @@ module TagApplier
                   <div class="original-converter">
                     <div class="original-converter-copy">
                       <strong>원본 객체코드표</strong>
-                      <span>기존 배포 형식의 3D 객체코드 시트를 Extension 형식으로 변환해 미리봅니다.</span>
+                      <span>기존 배포 형식의 3D 객체코드 시트를 변환해 미리봅니다. 원본 형식은 안전하게 병합만 지원합니다.</span>
                     </div>
                     <button id="convertOriginalWorkbook" class="secondary" type="button">원본 형식 변환</button>
                   </div>
@@ -1092,7 +1130,7 @@ module TagApplier
                 <div class="modal-body">
                   <div id="importSummary" class="import-summary"></div>
                   <div id="importPreviewList" class="import-preview-list"></div>
-                  <div class="import-preview-note">가져오기는 기존 분류를 삭제하지 않습니다. 같은 구분·대분류 코드·중분류 이름은 수정하고, 나머지는 새로 추가합니다.</div>
+                  <div id="importPreviewNote" class="import-preview-note"></div>
                 </div>
                 <div class="modal-footer">
                   <button id="cancelImportPreview" class="secondary" type="button">취소</button>
@@ -1406,7 +1444,12 @@ module TagApplier
                     const sheetName = workbook.SheetNames.includes("객체코드") ? "객체코드" : workbook.SheetNames[0];
                     const rows = templateRowsFromSheet(workbook.Sheets[sheetName]);
                     const sketchup = bridge();
-                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({ source: "template", filename: file.name, rows }));
+                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({
+                      source: "template",
+                      filename: file.name,
+                      mode: el("catalogImportMode").value,
+                      rows
+                    }));
                   } catch (error) {
                     el("message").textContent = `Excel 읽기 실패: ${error.message || error}`;
                   }
@@ -1417,7 +1460,12 @@ module TagApplier
                     const workbook = await readWorkbook(file);
                     const converted = originalRowsFromWorkbook(workbook);
                     const sketchup = bridge();
-                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({ source: "original", filename: `${file.name} · ${converted.sheetName}`, rows: converted.rows }));
+                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({
+                      source: "original",
+                      filename: `${file.name} · ${converted.sheetName}`,
+                      mode: "merge",
+                      rows: converted.rows
+                    }));
                   } catch (error) {
                     el("message").textContent = `원본 형식 변환 실패: ${error.message || error}`;
                   }
@@ -1426,12 +1474,22 @@ module TagApplier
                 function renderCatalog(payload) {
                   latestPayload = payload || latestPayload || {};
                   catalogAdmin = latestPayload.catalog_admin || { categories: [], user_divisions: [] };
+                  const replaced = catalogAdmin.replace_base === true;
+                  el("catalogDataMode").textContent = replaced ? "Excel 전체 교체 사용 중" : "기본 데이터 사용";
+                  el("catalogDataMode").classList.toggle("replaced", replaced);
                   const divisions = latestPayload.available_divisions || ["지하철", "공공시설건물"];
                   setSelectOptions(el("categoryDivision"), divisions, el("categoryDivision").value || latestPayload.division || divisions[0]);
                   setSelectOptions(el("deleteUserDivisionSelect"), catalogAdmin.user_divisions || [], "");
                   el("deleteUserDivision").disabled = (catalogAdmin.user_divisions || []).length === 0;
                   renderCatalogFilters();
                   renderCatalogList();
+                }
+
+                function syncImportModeHint() {
+                  const replace = el("catalogImportMode").value === "replace";
+                  el("catalogImportModeHint").textContent = replace
+                    ? "Excel에 없는 모든 기존 분류도 제거합니다. 적용 전에 현재 사용자 데이터가 자동 백업됩니다."
+                    : "Excel에 없는 기존 분류는 유지합니다.";
                 }
 
                 function renderCatalogFilters() {
@@ -1655,18 +1713,20 @@ module TagApplier
                 function renderImportPreview(preview) {
                   pendingImportToken = preview.token || null;
                   const sourceLabel = preview.source === "original" ? "원본 형식 변환" : "Extension 전용 형식";
-                  el("importPreviewMeta").textContent = `${sourceLabel} · ${preview.filename || "선택한 파일"}`;
+                  const modeLabel = preview.mode === "replace" ? "전체 교체" : "병합";
+                  el("importPreviewMeta").textContent = `${sourceLabel} · ${modeLabel} · ${preview.filename || "선택한 파일"}`;
                   const summary = preview.summary || {};
                   const summaryBox = el("importSummary");
                   summaryBox.innerHTML = "";
                   summaryBox.appendChild(summaryItem("추가", summary.add));
                   summaryBox.appendChild(summaryItem("수정", summary.update));
                   summaryBox.appendChild(summaryItem("변경 없음", summary.unchanged));
+                  summaryBox.appendChild(summaryItem("삭제", summary.delete));
                   summaryBox.appendChild(summaryItem("오류", summary.error));
 
                   const list = el("importPreviewList");
                   list.innerHTML = "";
-                  const labels = { add: "추가", update: "수정", unchanged: "동일", error: "오류" };
+                  const labels = { add: "추가", update: "수정", unchanged: "동일", delete: "삭제", error: "오류" };
                   (preview.rows || []).forEach((row) => {
                     const item = document.createElement("div");
                     const rowNumber = document.createElement("div");
@@ -1674,7 +1734,7 @@ module TagApplier
                     const category = document.createElement("div");
                     const messages = document.createElement("div");
                     item.className = `import-preview-row${row.status === "error" ? " has-error" : ""}`;
-                    rowNumber.textContent = `${row.row}행`;
+                    rowNumber.textContent = row.row ? `${row.row}행` : "기존";
                     status.className = `import-status ${row.status || ""}`;
                     status.textContent = labels[row.status] || row.status || "";
 
@@ -1712,6 +1772,12 @@ module TagApplier
                     empty.textContent = "가져올 데이터 행이 없습니다.";
                     list.appendChild(empty);
                   }
+                  const replacing = preview.mode === "replace";
+                  el("importPreviewNote").textContent = replacing
+                    ? "전체 교체를 적용하면 이 Excel에 없는 기존 분류는 제거되고, 기본 JSON 대신 Excel 데이터만 사용합니다. 현재 사용자 데이터 파일은 자동 백업됩니다."
+                    : "병합은 기존 분류를 삭제하지 않습니다. 같은 구분·대분류 코드·중분류 이름은 수정하고, 나머지는 추가합니다.";
+                  el("applyCatalogImport").textContent = replacing ? "전체 교체 적용" : "병합 적용";
+                  el("applyCatalogImport").dataset.mode = preview.mode || "merge";
                   el("applyCatalogImport").disabled = preview.can_apply !== true || !pendingImportToken;
                   el("importPreviewModal").classList.remove("hidden");
                 }
@@ -1890,6 +1956,8 @@ module TagApplier
                   el("exportCatalogWorkbook").addEventListener("click", () => {
                     requestWorkbookSave("TAG_Applier_객체코드표.xlsx", effectiveCatalogCategories());
                   });
+                  el("catalogImportMode").addEventListener("change", syncImportModeHint);
+                  syncImportModeHint();
                   el("importCatalogWorkbook").addEventListener("click", () => {
                     el("catalogWorkbookInput").value = "";
                     el("catalogWorkbookInput").click();
@@ -1907,6 +1975,7 @@ module TagApplier
                   el("applyCatalogImport").addEventListener("click", () => {
                     const sketchup = bridge();
                     if (pendingImportToken && sketchup) {
+                      if (el("applyCatalogImport").dataset.mode === "replace" && !window.confirm("Excel에 없는 기존 분류를 모두 제거하고 전체 교체할까요?")) return;
                       el("applyCatalogImport").disabled = true;
                       sketchup.applyCatalogImport(JSON.stringify({ token: pendingImportToken }));
                     }

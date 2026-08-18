@@ -23,10 +23,13 @@ module TagApplier
       end
 
       def load(rule_file: nil)
+        user_data = load_user_data
+        if @user_catalog_store.replace_base?
+          return Domain::TagCatalog.new(folders: [], categories: adapt_categories(user_data))
+        end
+
         division_data = JSON.parse(File.read(path_for_rule(rule_file), encoding: 'bom|utf-8'))
         shared_data = load_shared_data
-        user_data = load_user_data
-
         categories = merge_categories(adapt_categories(division_data) + adapt_categories(shared_data), adapt_categories(user_data))
         Domain::TagCatalog.new(folders: [], categories: categories)
       end
@@ -45,6 +48,10 @@ module TagApplier
       end
 
       def available_divisions
+        if @user_catalog_store.replace_base?
+          return (@user_catalog_store.divisions + user_category_divisions).uniq
+        end
+
         (DIVISION_RULE_FILES.keys + @user_catalog_store.divisions + user_category_divisions).uniq
       end
 

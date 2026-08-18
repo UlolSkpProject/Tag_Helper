@@ -25,6 +25,22 @@ class UserCatalogStoreTest < Minitest::Test
     end
   end
 
+  def test_replace_uses_only_workbook_rows_and_backs_up_previous_data
+    Dir.mktmpdir('tag-applier-catalog') do |directory|
+      path = File.join(directory, 'catalog.json')
+      store = TagApplier::Infrastructure::UserCatalogStore.new(path: path)
+      store.save_category(category('기존', 'FC_01'))
+
+      result = store.replace_categories([category('교체', 'FC_09', division: '새 기준')])
+
+      assert store.replace_base?
+      assert_equal ['새 기준'], result['divisions']
+      assert_equal ['교체'], result['categories'].map { |item| item['minor_category'] }
+      backups = Dir.children(directory).select { |name| name.start_with?('catalog.json.backup-') }
+      assert_equal 1, backups.length
+    end
+  end
+
   private
 
   def category(minor_category, minor_code, division: '지하철')

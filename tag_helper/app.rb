@@ -154,16 +154,18 @@ module TagApplier
       preview = Services::CatalogImportService.new(effective_catalog_categories).preview(
         hash[:rows],
         source: hash[:source],
-        filename: hash[:filename]
+        filename: hash[:filename],
+        mode: hash[:mode]
       )
       token = nil
       if preview[:can_apply]
         token = SecureRandom.hex(12)
-        @pending_catalog_imports = { token => preview[:changes] }
+        categories = preview[:mode] == 'replace' ? preview[:replacement_categories] : preview[:changes]
+        @pending_catalog_imports = { token => { mode: preview[:mode], categories: categories } }
       else
         @pending_catalog_imports = {}
       end
-      public_preview = preview.reject { |key, _value| key == :changes }
+      public_preview = preview.reject { |key, _value| %i[changes replacement_categories].include?(key) }
       public_preview[:token] = token
       { ok: true, preview: public_preview }
     rescue StandardError => e
@@ -173,14 +175,21 @@ module TagApplier
 
     def apply_catalog_import(payload)
       hash = symbolize_keys(payload)
-      changes = (@pending_catalog_imports || {}).delete(hash[:token].to_s)
-      return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless changes
+      pending = (@pending_catalog_imports || {}).delete(hash[:token].to_s)
+      return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless pending
 
-      @repository.user_catalog_store.merge_categories(changes)
+      categories = pending[:categories]
+      if pending[:mode] == 'replace'
+        @repository.user_catalog_store.replace_categories(categories)
+      else
+        @repository.user_catalog_store.merge_categories(categories)
+      end
+      ensure_current_division_available
       reload
       next_payload = settings_payload
       refresh_apply_dialog(apply_payload(use_last_selection: false))
-      { ok: true, message: "분류 #{changes.length}개를 병합했습니다.", payload: next_payload }
+      action = pending[:mode] == 'replace' ? '전체 교체했습니다' : '병합했습니다'
+      { ok: true, message: "분류 #{categories.length}개를 #{action}.", payload: next_payload }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -432,7 +441,8 @@ module TagApplier
 
     def catalog_admin_payload
       base_keys = {}
-      base_categories = @repository.base_categories.map do |category|
+      base_source = @repository.user_catalog_store.replace_base? ? [] : @repository.base_categories
+      base_categories = base_source.map do |category|
         key = category_admin_key(category)
         base_keys[key] = true
         category.merge(source: 'base', editable: false)
@@ -442,6 +452,7 @@ module TagApplier
       end
       {
         data_path: @repository.user_catalog_store.path,
+        replace_base: @repository.user_catalog_store.replace_base?,
         user_divisions: @repository.user_catalog_store.divisions,
         categories: base_categories + user_categories
       }
@@ -453,6 +464,13 @@ module TagApplier
         category[:major_code].to_s,
         category[:minor_category].to_s
       ].join("\u0000")
+    end
+
+    def ensure_current_division_available
+      divisions = @repository.available_divisions
+      return if divisions.empty? || divisions.include?(current_division)
+
+      @settings_store.save_division(divisions.first)
     end
 
     def effective_catalog_categories

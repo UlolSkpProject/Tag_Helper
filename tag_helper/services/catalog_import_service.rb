@@ -20,7 +20,8 @@ module TagApplier
         @current_categories = Array(current_categories).map { |category| normalize_existing(category) }
       end
 
-      def preview(rows, source: 'template', filename: '')
+      def preview(rows, source: 'template', filename: '', mode: 'merge')
+        import_mode = mode.to_s == 'replace' ? 'replace' : 'merge'
         entries = Array(rows).each_with_index.map do |row, index|
           build_entry(row, index)
         end
@@ -29,7 +30,7 @@ module TagApplier
         current_by_key = @current_categories.each_with_object({}) do |category, memo|
           memo[category_key(category)] = category
         end
-        validate_resulting_catalog(entries, current_by_key)
+        validate_resulting_catalog(entries, import_mode == 'replace' ? {} : current_by_key)
 
         changes = []
         result_rows = entries.map do |entry|
@@ -60,15 +61,42 @@ module TagApplier
           }
         end
 
+        replacement_categories = entries.select { |entry| entry[:category] && entry[:errors].empty? }
+                                        .map { |entry| entry[:category] }
+        if import_mode == 'replace'
+          imported_keys = entries.select { |entry| entry[:category] }.each_with_object({}) do |entry, memo|
+            memo[category_key(entry[:category])] = true
+          end
+          @current_categories.each do |category|
+            next if imported_keys[category_key(category)]
+
+            result_rows << {
+              row: nil,
+              status: 'delete',
+              division: category[:division],
+              major_category: category[:major_category],
+              major_code: category[:major_code],
+              minor_category: category[:minor_category],
+              minor_code: category[:minor_code],
+              errors: [],
+              warnings: []
+            }
+          end
+        end
+
         summary = result_rows.group_by { |row| row[:status] }.transform_values(&:length)
-        %w[add update unchanged error].each { |status| summary[status] ||= 0 }
+        %w[add update unchanged delete error].each { |status| summary[status] ||= 0 }
         {
           source: source.to_s,
           filename: filename.to_s,
+          mode: import_mode,
           summary: summary,
           rows: result_rows,
           changes: changes,
-          can_apply: summary['error'].zero? && changes.any?
+          replacement_categories: replacement_categories,
+          can_apply: summary['error'].zero? && (
+            import_mode == 'replace' ? replacement_categories.any? : changes.any?
+          )
         }
       end
 

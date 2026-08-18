@@ -6,7 +6,7 @@ module TagApplier
   module Infrastructure
     class UserCatalogStore
       FILE_NAME = 'catalog_overrides.json'.freeze
-      VERSION = 1
+      VERSION = 2
 
       def initialize(path: nil)
         @path = path || default_path
@@ -30,6 +30,10 @@ module TagApplier
 
       def categories
         data['categories']
+      end
+
+      def replace_base?
+        data['replace_base'] == true
       end
 
       def save_division(name)
@@ -83,6 +87,21 @@ module TagApplier
         next_data
       end
 
+      def replace_categories(raw_categories)
+        categories = Array(raw_categories).map { |category| normalize_category(category) }
+        raise '전체 교체할 분류가 없습니다.' if categories.empty?
+
+        backup_current_file
+        next_data = {
+          'version' => VERSION,
+          'replace_base' => true,
+          'divisions' => categories.map { |category| category['division'] }.uniq,
+          'categories' => categories
+        }
+        write_data(next_data)
+        next_data
+      end
+
       def delete_category(raw)
         key = category_key(raw)
         next_data = data
@@ -113,9 +132,23 @@ module TagApplier
         File.rename(tmp_path, @path)
       end
 
+      def backup_current_file
+        return unless File.exist?(@path)
+
+        timestamp = Time.now.strftime('%Y%m%d-%H%M%S')
+        backup_path = "#{@path}.backup-#{timestamp}"
+        suffix = 1
+        while File.exist?(backup_path)
+          backup_path = "#{@path}.backup-#{timestamp}-#{suffix}"
+          suffix += 1
+        end
+        FileUtils.cp(@path, backup_path)
+      end
+
       def empty_data
         {
           'version' => VERSION,
+          'replace_base' => false,
           'divisions' => [],
           'categories' => []
         }
@@ -125,6 +158,7 @@ module TagApplier
         hash = stringify_keys(raw)
         {
           'version' => VERSION,
+          'replace_base' => hash['replace_base'] == true,
           'divisions' => Array(hash['divisions']).map { |division| utf8_string(division).strip }.reject(&:empty?).uniq,
           'categories' => Array(hash['categories']).map { |category| normalize_category(category) }
         }
