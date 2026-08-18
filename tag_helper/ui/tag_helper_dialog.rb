@@ -153,7 +153,7 @@ module TagApplier
             <style>
 :root {
   color-scheme: light;
-  --border: #e2e8f0;
+  --border: #b8c2ce;
   --border-focus: #6366f1;
   --text: #0f172a;
   --muted: #64748b;
@@ -167,8 +167,6 @@ module TagApplier
   --danger-bg: #fef2f2;
   --danger-text: #b91c1c;
   --radius: 6px;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 body.theme-dark {
   color-scheme: dark;
@@ -185,8 +183,6 @@ body.theme-dark {
   --success: #3fb950;
   --danger-bg: #490202;
   --danger-text: #ff7b72;
-  --shadow-sm: 0 1px 3px rgba(1,4,9,0.45), 0 1px 2px rgba(1,4,9,0.35);
-  --shadow: 0 4px 12px rgba(1,4,9,0.45);
 }
 * { box-sizing: border-box; }
 body {
@@ -254,7 +250,7 @@ select, input {
   background: var(--surface-card);
   color: var(--text);
   font: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
   appearance: none;
   -webkit-appearance: none;
 }
@@ -267,7 +263,6 @@ select {
 select:focus, input:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
 }
 
 /* ── Floor range ── */
@@ -362,7 +357,7 @@ select:focus, input:focus {
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
-  transition: border-color 0.12s, background 0.12s, color 0.12s, box-shadow 0.12s;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
   white-space: nowrap;
 }
 .minor-item:hover {
@@ -375,7 +370,8 @@ select:focus, input:focus {
   color: var(--primary);
   background: var(--primary-light);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--primary);
+  border-left-width: 4px;
+  padding-left: 7px;
 }
 .minor-item.selected::after {
   position: absolute;
@@ -492,20 +488,14 @@ button.primary {
   font-size: 13px;
   cursor: pointer;
   letter-spacing: 0.02em;
-  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-  box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+  transition: background 0.15s;
 }
 button.primary:hover {
   background: var(--primary-dark);
-  box-shadow: 0 4px 12px rgba(99,102,241,0.4);
-  transform: translateY(-1px);
 }
-button.primary:active { transform: translateY(0); }
 button.primary:disabled {
   background: #cbd5e1;
-  box-shadow: none;
   cursor: default;
-  transform: none;
 }
 
 /* ── Bottom bar ── */
@@ -573,7 +563,6 @@ button.primary:disabled {
   height: 14px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15,23,42,0.25);
   transition: transform 0.15s;
 }
 .switch input:checked + .switch-track {
@@ -605,8 +594,7 @@ button.primary:disabled {
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.15s;
-  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 .message {
   grid-column: 1 / 3;
@@ -648,7 +636,6 @@ body {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
-  box-shadow: var(--shadow-sm);
 }
 .section-heading {
   display: flex;
@@ -766,7 +753,7 @@ body {
 #status {
   color: var(--text);
   background: var(--primary-light);
-  border-color: rgba(99, 102, 241, 0.35);
+  border-color: var(--border-focus);
   font-family: "Consolas", "Courier New", monospace;
   font-size: 13px;
   font-weight: 700;
@@ -881,13 +868,16 @@ button.primary {
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
-  height: calc(100vh - 32px);
+  height: 390px;
+  max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
+.settings-modal[data-page="group"] { height: 620px; }
+.settings-modal[data-page="floor"] { height: 570px; }
+.settings-modal[data-page="catalog"] { height: 720px; }
 .settings-modal-header {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -1069,7 +1059,7 @@ body.modal-open > .top-settings {
             </main>
 
             <div id="settingsModal" class="settings-modal-backdrop" role="presentation" hidden>
-              <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+              <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
                   <h2 id="settingsModalTitle">TAG Applier 설정</h2>
@@ -1229,6 +1219,7 @@ body.modal-open > .top-settings {
 
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
+                  el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
                   el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }

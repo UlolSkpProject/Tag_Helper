@@ -111,7 +111,7 @@ module TagApplier
             <meta charset="utf-8">
             <style>
               :root {
-                --border: #e2e8f0;
+                --border: #b8c2ce;
                 --border-focus: #6366f1;
                 --text: #0f172a;
                 --muted: #64748b;
@@ -164,7 +164,7 @@ module TagApplier
                 font: inherit;
                 background: var(--surface-card);
                 color: var(--text);
-                transition: border-color 0.15s, box-shadow 0.15s;
+                transition: border-color 0.15s;
                 appearance: none;
                 -webkit-appearance: none;
               }
@@ -177,7 +177,6 @@ module TagApplier
               select:focus, input:focus {
                 outline: none;
                 border-color: var(--border-focus);
-                box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
               }
               .counts {
                 display: grid;
@@ -204,13 +203,11 @@ module TagApplier
                 border: 0;
                 background: transparent;
                 color: var(--text);
-                box-shadow: none;
                 text-align: left;
                 cursor: pointer;
               }
               .section-toggle:hover {
                 background: transparent;
-                box-shadow: none;
                 transform: none;
               }
               .section-arrow {
@@ -312,7 +309,6 @@ module TagApplier
                 border: 1px solid var(--border);
                 border-radius: 4px;
                 background: var(--surface-card);
-                box-shadow: inset 0 0 0 2px var(--surface-card);
               }
               .checkbox-row input:checked + .check-box {
                 background: var(--primary);
@@ -463,13 +459,11 @@ module TagApplier
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
-                box-shadow: none;
                 cursor: pointer;
               }
               .catalog-group-title:hover {
                 background: var(--primary-light);
                 color: var(--primary);
-                box-shadow: none;
                 transform: none;
               }
               .catalog-group-arrow {
@@ -519,14 +513,12 @@ module TagApplier
                 border-radius: var(--radius);
                 background: var(--surface-card);
                 color: var(--text);
-                box-shadow: none;
                 font-size: 14px;
                 line-height: 1;
               }
               .catalog-icon-button:hover {
                 background: var(--primary-light);
                 color: var(--primary);
-                box-shadow: none;
                 transform: none;
               }
               .catalog-icon-button.danger {
@@ -574,26 +566,20 @@ module TagApplier
                 font-size: 13px;
                 cursor: pointer;
                 letter-spacing: 0.02em;
-                box-shadow: 0 2px 8px rgba(99,102,241,0.3);
-                transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+                transition: background 0.15s;
               }
               button:hover {
                 background: var(--primary-dark);
-                box-shadow: 0 4px 12px rgba(99,102,241,0.4);
-                transform: translateY(-1px);
               }
-              button:active { transform: translateY(0); }
               button.secondary {
                 width: 100%;
                 min-width: 0;
                 background: var(--surface-card);
                 color: var(--primary);
                 border: 1px solid var(--primary);
-                box-shadow: none;
               }
               button.secondary:hover {
                 background: var(--primary-light);
-                box-shadow: none;
               }
               .modal-backdrop {
                 position: fixed;
@@ -613,7 +599,6 @@ module TagApplier
                 background: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 12px;
-                box-shadow: 0 20px 60px rgba(0,0,0,0.45);
               }
               .modal-header {
                 display: flex;
@@ -753,9 +738,8 @@ module TagApplier
                 justify-content: center;
                 gap: 8px;
                 width: 100%;
-                aspect-ratio: 1.15;
-                min-height: 132px;
-                padding: 16px;
+                min-height: 104px;
+                padding: 14px;
                 border: 1px solid var(--border);
                 border-radius: 8px;
                 color: var(--text);
