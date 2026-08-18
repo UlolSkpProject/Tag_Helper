@@ -105,9 +105,10 @@ load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper
 
 1. SketchUp에서 Group 또는 Component Instance를 선택합니다.
 2. 우클릭 후 `TAG Applier > Apply Tag`를 선택합니다.
-3. Apply Tag 창에서 `대분류`, `중분류`, `층`을 선택합니다.
-4. TAG 후보를 확인합니다.
-5. `Apply`를 누릅니다.
+3. Apply Tag 창의 `분류` 영역에서 `구분`, `대분류`, `중분류`를 선택합니다.
+4. 표시되는 경우 `추가 속성` 영역에서 층 범위나 시설구분 번호를 지정합니다.
+5. `결과` 영역에서 TAG와 Outliner Preview를 확인합니다.
+6. `TAG 적용`을 누릅니다.
 
 선택된 모든 Entity에 동일한 Tag가 적용됩니다.
 
@@ -146,6 +147,9 @@ B01 ~ B07 -> B01B07
 
 층 범위 분류는 Settings의 층 순서 정책에 따라 prefix를 생성합니다.
 
+Apply 화면은 모든 분류에 층 입력을 표시합니다. `floor_scope`가 `span`이면 층 범위를,
+그 외에는 단일 층을 선택합니다.
+
 ## 분류 데이터
 
 기준 데이터는 다음 파일에서 관리합니다.
@@ -156,7 +160,7 @@ tag_helper/data/public_building.json
 tag_helper/data/shared.json
 ```
 
-Settings 창에서 구분을 선택하면 내부적으로 해당 구분 전용 JSON과 `shared.json`을 병합해 로드합니다.
+Settings Modal에서 구분을 선택하면 내부적으로 해당 구분 전용 JSON과 `shared.json`을 병합해 로드합니다.
 
 사용자가 Settings에서 추가한 구분/분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
 
@@ -192,13 +196,15 @@ Settings 창에서 구분을 선택하면 내부적으로 해당 구분 전용 J
 
 ## Settings
 
-Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
+Apply Tag 창 우상단의 톱니바퀴 버튼으로 Settings Modal을 엽니다.
+Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각각 전용 화면으로 이동하며,
+상단 뒤로가기 버튼으로 기본 설정 화면에 돌아옵니다.
 
 설정 가능한 항목:
 
 - 테마: 시스템, 라이트, 다크
 - 구분: 지하철, 공공시설건물, 사용자 추가 구분
-- Root group: Outliner 최상위 그룹 이름, 기본값 `모델링`
+- 그룹명 설정: 모델링/RM 최상위 그룹 이름과 각각의 지상층·지하층 이름 형식
 - 분류 관리: 사용자 구분 및 중분류 추가/수정/삭제
 - 지상층 수
 - 지하층 수
@@ -231,6 +237,11 @@ Apply Tag 창 우하단의 톱니바퀴 버튼으로 Settings 창을 엽니다.
 
 소방 POI 조사대상 여부는 비고 문구가 아니라 `fire_poi` 플래그로 관리합니다.
 Apply UI의 비고 영역에는 `fire_poi`가 켜진 항목에 대해 `소방 POI 조사대상` 문구를 표시합니다.
+
+Outliner Preview는 적용될 그룹 경로를 Tree 형태로 표시합니다. 실제 Solid로 배치되는
+노드에만 작은 `(Solid)` 표기가 붙고, TAG가 적용되는 노드 우측에는 실제 TAG 이름이
+컬러 배지로 표시됩니다. 자동 정리가 꺼져 있으면 경로 대신
+`Outliner 자동 정리 사용하지 않음`을 표시합니다.
 
 Outliner 자동 정리 시 같은 TAG의 솔리드가 하나뿐이면 별도 컨테이너를
 만들지 않고 솔리드 자체에 TAG를 적용합니다. 두 번째 솔리드가 추가되거나

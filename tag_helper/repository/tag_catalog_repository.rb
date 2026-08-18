@@ -146,13 +146,15 @@ module TagApplier
 
       def adapt_category(raw)
         hash = stringify_keys(raw)
+        raw_floor_scope = hash['floor_scope'].to_s
         {
           division: hash['division'].to_s,
           major_category: hash['major_category'].to_s,
           minor_category: hash['minor_category'].to_s,
           major_code: hash['major_code'].to_s,
           minor_code: hash['minor_code'].to_s,
-          floor_scope: normalize_floor_scope(hash['floor_scope'], hash['major_code']),
+          floor_scope: normalize_floor_scope(raw_floor_scope, hash['major_code']),
+          floor_scope_explicit: !raw_floor_scope.empty?,
           editable_facility_code_suffix: hash['editable_facility_code_suffix'] == true,
           fire_poi: hash['fire_poi'] == true,
           remarks: Array(hash['remarks']).map(&:to_s)

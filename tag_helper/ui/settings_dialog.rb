@@ -3,6 +3,10 @@
 module TagApplier
   module UI
     class SettingsDialog
+      def self.embedded_html
+        allocate.send(:html)
+      end
+
       def initialize(app)
         @app = app
       end
@@ -573,24 +577,177 @@ module TagApplier
                 font-weight: 500;
               }
               .message:empty { display: none; }
+              .settings-navigation {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                margin: 4px 0 16px;
+                padding-top: 14px;
+                border-top: 1px solid var(--border);
+              }
+              .settings-navigation-button {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 8px;
+                width: 100%;
+                aspect-ratio: 1.15;
+                min-height: 132px;
+                padding: 16px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                color: var(--text);
+                background: var(--surface-card);
+                cursor: pointer;
+                text-align: left;
+              }
+              .settings-navigation-button:hover {
+                border-color: var(--primary);
+                background: var(--primary-light);
+              }
+              .settings-navigation-button strong { font-size: 14px; }
+              .settings-navigation-button span {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
+              .settings-navigation-button::after {
+                position: absolute;
+                right: 14px;
+                bottom: 10px;
+                color: var(--muted);
+                content: "›";
+                font-size: 22px;
+                text-align: right;
+              }
+              .theme-choice {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 4px;
+                padding: 4px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .theme-choice button {
+                min-height: 34px;
+                border: 0;
+                border-radius: 6px;
+                color: var(--muted);
+                background: transparent;
+                cursor: pointer;
+                font-weight: 700;
+              }
+              .theme-choice button.selected {
+                color: #fff;
+                background: var(--primary);
+              }
+              #groupNameSettings,
+              #catalogManager,
+              #floorManager,
+              #movementFloorOrderField,
+              #normalizeExistingTagsField,
+              .section-divider { display: none; }
+              body.settings-page-open > .field,
+              body.settings-page-open > .settings-navigation,
+              body.settings-page-open > .section-divider {
+                display: none;
+              }
+              body.settings-page-catalog > #catalogManager,
+              body.settings-page-catalog > #normalizeExistingTagsField,
+              body.settings-page-group > #groupNameSettings,
+              body.settings-page-floor > #floorManager,
+              body.settings-page-floor > #movementFloorOrderField {
+                display: block;
+              }
+              body.settings-page-open .section-toggle { display: none; }
+              body.settings-page-open .section-manager {
+                margin-bottom: 12px;
+                padding-top: 0;
+                border-top: 0;
+              }
+              .group-name-settings { gap: 12px; }
+              .group-name-panel {
+                padding: 14px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .group-name-panel h3 {
+                margin: 0 0 12px;
+                font-size: 14px;
+              }
+              .group-name-panel .field:last-child { margin-bottom: 0; }
+              .group-name-panel + .group-name-panel { margin-top: 12px; }
+              .floor-format-fields {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+              }
+              .floor-format-fields .field { margin-bottom: 0; }
+              body.embedded-settings > .actions { display: none; }
             </style>
           </head>
           <body>
-            <div class="field">
-              <label for="theme">테마</label>
-              <select id="theme">
-                <option value="system">시스템</option>
-                <option value="light">라이트</option>
-                <option value="dark">다크</option>
-              </select>
+            <div id="themeField" class="field">
+              <label>테마</label>
+              <input id="theme" type="hidden" value="light">
+              <div id="themeChoice" class="theme-choice" role="group" aria-label="테마">
+                <button type="button" data-theme="dark">다크</button>
+                <button type="button" data-theme="light">라이트</button>
+              </div>
             </div>
-            <div class="field">
-              <label for="rootGroupName">Modeling Group Name</label>
-              <input id="rootGroupName" type="text" autocomplete="off">
+            <div id="groupNameSettings" class="group-name-settings">
+              <section class="group-name-panel">
+                <h3>모델링</h3>
+                <div class="field">
+                  <label for="rootGroupName">그룹 이름</label>
+                  <input id="rootGroupName" type="text" autocomplete="off">
+                </div>
+                <div class="floor-format-fields">
+                  <div class="field">
+                    <label for="modelingGroundFloorFormat">지상층 이름 형식</label>
+                    <input id="modelingGroundFloorFormat" type="text" autocomplete="off" placeholder="예: 지상 1층 또는 F01">
+                  </div>
+                  <div class="field">
+                    <label for="modelingBasementFloorFormat">지하층 이름 형식</label>
+                    <input id="modelingBasementFloorFormat" type="text" autocomplete="off" placeholder="예: 지하 1층 또는 B01">
+                  </div>
+                </div>
+              </section>
+              <section class="group-name-panel">
+                <h3>RM</h3>
+                <div class="field">
+                  <label for="rmRootGroupName">그룹 이름</label>
+                  <input id="rmRootGroupName" type="text" autocomplete="off">
+                </div>
+                <div class="floor-format-fields">
+                  <div class="field">
+                    <label for="rmGroundFloorFormat">지상층 이름 형식</label>
+                    <input id="rmGroundFloorFormat" type="text" autocomplete="off" placeholder="예: 지상 1층 RM 또는 F01 RM">
+                  </div>
+                  <div class="field">
+                    <label for="rmBasementFloorFormat">지하층 이름 형식</label>
+                    <input id="rmBasementFloorFormat" type="text" autocomplete="off" placeholder="예: 지하 1층 RM 또는 B01 RM">
+                  </div>
+                </div>
+              </section>
             </div>
-            <div class="field">
-              <label for="rmRootGroupName">RM Group Name</label>
-              <input id="rmRootGroupName" type="text" autocomplete="off">
+            <div class="settings-navigation" aria-label="상세 설정">
+              <button id="openGroupSettings" class="settings-navigation-button" type="button">
+                <strong>그룹명 설정</strong>
+                <span>모델링·RM 그룹과 각각의 층 이름을 설정합니다.</span>
+              </button>
+              <button id="openFloorSettings" class="settings-navigation-button" type="button">
+                <strong>층 설정</strong>
+                <span>층 목록, 기본 층과 층 범위 순서를 설정합니다.</span>
+              </button>
+              <button id="openCatalogSettings" class="settings-navigation-button" type="button">
+                <strong>TAG 관리</strong>
+                <span>사용자 구분과 중분류를 추가·수정·삭제합니다.</span>
+              </button>
             </div>
             <div id="catalogManager" class="field section-manager collapsed">
               <button id="catalogToggle" class="section-toggle" type="button" aria-expanded="false">
@@ -663,6 +820,14 @@ module TagApplier
               </div>
             </div>
             <div class="section-divider"></div>
+            <div id="movementFloorOrderField" class="field">
+              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
+              <select id="movementFloorOrder">
+                <option value="ascending">오름차순: 아래 층 먼저</option>
+                <option value="descending">내림차순: 위 층 먼저</option>
+                <option value="none">없음: 작성 순서 유지</option>
+              </select>
+            </div>
             <div id="floorManager" class="field section-manager after-divider collapsed">
               <button id="floorToggle" class="section-toggle" type="button" aria-expanded="false">
                 <span class="section-arrow"></span>
@@ -692,19 +857,11 @@ module TagApplier
                 </div>
               </div>
             </div>
-            <div class="field">
-              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
-              <select id="movementFloorOrder">
-                <option value="ascending">오름차순: 아래 층 먼저</option>
-                <option value="descending">내림차순: 위 층 먼저</option>
-                <option value="none">없음: 작성 순서 유지</option>
-              </select>
-            </div>
-            <div class="field">
+            <div id="normalizeExistingTagsField" class="field">
               <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
             </div>
             <div class="actions">
-              <button id="save" type="button">Save</button>
+              <button id="save" type="button">저장</button>
             </div>
             <div id="message" class="message"></div>
 
@@ -781,6 +938,12 @@ module TagApplier
                 let catalogAdmin = { categories: [], user_divisions: [] };
                 const catalogGroupCollapsed = { base: false, user: false };
 
+                function bridge() {
+                  if (window.sketchup) return window.sketchup;
+                  if (window.parent && window.parent !== window && window.parent.sketchup) return window.parent.sketchup;
+                  return null;
+                }
+
                 function resolvedTheme(theme) {
                   if (theme === "dark" || theme === "light") return theme;
                   return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -788,6 +951,14 @@ module TagApplier
 
                 function applyTheme(theme) {
                   document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                }
+
+                function syncThemeChoice(theme) {
+                  document.querySelectorAll("[data-theme]").forEach((button) => {
+                    const selected = button.dataset.theme === theme;
+                    button.classList.toggle("selected", selected);
+                    button.setAttribute("aria-pressed", String(selected));
+                  });
                 }
 
                 function defaultFloorName(prefix, index) {
@@ -906,7 +1077,7 @@ module TagApplier
                       category.major_code,
                       category.minor_category,
                       category.minor_code,
-                      category.floor_scope === "span" ? "층 범위" : "단일층",
+                      category.floor_scope_explicit === true ? (category.floor_scope === "span" ? "층 범위" : "단일층") : "",
                       category.source,
                       category.fire_poi ? "소방 POI 조사대상" : "",
                       ...(category.remarks || [])
@@ -972,8 +1143,9 @@ module TagApplier
                     major.textContent = `${category.division || ""} / ${category.major_category || ""} (${category.major_code || ""})`;
 
                     const minor = document.createElement("div");
-                    const floorScope = category.floor_scope === "span" ? "층 범위" : "단일층";
-                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""}) · ${floorScope}${category.fire_poi ? " · 소방 POI" : ""}`;
+                    const floorScope = category.floor_scope_explicit === true ? (category.floor_scope === "span" ? "층 범위" : "단일층") : "";
+                    const floorSuffix = floorScope ? " · " + floorScope : "";
+                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})${floorSuffix}${category.fire_poi ? " · 소방 POI" : ""}`;
 
                     const buttons = document.createElement("div");
                     buttons.className = "catalog-buttons";
@@ -1064,7 +1236,8 @@ module TagApplier
 
                 function deleteCategory(category) {
                   if (!category.editable) return;
-                  if (window.sketchup) window.sketchup.deleteUserCategory(JSON.stringify(category));
+                  const sketchup = bridge();
+                  if (sketchup) sketchup.deleteUserCategory(JSON.stringify(category));
                 }
 
                 function catalogResult(result) {
@@ -1078,11 +1251,16 @@ module TagApplier
 
                 function init(payload) {
                   latestPayload = payload || {};
-                  el("theme").value = payload.theme || "system";
+                  el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
                   applyTheme(el("theme").value);
+                  syncThemeChoice(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
                   el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
+                  el("modelingGroundFloorFormat").value = payload.modeling_ground_floor_format || "지상 1층";
+                  el("modelingBasementFloorFormat").value = payload.modeling_basement_floor_format || "지하 1층";
+                  el("rmGroundFloorFormat").value = payload.rm_ground_floor_format || "지상 1층 RM";
+                  el("rmBasementFloorFormat").value = payload.rm_basement_floor_format || "지하 1층 RM";
                   renderCatalog(payload);
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
@@ -1100,11 +1278,25 @@ module TagApplier
                     theme: el("theme").value,
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
+                    modeling_ground_floor_format: el("modelingGroundFloorFormat").value.trim() || "지상 1층",
+                    modeling_basement_floor_format: el("modelingBasementFloorFormat").value.trim() || "지하 1층",
+                    rm_ground_floor_format: el("rmGroundFloorFormat").value.trim() || "지상 1층 RM",
+                    rm_basement_floor_format: el("rmBasementFloorFormat").value.trim() || "지하 1층 RM",
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
                     movement_floor_order: el("movementFloorOrder").value
                   };
+                }
+
+                function saveSettings() {
+                  const payload = readPayload();
+                  if (payload.ground_count === 0 && payload.basement_count === 0) {
+                    el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
+                    return;
+                  }
+                  const sketchup = bridge();
+                  if (sketchup) sketchup.saveSettings(JSON.stringify(payload));
                 }
 
                 function saveResult(result) {
@@ -1127,7 +1319,36 @@ module TagApplier
                   el(toggleId).setAttribute("aria-expanded", String(expanded));
                 }
 
+                function notifySettingsPage(page, title) {
+                  if (window.parent === window || !window.parent.TagApplier || !window.parent.TagApplier.settingsPageChanged) return;
+                  window.parent.TagApplier.settingsPageChanged(page, title);
+                }
+
+                function showSettingsHome() {
+                  document.body.classList.remove("settings-page-open", "settings-page-group", "settings-page-catalog", "settings-page-floor");
+                  window.scrollTo(0, 0);
+                  notifySettingsPage(null, "설정");
+                }
+
+                function showSettingsPage(page) {
+                  const manager = page === "catalog" ? el("catalogManager") : (page === "floor" ? el("floorManager") : null);
+                  const toggle = page === "catalog" ? el("catalogToggle") : (page === "floor" ? el("floorToggle") : null);
+                  const titles = { group: "그룹명 설정", floor: "층 설정", catalog: "TAG 관리" };
+                  document.body.classList.remove("settings-page-group", "settings-page-catalog", "settings-page-floor");
+                  document.body.classList.add("settings-page-open", `settings-page-${page}`);
+                  if (manager && toggle) {
+                    manager.classList.remove("collapsed");
+                    toggle.setAttribute("aria-expanded", "true");
+                  }
+                  window.scrollTo(0, 0);
+                  notifySettingsPage(page, titles[page] || "설정");
+                }
+
                 document.addEventListener("DOMContentLoaded", () => {
+                  document.body.classList.toggle("embedded-settings", window.parent !== window);
+                  el("openGroupSettings").addEventListener("click", () => showSettingsPage("group"));
+                  el("openCatalogSettings").addEventListener("click", () => showSettingsPage("catalog"));
+                  el("openFloorSettings").addEventListener("click", () => showSettingsPage("floor"));
                   el("catalogToggle").addEventListener("click", () => toggleSection("catalogManager", "catalogToggle"));
                   el("floorToggle").addEventListener("click", () => toggleSection("floorManager", "floorToggle"));
                   el("catalogFilterDivision").addEventListener("change", () => {
@@ -1141,9 +1362,16 @@ module TagApplier
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
-                  el("theme").addEventListener("change", () => applyTheme(el("theme").value));
+                  document.querySelectorAll("[data-theme]").forEach((button) => {
+                    button.addEventListener("click", () => {
+                      el("theme").value = button.dataset.theme;
+                      applyTheme(el("theme").value);
+                      syncThemeChoice(el("theme").value);
+                    });
+                  });
                   el("normalizeExistingTags").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.normalizeExistingTags();
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.normalizeExistingTags();
                   });
                   el("addUserDivision").addEventListener("click", () => {
                     const division = el("userDivisionName").value.trim();
@@ -1151,16 +1379,28 @@ module TagApplier
                       el("message").textContent = "추가할 구분 이름을 입력하세요.";
                       return;
                     }
-                    if (window.sketchup) window.sketchup.saveUserDivision(JSON.stringify({ division }));
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.saveUserDivision(JSON.stringify({ division }));
                   });
                   el("deleteUserDivision").addEventListener("click", () => {
                     const division = el("deleteUserDivisionSelect").value;
-                    if (division && window.sketchup) window.sketchup.deleteUserDivision(JSON.stringify({ division }));
+                    const sketchup = bridge();
+                    if (division && sketchup) sketchup.deleteUserDivision(JSON.stringify({ division }));
                   });
                   el("addCategory").addEventListener("click", addCategory);
                   el("cancelCategoryModal").addEventListener("click", closeCategoryModal);
                   el("categoryModal").addEventListener("click", (event) => {
                     if (event.target === el("categoryModal")) closeCategoryModal();
+                  });
+                  document.addEventListener("keydown", (event) => {
+                    if (event.key !== "Escape") return;
+                    if (!el("categoryModal").classList.contains("hidden")) {
+                      closeCategoryModal();
+                    } else if (document.body.classList.contains("settings-page-open")) {
+                      showSettingsHome();
+                    } else if (window.parent !== window && window.parent.TagApplier && window.parent.TagApplier.closeSettingsModal) {
+                      window.parent.TagApplier.closeSettingsModal();
+                    }
                   });
                   el("saveCategoryModal").addEventListener("click", () => {
                     const payload = readCategoryPayload();
@@ -1169,20 +1409,18 @@ module TagApplier
                       return;
                     }
                     closeCategoryModal();
-                    if (window.sketchup) window.sketchup.saveUserCategory(JSON.stringify(payload));
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.saveUserCategory(JSON.stringify(payload));
                   });
-                  el("save").addEventListener("click", () => {
-                    const payload = readPayload();
-                    if (payload.ground_count === 0 && payload.basement_count === 0) {
-                      el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
-                      return;
-                    }
-                    if (window.sketchup) window.sketchup.saveSettings(JSON.stringify(payload));
-                  });
-                  if (window.sketchup) window.sketchup.ready();
+                  el("save").addEventListener("click", saveSettings);
+                  const sketchup = bridge();
+                  if (sketchup) {
+                    if (window.parent !== window && sketchup.settingsReady) sketchup.settingsReady();
+                    else if (sketchup.ready) sketchup.ready();
+                  }
                 });
 
-                return { init, saveResult, normalizeResult, catalogResult };
+                return { init, saveResult, normalizeResult, catalogResult, showSettingsHome, saveSettings };
               })();
             </script>
           </body>

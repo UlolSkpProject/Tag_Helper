@@ -8,6 +8,7 @@ module TagApplier
 
   require_relative 'domain/tag_entry'
   require_relative 'domain/floor_catalog'
+  require_relative 'domain/floor_name_formatter'
   require_relative 'domain/floor_selection'
   require_relative 'domain/tag_query'
   require_relative 'domain/tag_catalog'

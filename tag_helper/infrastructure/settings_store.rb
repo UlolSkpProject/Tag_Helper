@@ -18,6 +18,10 @@ module TagApplier
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
         root_group_name: '모델링',
         rm_root_group_name: 'RM',
+        modeling_ground_floor_format: '지상 1층',
+        modeling_basement_floor_format: '지하 1층',
+        rm_ground_floor_format: '지상 1층 RM',
+        rm_basement_floor_format: '지하 1층 RM',
         outliner_auto_organize: true,
         rule_file: 'subway.json'
       }.freeze
@@ -61,6 +65,10 @@ module TagApplier
           rm_root_group_name: normalize_rm_root_group_name(
             saved[:rm_root_group_name] || read_string('rm_root_group_name', DEFAULTS[:rm_root_group_name])
           ),
+          modeling_ground_floor_format: floor_name_format(saved, :modeling_ground_floor_format),
+          modeling_basement_floor_format: floor_name_format(saved, :modeling_basement_floor_format),
+          rm_ground_floor_format: floor_name_format(saved, :rm_ground_floor_format),
+          rm_basement_floor_format: floor_name_format(saved, :rm_basement_floor_format),
           outliner_auto_organize: normalize_boolean(
             saved.key?(:outliner_auto_organize) ? saved[:outliner_auto_organize] : read('outliner_auto_organize', DEFAULTS[:outliner_auto_organize])
           ),
@@ -89,6 +97,22 @@ module TagApplier
           movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
           root_group_name: normalize_root_group_name(hash.fetch(:root_group_name, settings[:root_group_name])),
           rm_root_group_name: normalize_rm_root_group_name(hash.fetch(:rm_root_group_name, settings[:rm_root_group_name])),
+          modeling_ground_floor_format: normalize_floor_name_format(
+            hash.fetch(:modeling_ground_floor_format, settings[:modeling_ground_floor_format]),
+            DEFAULTS[:modeling_ground_floor_format]
+          ),
+          modeling_basement_floor_format: normalize_floor_name_format(
+            hash.fetch(:modeling_basement_floor_format, settings[:modeling_basement_floor_format]),
+            DEFAULTS[:modeling_basement_floor_format]
+          ),
+          rm_ground_floor_format: normalize_floor_name_format(
+            hash.fetch(:rm_ground_floor_format, settings[:rm_ground_floor_format]),
+            DEFAULTS[:rm_ground_floor_format]
+          ),
+          rm_basement_floor_format: normalize_floor_name_format(
+            hash.fetch(:rm_basement_floor_format, settings[:rm_basement_floor_format]),
+            DEFAULTS[:rm_basement_floor_format]
+          ),
           outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize])),
           rule_file: normalize_rule_file(hash.fetch(:rule_file, settings[:rule_file]))
         }
@@ -154,6 +178,10 @@ module TagApplier
         write('movement_floor_order', snapshot[:movement_floor_order])
         write('root_group_name', snapshot[:root_group_name])
         write('rm_root_group_name', snapshot[:rm_root_group_name])
+        write('modeling_ground_floor_format', snapshot[:modeling_ground_floor_format])
+        write('modeling_basement_floor_format', snapshot[:modeling_basement_floor_format])
+        write('rm_ground_floor_format', snapshot[:rm_ground_floor_format])
+        write('rm_basement_floor_format', snapshot[:rm_basement_floor_format])
         write('outliner_auto_organize', snapshot[:outliner_auto_organize])
         write('rule_file', snapshot[:rule_file])
       end
@@ -212,6 +240,18 @@ module TagApplier
       def normalize_rm_root_group_name(value)
         normalized = value.to_s.strip
         normalized.empty? ? DEFAULTS[:rm_root_group_name] : normalized
+      end
+
+      def floor_name_format(saved, key)
+        normalize_floor_name_format(
+          saved[key] || read_string(key.to_s, DEFAULTS[key]),
+          DEFAULTS[key]
+        )
+      end
+
+      def normalize_floor_name_format(value, fallback)
+        normalized = value.to_s.strip
+        normalized.match?(/\{n\}|\d+/) ? normalized : fallback
       end
 
       def normalize_boolean(value)

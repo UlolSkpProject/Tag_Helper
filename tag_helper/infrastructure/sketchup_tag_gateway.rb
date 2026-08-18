@@ -9,10 +9,38 @@ module TagApplier
       OUTLINER_DIRECT_SOLID_ROLE = 'direct_solid'.freeze
       OUTLINER_CATEGORY_ROLE = 'category'.freeze
 
-      attr_writer :root_group_name, :rm_root_group_name
+      attr_writer :root_group_name, :rm_root_group_name,
+                  :modeling_floor_name_formatter, :rm_floor_name_formatter
 
       def selected_entities
         model.selection.to_a
+      end
+
+      def selected_entity_previews
+        selected_entities.map { |entity| entity_preview(entity) }
+      end
+
+      def outliner_target_preview(tag_entry, tag_name)
+        entities = selected_entities
+        return { type: 'group', solid: false } if tag_entry.rm_space? || entities.length != 1
+
+        entity = entities.first
+        return { type: 'group', solid: false } unless direct_modeling_target?(entity, tag_entry, tag_name)
+
+        entity_preview(entity)
+      rescue StandardError
+        { type: 'group', solid: false }
+      end
+
+      def tag_preview_color(name, fallback_color = '')
+        tag = layers[name.to_s]
+        color = tag.color if tag && tag.respond_to?(:color)
+        return "rgb(#{color.red},#{color.green},#{color.blue})" if color
+
+        rgb = parse_color(fallback_color)
+        rgb ? "rgb(#{rgb.join(',')})" : ''
+      rescue StandardError
+        ''
       end
 
       def messagebox(message)
@@ -93,6 +121,55 @@ module TagApplier
 
       private
 
+      def entity_preview(entity)
+        {
+          type: entity.is_a?(Sketchup::Group) ? 'group' : 'component',
+          solid: entity.respond_to?(:manifold?) ? entity.manifold? : false
+        }
+      rescue StandardError
+        { type: 'group', solid: false }
+      end
+
+      def direct_modeling_target?(entity, tag_entry, tag_name)
+        parent_group = find_modeling_parent_group(tag_entry)
+        return true unless parent_group
+
+        tag = layers[tag_name.to_s]
+        return true unless tag
+
+        bucket_name = tag_entry.outliner_level3_name
+        container = find_outliner_container(parent_group.entities, bucket_name, tag)
+        if container
+          return false if container == entity
+
+          return container_contains_only?(container, entity)
+        end
+
+        direct_entities = find_direct_bucket_entities(
+          parent_group.entities,
+          bucket_name,
+          tag,
+          entity
+        )
+        direct_entities.none? { |candidate| candidate != entity }
+      end
+
+      def find_modeling_parent_group(tag_entry)
+        root = find_named_group(model.entities, root_group_name)
+        return nil unless root
+
+        floor = find_named_group(root.entities, modeling_floor_name(tag_entry))
+        return nil unless floor
+        return floor unless tag_entry.fire_poi?
+
+        find_named_group(floor.entities, tag_entry.outliner_level2_name)
+      end
+
+      def find_named_group(entities, name)
+        group_name = name.to_s.strip
+        entities.grep(Sketchup::Group).find { |group| group.name.to_s == group_name }
+      end
+
       def root_group_name
         value = @root_group_name.to_s.strip
         value.empty? ? '모델링' : value
@@ -101,6 +178,21 @@ module TagApplier
       def rm_root_group_name
         value = @rm_root_group_name.to_s.strip
         value.empty? ? 'RM' : value
+      end
+
+      def modeling_floor_name(tag_entry)
+        return tag_entry.outliner_floor_name unless @modeling_floor_name_formatter
+
+        @modeling_floor_name_formatter.call(tag_entry.floor_code)
+      end
+
+      def rm_floor_name(tag_entry)
+        unless @rm_floor_name_formatter
+          floor_name = tag_entry.outliner_floor_name.to_s.strip
+          return floor_name.empty? ? '' : "#{floor_name} RM"
+        end
+
+        @rm_floor_name_formatter.call(tag_entry.floor_code)
       end
 
       def model
@@ -252,11 +344,11 @@ module TagApplier
         root = find_or_create_group(model.entities, rm_root_group_name)
         untag(root)
 
-        floor_label = tag_entry.outliner_floor_name
+        floor_label = rm_floor_name(tag_entry)
         floor_label = '미분류' if floor_label.empty?
         floor_group = find_or_create_group(
           root.entities,
-          "#{floor_label} RM"
+          floor_label
         )
         untag(floor_group)
 
@@ -283,7 +375,7 @@ module TagApplier
         root = find_or_create_group(model.entities, root_group_name)
         untag(root)
 
-        floor = find_or_create_group(root.entities, tag_entry.outliner_floor_name)
+        floor = find_or_create_group(root.entities, modeling_floor_name(tag_entry))
         untag(floor)
         return [floor, instance_path_transformation([root, floor])] unless tag_entry.fire_poi?
 

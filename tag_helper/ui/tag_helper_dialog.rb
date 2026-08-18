@@ -1,10 +1,14 @@
 # encoding: UTF-8
 
+require_relative 'settings_dialog'
+
 module TagApplier
   module UI
     class TagHelperDialog
-      MIN_WIDTH = 860
-      MIN_HEIGHT = 520
+      WIDTH = 720
+      INITIAL_HEIGHT = 560
+      MIN_HEIGHT = 480
+      TITLE_BAR_FALLBACK = 32
 
       def initialize(app)
         @app = app
@@ -40,10 +44,10 @@ module TagApplier
           dlg = ::UI::HtmlDialog.new(
             dialog_title: 'TAG Applier',
             preferences_key: 'TagApplier.ApplyDialog',
-            scrollable: true,
+            scrollable: false,
             resizable: false,
-            width: MIN_WIDTH,
-            height: MIN_HEIGHT,
+            width: WIDTH,
+            height: INITIAL_HEIGHT,
             style: ::UI::HtmlDialog::STYLE_UTILITY
           )
           dlg.set_html(html)
@@ -68,15 +72,38 @@ module TagApplier
           result = @app.set_division(JSON.parse(json))
           execute("window.TagApplier.divisionResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('openSettings') do
-          puts '[TAG Applier] open settings requested'
-          @app.show_settings_dialog
+        dlg.add_action_callback('settingsReady') do
+          execute("window.TagApplier.settingsInit(#{JSON.generate(@app.settings_payload)})")
         end
-        dlg.add_action_callback('enforceMinSize') do
-          width, height = dlg.get_size
-          next if width == MIN_WIDTH && height == MIN_HEIGHT
-
-          dlg.set_size(MIN_WIDTH, MIN_HEIGHT)
+        dlg.add_action_callback('saveSettings') do |_context, json|
+          result = @app.save_settings(JSON.parse(json))
+          execute("window.TagApplier.settingsSaveResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('normalizeExistingTags') do
+          result = @app.normalize_existing_tags
+          execute("window.TagApplier.settingsNormalizeResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveUserDivision') do |_context, json|
+          result = @app.save_user_division(JSON.parse(json))
+          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('deleteUserDivision') do |_context, json|
+          result = @app.delete_user_division(JSON.parse(json))
+          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveUserCategory') do |_context, json|
+          result = @app.save_user_category(JSON.parse(json))
+          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('deleteUserCategory') do |_context, json|
+          result = @app.delete_user_category(JSON.parse(json))
+          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('resizeDialog') do |_context, content_height, chrome_height|
+          content = [content_height.to_i, 0].max
+          chrome = chrome_height.to_i
+          chrome = TITLE_BAR_FALLBACK unless chrome.positive?
+          dlg.set_size(WIDTH, [content + chrome, MIN_HEIGHT].max)
         end
       end
 
@@ -153,8 +180,8 @@ body.theme-dark {
 body {
   margin: 0;
   padding: 14px;
-  min-width: 836px;
-  min-height: 496px;
+  min-width: 696px;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: hidden;
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
@@ -279,11 +306,12 @@ select:focus, input:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
-  padding: 4px;
-  display: flex;
-  flex-wrap: wrap;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 31px;
   align-content: flex-start;
-  gap: 4px;
+  gap: 5px;
 }
 .minor-list::-webkit-scrollbar {
   width: 10px;
@@ -307,16 +335,22 @@ select:focus, input:focus {
   background: #6e7681;
 }
 .minor-item {
-  height: 30px;
-  padding: 0 12px;
+  position: relative;
+  width: 100%;
+  height: 31px;
+  min-width: 0;
+  padding: 0 32px 0 10px;
   border: 1px solid var(--border);
-  border-radius: 15px;
+  border-radius: 6px;
   background: var(--surface-card);
   color: var(--text);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.12s;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s, background 0.12s, color 0.12s, box-shadow 0.12s;
   white-space: nowrap;
 }
 .minor-item:hover {
@@ -326,9 +360,38 @@ select:focus, input:focus {
 }
 .minor-item.selected {
   border-color: var(--primary);
-  color: #fff;
-  background: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.minor-item.selected::after {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  content: "✓";
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+.minor-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.minor-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
 }
 
 /* ── Search ── */
@@ -547,76 +610,464 @@ button.primary:disabled {
   .content { grid-template-columns: 1fr; }
 }
 
+/* Three-step workflow */
+[hidden] { display: none !important; }
+body {
+  padding: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+.workflow {
+  display: grid;
+  gap: 8px;
+}
+.top-settings {
+  position: absolute;
+  z-index: 5;
+  top: 20px;
+  right: 26px;
+  grid-column: auto;
+  grid-row: auto;
+}
+.classification-section .section-heading { padding-right: 44px; }
+.workflow-section {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.section-heading.compact { margin-bottom: 8px; }
+.section-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.section-heading p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.classification-controls {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(180px, 1fr) minmax(220px, 1.25fr);
+  gap: 10px;
+}
+.minor-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 34px minmax(0, 1fr);
+  gap: 8px;
+  height: 188px;
+  margin-top: 8px;
+}
+.minor-browser .panel-search {
+  height: 34px;
+  margin: 0;
+}
+.minor-list {
+  display: grid;
+  height: auto;
+  min-height: 0;
+  padding: 6px;
+  align-content: flex-start;
+  overflow-y: auto;
+}
+.attribute-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.attribute-empty {
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.floor-cell { min-width: 0; }
+.floor-range { gap: 8px; }
+.floor-range select { min-width: 0; }
+.facility-code {
+  display: block;
+}
+.facility-input {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) 80px;
+  gap: 6px;
+}
+.facility-code .prefix {
+  height: 34px;
+  padding: 8px 10px;
+}
+.remarks-wrap { min-width: 0; }
+.remarks {
+  min-height: 34px;
+  height: auto;
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.candidate-control {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.candidate-control .panel-title { margin: 0; }
+.preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+  gap: 10px;
+}
+.preview-block { min-width: 0; }
+.status-label, .status-header { margin-bottom: 4px; }
+.status {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  line-height: 40px;
+}
+#status {
+  color: var(--text);
+  background: var(--primary-light);
+  border-color: rgba(99, 102, 241, 0.35);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+#status.none {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: #fecaca;
+}
+#outlinerStatus.outliner-disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  font-style: italic;
+}
+#outlinerStatus {
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  overflow: visible;
+  line-height: 1.45;
+  white-space: normal;
+}
+.outliner-tree {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.outliner-tree-node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 22px;
+  padding-top: 2px;
+  padding-right: 6px;
+  padding-bottom: 2px;
+}
+.outliner-tree-node:nth-child(even) {
+  background: rgba(100, 116, 139, 0.025);
+}
+.theme-dark .outliner-tree-node:nth-child(even) {
+  background: rgba(255, 255, 255, 0.018);
+}
+.outliner-tree-branch {
+  width: 15px;
+  flex: 0 0 15px;
+  color: var(--muted);
+  font-family: "Consolas", "Courier New", monospace;
+}
+.outliner-tree-node:first-child .outliner-tree-branch { display: none; }
+.outliner-tree-icon {
+  margin-right: 6px;
+  color: var(--text);
+  font-size: 9px;
+}
+.outliner-tree-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.outliner-tree-solid {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  opacity: 0.72;
+}
+.outliner-tree-tag {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #64748b;
+  color: #fff;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.result-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.result-actions .icon-button {
+  grid-column: auto;
+  grid-row: auto;
+}
+.result-actions .message { grid-column: auto; }
+button.primary {
+  min-width: 112px;
+  height: 38px;
+}
+@media (max-width: 760px) {
+  .classification-controls { grid-template-columns: 1fr 1fr 1fr; }
+  .minor-browser { grid-template-columns: minmax(0, 1fr); }
+  .attribute-controls { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+}
+.settings-modal-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+}
+.settings-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  height: calc(100vh - 32px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-card);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+.settings-modal-header {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-modal-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.settings-modal-back::before {
+  width: 7px;
+  height: 7px;
+  border-bottom: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  content: "";
+  transform: rotate(45deg);
+}
+.settings-modal-back:hover {
+  color: var(--primary);
+  background: var(--surface);
+}
+.settings-modal-header h2 {
+  grid-column: 2;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.settings-frame {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  border: 0;
+  background: var(--surface);
+}
+.settings-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-card);
+}
+.settings-modal-footer button {
+  min-width: 84px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  font-weight: 700;
+}
+.settings-modal-footer button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.settings-modal-footer .save-button {
+  border-color: var(--primary);
+  color: #fff;
+  background: var(--primary);
+}
+.settings-modal-footer .save-button:hover {
+  color: #fff;
+  background: var(--primary-dark);
+}
+body.modal-open > .workflow,
+body.modal-open > .top-settings {
+  pointer-events: none;
+  user-select: none;
+}
+
               </style>
           </head>
           <body>
-            <div class="division-row">
-              <div class="division-label">구분</div>
-              <select id="division" class="division-value"></select>
-            </div>
-            <div class="toolbar">
-              <div class="control">
-                <label for="majorCategory">대분류</label>
-                <select id="majorCategory"></select>
-              </div>
-              <div class="control">
-                <label for="minorCategory">중분류</label>
-                <select id="minorCategory"></select>
-              </div>
-              <div class="control floor-cell">
-                <label>층</label>
-                <div id="singleFloorWrap">
-                  <select id="floor"></select>
+            <button id="settings" class="icon-button top-settings" type="button" title="설정" aria-label="설정">⚙</button>
+            <main class="workflow">
+              <section class="workflow-section classification-section">
+                <div class="section-heading">
+                  <span class="step-number">1</span>
+                  <div><h2>분류</h2><p>대상에 맞는 구분, 대분류, 중분류를 선택하세요.</p></div>
                 </div>
-                <div id="rangeFloorWrap" class="floor-range" hidden>
-                  <select id="fromFloor"></select>
-                  <span class="separator">~</span>
-                  <select id="toFloor"></select>
+                <div class="classification-controls">
+                  <div class="control">
+                    <label for="division">구분</label>
+                    <select id="division"></select>
+                  </div>
+                  <div class="control">
+                    <label for="majorCategory">대분류</label>
+                    <select id="majorCategory"></select>
+                  </div>
+                  <div class="control">
+                    <label for="minorCategory">중분류</label>
+                    <select id="minorCategory"></select>
+                  </div>
                 </div>
-              </div>
-              <button id="apply" class="primary" type="button">Apply</button>
-            </div>
+                <div class="minor-browser">
+                  <input id="minorSearch" class="panel-search" type="search" autocomplete="off" placeholder="중분류 검색">
+                  <div id="minorList" class="minor-list" aria-label="중분류 선택 목록"></div>
+                </div>
+              </section>
 
-            <div class="content">
-              <div class="panel minor-panel">
-                <div class="panel-title">중분류</div>
-                <input id="minorSearch" class="panel-search" type="search" autocomplete="off">
-                <div id="minorList" class="minor-list"></div>
-              </div>
-              <div class="panel candidate-wrap">
-                <div>
-                  <label class="panel-title" for="candidate">TAG 후보</label>
+              <section class="workflow-section attributes-section">
+                <div class="section-heading compact">
+                  <span class="step-number">2</span>
+                  <div><h2>추가 속성</h2><p>선택한 분류에 필요한 항목만 표시됩니다.</p></div>
+                </div>
+                <div id="attributeEmpty" class="attribute-empty">추가로 지정할 속성이 없습니다.</div>
+                <div id="attributeControls" class="attribute-controls">
+                  <div id="floorControl" class="control floor-cell" hidden>
+                    <label id="floorLabel">층</label>
+                    <div id="singleFloorWrap"><select id="floor" aria-label="층"></select></div>
+                    <div id="rangeFloorWrap" class="floor-range" hidden>
+                      <select id="fromFloor" aria-label="시작 층"></select>
+                      <span class="separator" aria-hidden="true">→</span>
+                      <select id="toFloor" aria-label="종료 층"></select>
+                    </div>
+                  </div>
+                  <div id="facilityCodeWrap" class="facility-code" hidden>
+                    <label class="panel-title" for="facilityCodeSuffix">시설구분 번호</label>
+                    <div class="facility-input">
+                      <div id="facilityCodePrefix" class="prefix">RM_</div>
+                      <input id="facilityCodeSuffix" type="number" min="0" max="99" step="1" aria-label="시설구분 번호">
+                    </div>
+                  </div>
+                  <div id="remarksWrap" class="remarks-wrap" hidden>
+                    <div class="panel-title">참고</div>
+                    <div id="remarks" class="remarks"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="workflow-section result-section">
+                <div class="section-heading compact">
+                  <span class="step-number">3</span>
+                  <div><h2>결과</h2><p>생성될 TAG와 Outliner 경로를 확인하세요.</p></div>
+                </div>
+                <div id="candidateControl" class="candidate-control" hidden>
+                  <label class="panel-title" for="candidate">TAG 선택</label>
                   <select id="candidate"></select>
                 </div>
-                <div id="facilityCodeWrap" class="facility-code" hidden>
-                  <div>
-                    <label class="panel-title" for="facilityCodeSuffix">시설구분</label>
-                    <div id="facilityCodePrefix" class="prefix">RM_</div>
+                <div class="preview-grid">
+                  <div class="preview-block">
+                    <div class="status-label">TAG Preview</div>
+                    <div id="status" class="status status-value"></div>
                   </div>
-                  <input id="facilityCodeSuffix" type="number" min="0" max="99" step="1">
-                </div>
-                <div>
-                  <div class="panel-title">비고</div>
-                  <div id="remarks" class="remarks"></div>
-                </div>
-              </div>
-            </div>
-            <div class="bottom-bar">
-              <div class="status-label">TAG</div>
-              <div class="status-header">
-                <div class="status-label">OUTLINER</div>
+                  <div class="preview-block">
+                    <div class="status-header">
+                      <div class="status-label">OUTLINER Preview</div>
                       <label class="switch" title="Outliner 자동 정리">
                         <span class="switch-label">자동 정리</span>
                         <input id="outlinerAutoOrganize" type="checkbox">
                         <span class="switch-track"></span>
                         <span id="outlinerAutoText" class="switch-text">ON</span>
-                </label>
-              </div>
-              <div></div>
-              <div id="status" class="status status-value"></div>
-              <div id="outlinerStatus" class="status status-value"></div>
-              <button id="settings" class="icon-button" type="button" title="Settings">⚙</button>
-              <div id="message" class="message"></div>
+                      </label>
+                    </div>
+                    <div id="outlinerStatus" class="status status-value"></div>
+                  </div>
+                </div>
+                <div class="result-actions">
+                  <div id="message" class="message"></div>
+                  <button id="apply" class="primary" type="button">TAG 적용</button>
+                </div>
+              </section>
+            </main>
+
+            <div id="settingsModal" class="settings-modal-backdrop" role="presentation" hidden>
+              <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+                <div class="settings-modal-header">
+                  <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
+                  <h2 id="settingsModalTitle">TAG Applier 설정</h2>
+                </div>
+                <iframe id="settingsFrame" class="settings-frame" title="TAG Applier 설정"></iframe>
+                <div class="settings-modal-footer">
+                  <button id="settingsModalSave" class="save-button" type="button">저장</button>
+                  <button id="settingsModalDone" type="button">닫기</button>
+                </div>
+              </section>
             </div>
 
             <script>
@@ -628,6 +1079,12 @@ button.primary:disabled {
                 const state = {};
                 let payload = null;
                 let minorCategories = [];
+                let resolutionStatus = "none";
+                let resolutionMessage = "";
+                let pendingSettingsPayload = null;
+                let activeSettingsPage = null;
+                const settingsDocument = #{JSON.generate(SettingsDialog.embedded_html).gsub('<', '\\u003c')};
+                const koreanCollator = new Intl.Collator("ko-KR", { sensitivity: "base", numeric: true });
 
                 const el = (id) => document.getElementById(id);
 
@@ -641,6 +1098,12 @@ button.primary:disabled {
 
                 function optionValues(values) {
                   return values.map(optionValue);
+                }
+
+                function sortKoreanOptions(values) {
+                  return Array.from(values || []).sort((left, right) => (
+                    koreanCollator.compare(optionLabel(left), optionLabel(right))
+                  ));
                 }
 
                 function setOptions(select, values, selected) {
@@ -692,17 +1155,100 @@ button.primary:disabled {
                   requestOptions();
                 }
 
+                function fitDialogToContent() {
+                  window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
+                      if (!window.sketchup || !window.sketchup.resizeDialog) return;
+                      const workflow = document.querySelector(".workflow");
+                      const bodyStyle = window.getComputedStyle(document.body);
+                      const paddingBottom = Number.parseFloat(bodyStyle.paddingBottom) || 0;
+                      const contentHeight = workflow ? Math.ceil(workflow.getBoundingClientRect().bottom + paddingBottom) : Math.ceil(document.body.scrollHeight);
+                      const chromeHeight = Math.max(0, Math.ceil((window.outerHeight || 0) - (window.innerHeight || 0)));
+                      window.sketchup.resizeDialog(contentHeight, chromeHeight);
+                    });
+                  });
+                }
+
+                function settingsApi() {
+                  const frame = el("settingsFrame");
+                  return frame && frame.contentWindow ? frame.contentWindow.TagApplierSettings : null;
+                }
+
+                function settingsInit(settingsPayload) {
+                  pendingSettingsPayload = settingsPayload || pendingSettingsPayload || {};
+                  const api = settingsApi();
+                  if (api && api.init) api.init(pendingSettingsPayload);
+                }
+
+                function settingsSaveResult(result) {
+                  const api = settingsApi();
+                  if (api && api.saveResult) api.saveResult(result || {});
+                  if (result && result.ok && result.payload && result.payload.settings) {
+                    pendingSettingsPayload = result.payload.settings;
+                  }
+                }
+
+                function settingsNormalizeResult(result) {
+                  const api = settingsApi();
+                  if (api && api.normalizeResult) api.normalizeResult(result || {});
+                }
+
+                function settingsCatalogResult(result) {
+                  const api = settingsApi();
+                  if (result && result.ok && result.payload) pendingSettingsPayload = result.payload;
+                  if (api && api.catalogResult) api.catalogResult(result || {});
+                }
+
+                function settingsPageChanged(page, title) {
+                  activeSettingsPage = page || null;
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
+                  el("settingsModalBack").hidden = !activeSettingsPage;
+                }
+
+                function showSettingsHome() {
+                  const api = settingsApi();
+                  if (api && api.showSettingsHome) api.showSettingsHome();
+                  else settingsPageChanged(null, "설정");
+                }
+
+                function openSettingsModal() {
+                  settingsInit(payload && payload.settings ? payload.settings : pendingSettingsPayload);
+                  showSettingsHome();
+                  el("settingsModal").hidden = false;
+                  document.body.classList.add("modal-open");
+                  el("settingsFrame").focus();
+                }
+
+                function closeSettingsModal() {
+                  el("settingsModal").hidden = true;
+                  document.body.classList.remove("modal-open");
+                  el("settings").focus();
+                }
+
+                function saveSettingsModal() {
+                  const api = settingsApi();
+                  if (api && api.saveSettings) api.saveSettings();
+                }
+
                 function renderMinorList() {
                   const keyword = el("minorSearch").value.trim().toLowerCase();
                   const list = el("minorList");
                   list.innerHTML = "";
-                  minorCategories
-                    .filter((name) => name.toLowerCase().includes(keyword))
-                    .forEach((name) => {
+                  const matches = minorCategories.filter((name) => name.toLowerCase().includes(keyword));
+                  if (matches.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "minor-empty";
+                    empty.textContent = "검색 결과가 없습니다.";
+                    list.appendChild(empty);
+                    return;
+                  }
+                  matches.forEach((name) => {
                       const button = document.createElement("button");
                       button.type = "button";
                       button.className = "minor-item" + (name === state.minor_category ? " selected" : "");
                       button.textContent = name;
+                      button.title = name;
+                      button.setAttribute("aria-pressed", String(name === state.minor_category));
                       button.onclick = () => {
                         state.minor_category = name;
                         state.facility_code_suffix = "";
@@ -711,7 +1257,7 @@ button.primary:disabled {
                         requestOptions();
                       };
                       list.appendChild(button);
-                    });
+                  });
                 }
 
                 function renderResolution(resolution) {
@@ -721,35 +1267,132 @@ button.primary:disabled {
                   const outlinerStatus = el("outlinerStatus");
                   const candidates = resolution.candidates || [];
 
+                  resolutionStatus = resolution.status || "none";
+                  resolutionMessage = resolution.message || "";
+
                   candidate.innerHTML = "";
                   candidates.forEach((tag) => {
                     const option = document.createElement("option");
                     option.value = tag.name;
                     option.textContent = tag.name;
                     option.dataset.outlinerPath = tag.outliner_path || "";
+                    option.dataset.outlinerNodes = JSON.stringify(tag.outliner_nodes || []);
                     candidate.appendChild(option);
                   });
-                  if (resolution.selected_tag_name) {
-                    candidate.value = resolution.selected_tag_name;
+                  const preferredTag = resolution.selected_tag_name || state.selected_tag_name || "";
+                  if (preferredTag && candidates.some((tag) => tag.name === preferredTag)) {
+                    candidate.value = preferredTag;
                   }
 
-                  apply.disabled = resolution.status === "none";
-                  status.textContent = resolution.message || "";
-                  status.className = "status status-value" + (resolution.status === "none" ? " none" : "");
-                  outlinerStatus.className = status.className;
+                  el("candidateControl").hidden = candidates.length <= 1;
+                  apply.disabled = resolutionStatus === "none";
+                  status.className = "status status-value" + (resolutionStatus === "none" ? " none" : "");
+                  outlinerStatus.className = "status status-value" + (resolutionStatus === "none" ? " none" : "");
                   syncOutlinerPreview();
                 }
 
                 function syncOutlinerPreview() {
                   const selected = el("candidate").selectedOptions[0];
-                  el("outlinerStatus").textContent = selected ? selected.dataset.outlinerPath || "" : "";
+                  const outlinerStatus = el("outlinerStatus");
+                  state.selected_tag_name = selected ? selected.value : "";
+                  el("status").textContent = selected ? selected.value : resolutionMessage;
+                  outlinerStatus.classList.toggle("outliner-disabled", state.outliner_auto_organize === false);
+                  if (state.outliner_auto_organize === false) {
+                    outlinerStatus.textContent = "Outliner 자동 정리 사용하지 않음";
+                  } else {
+                    renderOutlinerTree(
+                      selected ? selected.dataset.outlinerNodes || "[]" : "[]",
+                      selected ? selected.dataset.outlinerPath || "" : ""
+                    );
+                  }
+                  fitDialogToContent();
+                }
+
+                function renderOutlinerTree(serializedNodes, fallbackPath) {
+                  const container = el("outlinerStatus");
+                  let nodes = [];
+                  try {
+                    nodes = JSON.parse(serializedNodes || "[]");
+                  } catch (_error) {
+                    nodes = [];
+                  }
+                  if (!Array.isArray(nodes) || nodes.length === 0) {
+                    nodes = String(fallbackPath || "")
+                      .split("/")
+                      .map((part, index) => ({ name: part.trim(), depth: index, solid: false, tag: null }))
+                      .filter((node) => node.name);
+                  }
+                  container.innerHTML = "";
+                  if (nodes.length === 0) return;
+
+                  const tree = document.createElement("div");
+                  tree.className = "outliner-tree";
+                  tree.setAttribute("role", "tree");
+                  nodes.forEach((nodeInfo, index) => {
+                    const depth = Number.isFinite(Number(nodeInfo.depth)) ? Math.max(0, Number(nodeInfo.depth)) : index;
+                    const node = document.createElement("div");
+                    node.className = "outliner-tree-node";
+                    node.setAttribute("role", "treeitem");
+                    node.setAttribute("aria-level", String(depth + 1));
+                    node.style.paddingLeft = `${Math.max(0, depth - 1) * 18}px`;
+
+                    const branch = document.createElement("span");
+                    branch.className = "outliner-tree-branch";
+                    branch.textContent = depth === 0 ? "" : "└";
+
+                    const icon = document.createElement("span");
+                    icon.className = "outliner-tree-icon";
+                    icon.textContent = "■";
+
+                    const label = document.createElement("span");
+                    label.className = "outliner-tree-label";
+                    label.textContent = nodeInfo.name || "";
+
+                    node.appendChild(branch);
+                    node.appendChild(icon);
+                    node.appendChild(label);
+
+                    if (nodeInfo.solid === true) {
+                      const solid = document.createElement("span");
+                      solid.className = "outliner-tree-solid";
+                      solid.textContent = "(Solid)";
+                      node.appendChild(solid);
+                    }
+
+                    if (nodeInfo.tag && nodeInfo.tag.name) {
+                      const badge = document.createElement("span");
+                      const color = String(nodeInfo.tag.color || "").trim();
+                      badge.className = "outliner-tree-tag";
+                      badge.textContent = nodeInfo.tag.name;
+                      if (color) {
+                        badge.style.backgroundColor = color;
+                        badge.style.color = tagBadgeTextColor(color);
+                      }
+                      node.appendChild(badge);
+                    }
+                    tree.appendChild(node);
+                  });
+                  container.appendChild(tree);
+                }
+
+                function tagBadgeTextColor(color) {
+                  const value = String(color).trim();
+                  const hex = value.match(/^#?([0-9a-f]{6})$/i);
+                  const channels = hex
+                    ? [hex[1].slice(0, 2), hex[1].slice(2, 4), hex[1].slice(4, 6)].map((part) => parseInt(part, 16))
+                    : value.match(/\d+(?:\.\d+)?/g);
+                  if (!channels || channels.length < 3) return "#ffffff";
+                  const values = channels.slice(0, 3).map(Number);
+                  const luminance = (values[0] * 299 + values[1] * 587 + values[2] * 114) / 1000;
+                  return luminance > 175 ? "#111827" : "#ffffff";
                 }
 
                 function syncOutlinerToggle(value) {
                   const enabled = value !== false;
+                  state.outliner_auto_organize = enabled;
                   el("outlinerAutoOrganize").checked = enabled;
                   el("outlinerAutoText").textContent = enabled ? "ON" : "OFF";
-                  el("outlinerStatus").classList.toggle("disabled", !enabled);
+                  syncOutlinerPreview();
                 }
 
                 function syncDivision(settings) {
@@ -773,6 +1416,7 @@ button.primary:disabled {
                   const prefix = el("facilityCodePrefix");
                   const suffix = el("facilityCodeSuffix");
                   const remarks = el("remarks");
+                  const remarksWrap = el("remarksWrap");
                   const editable = detail.editable_facility_code_suffix === true;
                   const minorCode = detail.minor_code || "";
                   const prefixText = minorCode.replace(/\\d+$/, "");
@@ -790,12 +1434,26 @@ button.primary:disabled {
                     div.textContent = text;
                     remarks.appendChild(div);
                   });
+                  remarksWrap.hidden = (detail.remarks || []).length === 0;
+                  syncAttributeVisibility();
                 }
 
                 function applyVisibility() {
-                  const span = payload && payload.category_detail && payload.category_detail.floor_scope === "span";
+                  const detail = payload && payload.category_detail ? payload.category_detail : {};
+                  const span = detail.floor_scope === "span";
+                  el("floorControl").hidden = false;
+                  el("floorLabel").textContent = span ? "층 범위" : "층";
                   el("singleFloorWrap").hidden = span;
                   el("rangeFloorWrap").hidden = !span;
+                  syncAttributeVisibility();
+                }
+
+                function syncAttributeVisibility() {
+                  const hasAttributes = !el("floorControl").hidden ||
+                    !el("facilityCodeWrap").hidden ||
+                    !el("remarksWrap").hidden;
+                  el("attributeControls").hidden = !hasAttributes;
+                  el("attributeEmpty").hidden = hasAttributes;
                 }
 
                 function renderBase(nextPayload) {
@@ -803,7 +1461,7 @@ button.primary:disabled {
                   applyTheme(payload.settings || {});
                   Object.assign(state, payload.selection || {});
                   state.outliner_auto_organize = payload.settings ? payload.settings.outliner_auto_organize !== false : true;
-                  minorCategories = payload.minor_categories || [];
+                  minorCategories = sortKoreanOptions(payload.minor_categories);
 
                   syncDivision(payload.settings || {});
                   syncOutlinerToggle(state.outliner_auto_organize);
@@ -816,6 +1474,7 @@ button.primary:disabled {
                   renderMinorList();
                   renderCategoryDetail(payload.category_detail || {});
                   renderResolution(payload.resolution || {});
+                  fitDialogToContent();
                 }
 
                 function updateOptions(nextPayload) {
@@ -826,7 +1485,7 @@ button.primary:disabled {
                     state.outliner_auto_organize = nextPayload.settings.outliner_auto_organize !== false;
                     syncOutlinerToggle(state.outliner_auto_organize);
                   }
-                  minorCategories = nextPayload.minor_categories || [];
+                  minorCategories = sortKoreanOptions(nextPayload.minor_categories);
                   syncDivision(nextPayload.settings || (payload && payload.settings) || {});
                   state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
@@ -837,6 +1496,7 @@ button.primary:disabled {
                   renderMinorList();
                   renderCategoryDetail(nextPayload.category_detail || {});
                   renderResolution(nextPayload.resolution || {});
+                  fitDialogToContent();
                 }
 
                 function init(nextPayload) {
@@ -845,6 +1505,7 @@ button.primary:disabled {
 
                 function applyResult(result) {
                   el("message").textContent = result.message || "";
+                  fitDialogToContent();
                 }
 
                 function divisionResult(result) {
@@ -862,13 +1523,10 @@ button.primary:disabled {
                   eventsBound = true;
 
                   window.addEventListener("focus", syncLatestOptions);
-                  window.addEventListener("resize", () => {
-                    if (window.sketchup) window.sketchup.enforceMinSize();
-                  });
                   el("division").addEventListener("change", () => {
                     if (window.sketchup) window.sketchup.setDivision(JSON.stringify({ division: el("division").value }));
                   });
-                  ["majorCategory", "minorCategory", "floor", "fromFloor", "toFloor", "candidate"].forEach((id) => {
+                  ["majorCategory", "minorCategory", "floor", "fromFloor", "toFloor"].forEach((id) => {
                     el(id).addEventListener("change", () => {
                       if (id === "majorCategory") {
                         state.minor_category = "";
@@ -878,10 +1536,10 @@ button.primary:disabled {
                         state.minor_category = el("minorCategory").value;
                         state.facility_code_suffix = "";
                       }
-                      if (id === "candidate") syncOutlinerPreview();
                       requestOptions();
                     });
                   });
+                  el("candidate").addEventListener("change", syncOutlinerPreview);
                   el("facilityCodeSuffix").addEventListener("input", () => {
                     const input = el("facilityCodeSuffix");
                     if (input.value === "") {
@@ -920,8 +1578,17 @@ button.primary:disabled {
                   el("apply").addEventListener("click", () => {
                     if (window.sketchup) window.sketchup.applyTag(JSON.stringify(readState()));
                   });
-                  el("settings").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.openSettings();
+                  el("settingsFrame").srcdoc = settingsDocument;
+                  el("settings").addEventListener("click", openSettingsModal);
+                  el("settingsModalDone").addEventListener("click", closeSettingsModal);
+                  el("settingsModalSave").addEventListener("click", saveSettingsModal);
+                  el("settingsModalBack").addEventListener("click", showSettingsHome);
+                  el("settingsModal").addEventListener("click", (event) => {
+                    if (event.target === el("settingsModal")) closeSettingsModal();
+                  });
+                  document.addEventListener("keydown", (event) => {
+                    if (event.key !== "Escape" || el("settingsModal").hidden) return;
+                    if (activeSettingsPage) showSettingsHome(); else closeSettingsModal();
                   });
                   if (window.sketchup) window.sketchup.ready();
                 }
@@ -932,7 +1599,18 @@ button.primary:disabled {
                   bindEvents();
                 }
 
-                return { init, updateOptions, applyResult, divisionResult };
+                return {
+                  init,
+                  updateOptions,
+                  applyResult,
+                  divisionResult,
+                  settingsInit,
+                  settingsSaveResult,
+                  settingsNormalizeResult,
+                  settingsCatalogResult,
+                  settingsPageChanged,
+                  closeSettingsModal
+                };
               })();
             </script>
           </body>

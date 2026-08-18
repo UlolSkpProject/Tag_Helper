@@ -56,14 +56,18 @@ module TagApplier
       end
 
       def outliner_floor_name
-        floor = floor_prefix.scan(/[FB]\d{2}/).first
+        floor = floor_code
         return '' unless floor
 
         human_floor_name(floor)
       end
 
-      def outliner_path(root_group_name = '모델링')
-        parts = [root_group_name, outliner_floor_name, outliner_level2_name, outliner_level3_name]
+      def floor_code
+        floor_prefix.scan(/[FB]\d{2}/).first
+      end
+
+      def outliner_path(root_group_name = '모델링', floor_name: nil)
+        parts = [root_group_name, floor_name || outliner_floor_name, outliner_level2_name, outliner_level3_name]
                 .map { |part| utf8_string(part).strip }
                 .reject(&:empty?)
         parts.each_with_object([]) do |part, path|

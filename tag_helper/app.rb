@@ -16,6 +16,12 @@ module TagApplier
     def reload
       @tag_gateway.root_group_name = root_group_name if @tag_gateway.respond_to?(:root_group_name=)
       @tag_gateway.rm_root_group_name = rm_root_group_name if @tag_gateway.respond_to?(:rm_root_group_name=)
+      @modeling_floor_name_formatter = floor_name_formatter(:modeling)
+      @rm_floor_name_formatter = floor_name_formatter(:rm)
+      if @tag_gateway.respond_to?(:modeling_floor_name_formatter=)
+        @tag_gateway.modeling_floor_name_formatter = @modeling_floor_name_formatter
+      end
+      @tag_gateway.rm_floor_name_formatter = @rm_floor_name_formatter if @tag_gateway.respond_to?(:rm_floor_name_formatter=)
       @catalog = @repository.load(rule_file: selected_rule_file)
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
@@ -208,6 +214,14 @@ module TagApplier
     def rm_root_group_name
       value = @settings_store.settings[:rm_root_group_name].to_s.strip
       value.empty? ? Infrastructure::SettingsStore::DEFAULTS[:rm_root_group_name] : value
+    end
+
+    def floor_name_formatter(scope)
+      settings = @settings_store.settings
+      Domain::FloorNameFormatter.new(
+        ground_format: settings["#{scope}_ground_floor_format".to_sym],
+        basement_format: settings["#{scope}_basement_floor_format".to_sym]
+      )
     end
 
     def selected_rule_file
@@ -407,13 +421,19 @@ module TagApplier
     end
 
     def serialize_resolution(result)
+      selection_preview = if @tag_gateway.respond_to?(:selected_entity_previews)
+                            Array(@tag_gateway.selected_entity_previews)
+                          else
+                            []
+                          end
       candidates = result.candidates.map do |entry|
         {
           name: entry.name,
           folder: entry.folder,
           color: entry.color,
           code: entry.code,
-          outliner_path: outliner_path(entry)
+          outliner_path: outliner_path(entry),
+          outliner_nodes: outliner_nodes(entry, selection_preview)
         }
       end
 
@@ -426,15 +446,46 @@ module TagApplier
     end
 
     def outliner_path(entry)
-      return entry.outliner_path(root_group_name) unless entry.rm_space?
+      unless entry.rm_space?
+        floor_name = @modeling_floor_name_formatter.call(entry.floor_code)
+        return entry.outliner_path(root_group_name, floor_name: floor_name)
+      end
 
-      floor_label = entry.outliner_floor_name
+      floor_label = @rm_floor_name_formatter.call(entry.floor_code)
       floor_label = '미분류' if floor_label.empty?
       [
         rm_root_group_name,
-        "#{floor_label} RM",
+        floor_label,
         "#{entry.minor_category} RM"
       ].map { |part| part.to_s.strip }.reject(&:empty?).join('/')
+    end
+
+    def outliner_nodes(entry, selection_preview)
+      parts = outliner_path(entry).split('/').map(&:strip).reject(&:empty?)
+      final_index = parts.length - 1
+      target_preview = if @tag_gateway.respond_to?(:outliner_target_preview)
+                         @tag_gateway.outliner_target_preview(entry, entry.name)
+                       elsif !entry.rm_space? && selection_preview.length == 1
+                         selection_preview.first
+                       else
+                         { type: 'group', solid: false }
+                       end
+      tag_color = if @tag_gateway.respond_to?(:tag_preview_color)
+                    @tag_gateway.tag_preview_color(entry.name, entry.color)
+                  else
+                    entry.color
+                  end
+
+      parts.each_with_index.map do |name, index|
+        final_node = index == final_index
+        {
+          name: name,
+          depth: index,
+          type: final_node ? target_preview[:type].to_s : 'group',
+          solid: final_node && target_preview[:solid] == true,
+          tag: final_node ? { name: entry.name, color: tag_color.to_s } : nil
+        }
+      end
     end
 
     def symbolize_keys(hash)

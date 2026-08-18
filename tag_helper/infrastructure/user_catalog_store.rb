@@ -147,12 +147,12 @@ module TagApplier
         ].join("\u0000")
       end
 
-      def normalize_floor_scope(value, major_code)
+      def normalize_floor_scope(value, _major_code)
         normalized = value.to_s
         return Domain::TagCatalog::FLOOR_SCOPE_SPAN if normalized == Domain::TagCatalog::FLOOR_SCOPE_SPAN
         return Domain::TagCatalog::FLOOR_SCOPE_SINGLE unless normalized.empty?
 
-        major_code.to_s == 'MV' ? Domain::TagCatalog::FLOOR_SCOPE_SPAN : Domain::TagCatalog::FLOOR_SCOPE_SINGLE
+        ''
       end
 
       def stringify_keys(raw)
