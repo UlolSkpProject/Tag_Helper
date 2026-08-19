@@ -1,5 +1,8 @@
 # encoding: UTF-8
 
+require 'base64'
+require 'securerandom'
+
 module TagApplier
   class App
     def initialize(
@@ -146,6 +149,75 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def preview_catalog_import(payload)
+      hash = symbolize_keys(payload)
+      preview = Services::CatalogImportService.new(effective_catalog_categories).preview(
+        hash[:rows],
+        source: hash[:source],
+        filename: hash[:filename],
+        mode: hash[:mode]
+      )
+      token = nil
+      if preview[:can_apply]
+        token = SecureRandom.hex(12)
+        categories = preview[:mode] == 'replace' ? preview[:replacement_categories] : preview[:changes]
+        @pending_catalog_imports = { token => { mode: preview[:mode], categories: categories } }
+      else
+        @pending_catalog_imports = {}
+      end
+      public_preview = preview.reject { |key, _value| %i[changes replacement_categories].include?(key) }
+      public_preview[:token] = token
+      { ok: true, preview: public_preview }
+    rescue StandardError => e
+      @pending_catalog_imports = {}
+      { ok: false, message: e.message }
+    end
+
+    def apply_catalog_import(payload)
+      hash = symbolize_keys(payload)
+      pending = (@pending_catalog_imports || {}).delete(hash[:token].to_s)
+      return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless pending
+
+      categories = pending[:categories]
+      if pending[:mode] == 'replace'
+        @repository.user_catalog_store.replace_categories(categories)
+      else
+        @repository.user_catalog_store.merge_categories(categories)
+      end
+      ensure_current_division_available
+      reload
+      next_payload = settings_payload
+      refresh_apply_dialog(apply_payload(use_last_selection: false))
+      action = pending[:mode] == 'replace' ? '전체 교체했습니다' : '병합했습니다'
+      { ok: true, message: "분류 #{categories.length}개를 #{action}.", payload: next_payload }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
+    def save_catalog_workbook(payload)
+      hash = symbolize_keys(payload)
+      encoded = hash[:base64].to_s
+      raise '저장할 Excel 데이터가 없습니다.' if encoded.empty?
+
+      bytes = Base64.strict_decode64(encoded)
+      raise 'Excel 파일이 너무 큽니다.' if bytes.bytesize > 20 * 1024 * 1024
+
+      filename = File.basename(hash[:filename].to_s.strip)
+      filename = 'TAG_Applier_객체코드표.xlsx' if filename.empty?
+      filename = "#{filename}.xlsx" unless filename.downcase.end_with?('.xlsx')
+      path = if defined?(::UI) && ::UI.respond_to?(:savepanel)
+               ::UI.savepanel('Excel 파일 저장', nil, filename)
+             end
+      return { ok: false, canceled: true, message: '저장을 취소했습니다.' } if path.to_s.empty?
+
+      File.binwrite(path, bytes)
+      { ok: true, message: "Excel 저장 완료: #{File.basename(path)}" }
+    rescue ArgumentError
+      { ok: false, message: 'Excel 데이터 형식이 올바르지 않습니다.' }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def set_division(payload)
       hash = symbolize_keys(payload)
       @settings_store.save_division(hash[:division])
@@ -160,6 +232,7 @@ module TagApplier
     def options_for(selection_hash)
       refresh_floor_catalog
       selection = normalize_selection(symbolize_keys(selection_hash))
+      @settings_store.save_last_selection(selection)
       {
         settings: settings_payload,
         selection: selection,
@@ -218,9 +291,14 @@ module TagApplier
 
     def floor_name_formatter(scope)
       settings = @settings_store.settings
+      suffix = if settings["#{scope}_floor_suffix_enabled".to_sym]
+                 settings["#{scope}_floor_suffix".to_sym].to_s
+               else
+                 ''
+               end
       Domain::FloorNameFormatter.new(
-        ground_format: settings["#{scope}_ground_floor_format".to_sym],
-        basement_format: settings["#{scope}_basement_floor_format".to_sym]
+        ground_format: "#{settings["#{scope}_ground_floor_format".to_sym]}#{suffix}",
+        basement_format: "#{settings["#{scope}_basement_floor_format".to_sym]}#{suffix}"
       )
     end
 
@@ -262,8 +340,7 @@ module TagApplier
     def normalize_selection(selection)
       division = current_division
       major_categories = @catalog.major_categories(division)
-      requested_major = @catalog.ui_major_code_for(division, selection[:major_code], selection[:minor_category])
-      major = valid_or_first_major_code(requested_major, selection[:major_category], major_categories)
+      major = valid_or_first_major_code(selection[:major_code], selection[:major_category], major_categories)
       minor_categories = @catalog.minor_categories(division, major)
       minor = valid_or_first(selection[:minor_category], minor_categories)
       default_floor = default_floor(selection[:floor])
@@ -369,7 +446,8 @@ module TagApplier
 
     def catalog_admin_payload
       base_keys = {}
-      base_categories = @repository.base_categories.map do |category|
+      base_source = @repository.user_catalog_store.replace_base? ? [] : @repository.base_categories
+      base_categories = base_source.map do |category|
         key = category_admin_key(category)
         base_keys[key] = true
         category.merge(source: 'base', editable: false)
@@ -379,6 +457,7 @@ module TagApplier
       end
       {
         data_path: @repository.user_catalog_store.path,
+        replace_base: @repository.user_catalog_store.replace_base?,
         user_divisions: @repository.user_catalog_store.divisions,
         categories: base_categories + user_categories
       }
@@ -390,6 +469,24 @@ module TagApplier
         category[:major_code].to_s,
         category[:minor_category].to_s
       ].join("\u0000")
+    end
+
+    def ensure_current_division_available
+      divisions = @repository.available_divisions
+      return if divisions.empty? || divisions.include?(current_division)
+
+      @settings_store.save_division(divisions.first)
+    end
+
+    def effective_catalog_categories
+      merged = {}
+      order = []
+      catalog_admin_payload[:categories].each do |category|
+        key = category_admin_key(category)
+        order << key unless merged.key?(key)
+        merged[key] = category
+      end
+      order.map { |key| merged[key] }
     end
 
     def valid_or_first_major_code(value, legacy_value, candidates)
@@ -468,7 +565,7 @@ module TagApplier
                        elsif !entry.rm_space? && selection_preview.length == 1
                          selection_preview.first
                        else
-                         { type: 'group', solid: false }
+                         { type: 'group', solid: false, container: true }
                        end
       tag_color = if @tag_gateway.respond_to?(:tag_preview_color)
                     @tag_gateway.tag_preview_color(entry.name, entry.color)
@@ -476,7 +573,7 @@ module TagApplier
                     entry.color
                   end
 
-      parts.each_with_index.map do |name, index|
+      nodes = parts.each_with_index.map do |name, index|
         final_node = index == final_index
         {
           name: name,
@@ -486,6 +583,20 @@ module TagApplier
           tag: final_node ? { name: entry.name, color: tag_color.to_s } : nil
         }
       end
+
+      if target_preview[:container] == true
+        selection_preview.each do |preview|
+          nodes << {
+            name: preview[:name].to_s,
+            depth: parts.length,
+            type: preview[:type].to_s,
+            solid: preview[:solid] == true,
+            tag: nil
+          }
+        end
+      end
+
+      nodes
     end
 
     def symbolize_keys(hash)

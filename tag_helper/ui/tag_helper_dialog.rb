@@ -99,6 +99,18 @@ module TagApplier
           result = @app.delete_user_category(JSON.parse(json))
           execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
         end
+        dlg.add_action_callback('previewCatalogImport') do |_context, json|
+          result = @app.preview_catalog_import(JSON.parse(json))
+          execute("window.TagApplier.settingsImportPreviewResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('applyCatalogImport') do |_context, json|
+          result = @app.apply_catalog_import(JSON.parse(json))
+          execute("window.TagApplier.settingsImportApplyResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveCatalogWorkbook') do |_context, json|
+          result = @app.save_catalog_workbook(JSON.parse(json))
+          execute("window.TagApplier.settingsWorkbookSaveResult(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('resizeDialog') do |_context, content_height, chrome_height|
           content = [content_height.to_i, 0].max
           chrome = chrome_height.to_i
@@ -141,7 +153,7 @@ module TagApplier
             <style>
 :root {
   color-scheme: light;
-  --border: #e2e8f0;
+  --border: #b8c2ce;
   --border-focus: #6366f1;
   --text: #0f172a;
   --muted: #64748b;
@@ -155,8 +167,6 @@ module TagApplier
   --danger-bg: #fef2f2;
   --danger-text: #b91c1c;
   --radius: 6px;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 body.theme-dark {
   color-scheme: dark;
@@ -173,8 +183,6 @@ body.theme-dark {
   --success: #3fb950;
   --danger-bg: #490202;
   --danger-text: #ff7b72;
-  --shadow-sm: 0 1px 3px rgba(1,4,9,0.45), 0 1px 2px rgba(1,4,9,0.35);
-  --shadow: 0 4px 12px rgba(1,4,9,0.45);
 }
 * { box-sizing: border-box; }
 body {
@@ -242,7 +250,7 @@ select, input {
   background: var(--surface-card);
   color: var(--text);
   font: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
   appearance: none;
   -webkit-appearance: none;
 }
@@ -255,7 +263,6 @@ select {
 select:focus, input:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
 }
 
 /* ── Floor range ── */
@@ -350,7 +357,7 @@ select:focus, input:focus {
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
-  transition: border-color 0.12s, background 0.12s, color 0.12s, box-shadow 0.12s;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
   white-space: nowrap;
 }
 .minor-item:hover {
@@ -363,7 +370,8 @@ select:focus, input:focus {
   color: var(--primary);
   background: var(--primary-light);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--primary);
+  border-left-width: 4px;
+  padding-left: 7px;
 }
 .minor-item.selected::after {
   position: absolute;
@@ -480,20 +488,14 @@ button.primary {
   font-size: 13px;
   cursor: pointer;
   letter-spacing: 0.02em;
-  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-  box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+  transition: background 0.15s;
 }
 button.primary:hover {
   background: var(--primary-dark);
-  box-shadow: 0 4px 12px rgba(99,102,241,0.4);
-  transform: translateY(-1px);
 }
-button.primary:active { transform: translateY(0); }
 button.primary:disabled {
   background: #cbd5e1;
-  box-shadow: none;
   cursor: default;
-  transform: none;
 }
 
 /* ── Bottom bar ── */
@@ -520,9 +522,16 @@ button.primary:disabled {
 }
 .status-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  min-height: 14px;
+  height: 18px;
+  min-height: 18px;
+}
+.outliner-heading {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
 }
 .switch {
   display: inline-flex;
@@ -561,7 +570,6 @@ button.primary:disabled {
   height: 14px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15,23,42,0.25);
   transition: transform 0.15s;
 }
 .switch input:checked + .switch-track {
@@ -593,8 +601,7 @@ button.primary:disabled {
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.15s;
-  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 .message {
   grid-column: 1 / 3;
@@ -636,7 +643,6 @@ body {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
-  box-shadow: var(--shadow-sm);
 }
 .section-heading {
   display: flex;
@@ -744,7 +750,8 @@ body {
   gap: 10px;
 }
 .preview-block { min-width: 0; }
-.status-label, .status-header { margin-bottom: 4px; }
+.status-header { margin-bottom: 4px; }
+.status-header .status-label { margin-bottom: 0; }
 .status {
   height: 40px;
   min-height: 40px;
@@ -754,10 +761,16 @@ body {
 #status {
   color: var(--text);
   background: var(--primary-light);
-  border-color: rgba(99, 102, 241, 0.35);
+  border-color: var(--border-focus);
   font-family: "Consolas", "Courier New", monospace;
   font-size: 13px;
   font-weight: 700;
+  cursor: grab;
+  user-select: text;
+  -webkit-user-drag: element;
+}
+#status:active {
+  cursor: grabbing;
 }
 #status.none {
   color: var(--danger-text);
@@ -773,24 +786,46 @@ body {
 #outlinerStatus {
   height: auto;
   min-height: 40px;
+  max-height: 124px;
   padding: 8px 12px;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   line-height: 1.45;
   white-space: normal;
 }
+.outliner-refresh {
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-card);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.outliner-refresh:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
 .outliner-tree {
   display: grid;
-  gap: 2px;
+  gap: 0;
   font-size: 12px;
 }
 .outliner-tree-node {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 22px;
-  padding-top: 2px;
+  min-height: 19px;
+  padding-top: 0;
   padding-right: 6px;
-  padding-bottom: 2px;
+  padding-bottom: 0;
+  line-height: 19px;
 }
 .outliner-tree-node:nth-child(even) {
   background: rgba(100, 116, 139, 0.025);
@@ -799,10 +834,35 @@ body {
   background: rgba(255, 255, 255, 0.018);
 }
 .outliner-tree-branch {
-  width: 15px;
-  flex: 0 0 15px;
+  position: relative;
+  width: 18px;
+  height: 19px;
+  flex: 0 0 18px;
   color: var(--muted);
-  font-family: "Consolas", "Courier New", monospace;
+}
+.outliner-tree-branch::before,
+.outliner-tree-branch::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+.outliner-tree-branch::before {
+  top: 0;
+  bottom: 9px;
+  left: 5px;
+  border-left: 1px solid currentColor;
+}
+.outliner-tree-branch.has-previous::before {
+  top: -10px;
+}
+.outliner-tree-branch.has-next::before {
+  bottom: -10px;
+}
+.outliner-tree-branch::after {
+  top: 9px;
+  left: 5px;
+  width: 9px;
+  border-top: 1px solid currentColor;
 }
 .outliner-tree-node:first-child .outliner-tree-branch { display: none; }
 .outliner-tree-icon {
@@ -869,13 +929,16 @@ button.primary {
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
-  height: calc(100vh - 32px);
+  height: 390px;
+  max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
+.settings-modal[data-page="group"] { height: 620px; }
+.settings-modal[data-page="floor"] { height: 570px; }
+.settings-modal[data-page="catalog"] { height: 720px; }
 .settings-modal-header {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -1033,12 +1096,17 @@ body.modal-open > .top-settings {
                 </div>
                 <div class="preview-grid">
                   <div class="preview-block">
-                    <div class="status-label">TAG Preview</div>
-                    <div id="status" class="status status-value"></div>
+                    <div class="status-header">
+                      <div class="status-label">TAG Preview</div>
+                    </div>
+                    <div id="status" class="status status-value" draggable="true" data-allow-drag="true" title="TAG를 드래그하여 복사"></div>
                   </div>
                   <div class="preview-block">
                     <div class="status-header">
-                      <div class="status-label">OUTLINER Preview</div>
+                      <div class="outliner-heading">
+                        <div class="status-label">OUTLINER Preview</div>
+                        <button id="refreshSelection" class="outliner-refresh" type="button" title="현재 Selection으로 새로고침" aria-label="현재 Selection으로 새로고침">↻</button>
+                      </div>
                       <label class="switch" title="Outliner 자동 정리">
                         <span class="switch-label">자동 정리</span>
                         <input id="outlinerAutoOrganize" type="checkbox">
@@ -1057,7 +1125,7 @@ body.modal-open > .top-settings {
             </main>
 
             <div id="settingsModal" class="settings-modal-backdrop" role="presentation" hidden>
-              <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+              <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
                   <h2 id="settingsModalTitle">TAG Applier 설정</h2>
@@ -1100,10 +1168,15 @@ body.modal-open > .top-settings {
                   return values.map(optionValue);
                 }
 
-                function sortKoreanOptions(values) {
-                  return Array.from(values || []).sort((left, right) => (
-                    koreanCollator.compare(optionLabel(left), optionLabel(right))
-                  ));
+                function sortMinorOptions(values) {
+                  return Array.from(values || []).sort((left, right) => {
+                    const leftLabel = optionLabel(left);
+                    const rightLabel = optionLabel(right);
+                    const leftIsSpace = leftLabel.includes("(공간)");
+                    const rightIsSpace = rightLabel.includes("(공간)");
+                    if (leftIsSpace !== rightIsSpace) return leftIsSpace ? -1 : 1;
+                    return koreanCollator.compare(leftLabel, rightLabel);
+                  });
                 }
 
                 function setOptions(select, values, selected) {
@@ -1199,8 +1272,25 @@ body.modal-open > .top-settings {
                   if (api && api.catalogResult) api.catalogResult(result || {});
                 }
 
+                function settingsImportPreviewResult(result) {
+                  const api = settingsApi();
+                  if (api && api.importPreviewResult) api.importPreviewResult(result || {});
+                }
+
+                function settingsImportApplyResult(result) {
+                  const api = settingsApi();
+                  if (result && result.ok && result.payload) pendingSettingsPayload = result.payload;
+                  if (api && api.importApplyResult) api.importApplyResult(result || {});
+                }
+
+                function settingsWorkbookSaveResult(result) {
+                  const api = settingsApi();
+                  if (api && api.workbookSaveResult) api.workbookSaveResult(result || {});
+                }
+
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
+                  el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
                   el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }
@@ -1323,6 +1413,7 @@ body.modal-open > .top-settings {
                       .filter((node) => node.name);
                   }
                   container.innerHTML = "";
+                  container.scrollTop = 0;
                   if (nodes.length === 0) return;
 
                   const tree = document.createElement("div");
@@ -1330,6 +1421,24 @@ body.modal-open > .top-settings {
                   tree.setAttribute("role", "tree");
                   nodes.forEach((nodeInfo, index) => {
                     const depth = Number.isFinite(Number(nodeInfo.depth)) ? Math.max(0, Number(nodeInfo.depth)) : index;
+                    let hasPreviousSibling = false;
+                    for (let previousIndex = index - 1; previousIndex >= 0; previousIndex -= 1) {
+                      const previousDepth = Number(nodes[previousIndex].depth);
+                      if (previousDepth < depth) break;
+                      if (previousDepth === depth) {
+                        hasPreviousSibling = true;
+                        break;
+                      }
+                    }
+                    let hasFollowingSibling = false;
+                    for (let nextIndex = index + 1; nextIndex < nodes.length; nextIndex += 1) {
+                      const nextDepth = Number(nodes[nextIndex].depth);
+                      if (nextDepth < depth) break;
+                      if (nextDepth === depth) {
+                        hasFollowingSibling = true;
+                        break;
+                      }
+                    }
                     const node = document.createElement("div");
                     node.className = "outliner-tree-node";
                     node.setAttribute("role", "treeitem");
@@ -1338,7 +1447,9 @@ body.modal-open > .top-settings {
 
                     const branch = document.createElement("span");
                     branch.className = "outliner-tree-branch";
-                    branch.textContent = depth === 0 ? "" : "└";
+                    branch.setAttribute("aria-hidden", "true");
+                    if (hasPreviousSibling) branch.classList.add("has-previous");
+                    if (hasFollowingSibling) branch.classList.add("has-next");
 
                     const icon = document.createElement("span");
                     icon.className = "outliner-tree-icon";
@@ -1461,7 +1572,7 @@ body.modal-open > .top-settings {
                   applyTheme(payload.settings || {});
                   Object.assign(state, payload.selection || {});
                   state.outliner_auto_organize = payload.settings ? payload.settings.outliner_auto_organize !== false : true;
-                  minorCategories = sortKoreanOptions(payload.minor_categories);
+                  minorCategories = sortMinorOptions(payload.minor_categories);
 
                   syncDivision(payload.settings || {});
                   syncOutlinerToggle(state.outliner_auto_organize);
@@ -1485,7 +1596,7 @@ body.modal-open > .top-settings {
                     state.outliner_auto_organize = nextPayload.settings.outliner_auto_organize !== false;
                     syncOutlinerToggle(state.outliner_auto_organize);
                   }
-                  minorCategories = sortKoreanOptions(nextPayload.minor_categories);
+                  minorCategories = sortMinorOptions(nextPayload.minor_categories);
                   syncDivision(nextPayload.settings || (payload && payload.settings) || {});
                   state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
@@ -1566,11 +1677,17 @@ body.modal-open > .top-settings {
                     requestOptions();
                   });
                   el("minorSearch").addEventListener("input", renderMinorList);
+                  el("minorList").addEventListener("wheel", (event) => {
+                    if (!event.deltaY) return;
+                    event.preventDefault();
+                    el("minorList").scrollTop += event.deltaY * 0.6;
+                  }, { passive: false });
                   el("outlinerAutoOrganize").addEventListener("change", () => {
                     state.outliner_auto_organize = el("outlinerAutoOrganize").checked;
                     syncOutlinerToggle(state.outliner_auto_organize);
                     if (window.sketchup) window.sketchup.setOutlinerAutoOrganize(String(state.outliner_auto_organize));
                   });
+                  el("refreshSelection").addEventListener("click", syncLatestOptions);
                   ["floor", "fromFloor", "toFloor"].forEach((id) => {
                     el(id).addEventListener("mousedown", syncLatestOptions);
                     el(id).addEventListener("focus", syncLatestOptions);
@@ -1608,6 +1725,9 @@ body.modal-open > .top-settings {
                   settingsSaveResult,
                   settingsNormalizeResult,
                   settingsCatalogResult,
+                  settingsImportPreviewResult,
+                  settingsImportApplyResult,
+                  settingsWorkbookSaveResult,
                   settingsPageChanged,
                   closeSettingsModal
                 };

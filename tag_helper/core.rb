@@ -18,6 +18,7 @@ module TagApplier
   require_relative 'infrastructure/sketchup_tag_gateway'
   require_relative 'services/tag_resolver'
   require_relative 'services/tag_apply_service'
+  require_relative 'services/catalog_import_service'
   require_relative 'ui/tag_helper_dialog'
   require_relative 'ui/settings_dialog'
   require_relative 'app'
