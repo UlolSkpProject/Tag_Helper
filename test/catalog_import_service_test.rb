@@ -41,7 +41,7 @@ class CatalogImportServiceTest < Minitest::Test
 
     result = @service.preview(rows, source: 'template', filename: 'catalog.xlsx')
 
-    assert_equal({ 'add' => 1, 'update' => 1, 'unchanged' => 1, 'delete' => 0, 'error' => 0 }, result[:summary])
+    assert_equal({ 'add' => 1, 'update' => 1, 'unchanged' => 1, 'error' => 0 }, result[:summary])
     assert result[:can_apply]
     assert_equal 2, result[:changes].length
   end
@@ -57,25 +57,36 @@ class CatalogImportServiceTest < Minitest::Test
     assert result[:rows].all? { |row| row[:errors].any? { |message| message.include?('소방 POI') } }
   end
 
-  def test_rejects_minor_code_collision_with_existing_catalog
+  def test_allows_same_minor_code_for_different_minor_names
     row = base_row.merge('minor_category' => '다른 이름')
     result = @service.preview([row])
 
-    assert_equal 'error', result[:rows][0][:status]
-    assert_includes result[:rows][0][:errors].join(' '), '다른 이름'
-    refute result[:can_apply]
+    assert_equal 'add', result[:rows][0][:status]
+    assert result[:can_apply]
   end
 
-  def test_replace_mode_lists_rows_missing_from_workbook_as_deleted
-    row = base_row.merge('minor_category' => '엘리베이터', 'minor_code' => 'FC_04')
-    result = @service.preview([row], mode: 'replace')
+  def test_allows_same_major_code_for_different_major_names
+    row = base_row.merge('major_category' => '중요시설')
+    result = @service.preview([row])
 
-    assert_equal 'replace', result[:mode]
-    assert_equal 1, result[:summary]['unchanged']
-    assert_equal 1, result[:summary]['delete']
-    assert_equal '에스컬레이터', result[:rows].find { |item| item[:status] == 'delete' }[:minor_category]
-    assert_equal 1, result[:replacement_categories].length
+    assert_equal 'add', result[:rows][0][:status]
     assert result[:can_apply]
+  end
+
+  def test_allows_different_major_codes_under_the_same_major_name
+    row = base_row.merge('major_code' => 'IP', 'minor_category' => '매표시설')
+    result = @service.preview([row])
+
+    assert_equal 'add', result[:rows][0][:status]
+    assert result[:can_apply]
+  end
+
+  def test_unchanged_workbook_cannot_be_applied
+    row = base_row.merge('minor_category' => '엘리베이터', 'minor_code' => 'FC_04')
+    result = @service.preview([row])
+
+    assert_equal 1, result[:summary]['unchanged']
+    refute result[:can_apply]
   end
 
   private

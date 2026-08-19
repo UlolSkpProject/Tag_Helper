@@ -9,5 +9,4 @@
 - License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 
 SheetJS Community Edition is used to read and create XLSX workbooks inside the
-SketchUp `HtmlDialog`. It does not replace the extension's flat JSON runtime
-catalog.
+SketchUp `HtmlDialog`.

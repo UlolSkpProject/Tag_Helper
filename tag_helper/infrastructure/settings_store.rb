@@ -7,7 +7,7 @@ module TagApplier
       SETTINGS_KEY = 'settings_v2'.freeze
 
       DEFAULTS = {
-        division: '지하철',
+        division: '',
         floor: 'F01',
         from_floor: 'F01',
         to_floor: 'F01',
@@ -26,10 +26,8 @@ module TagApplier
         rm_basement_floor_format: '지하0층',
         rm_floor_suffix_enabled: true,
         rm_floor_suffix: ' RM',
-        outliner_auto_organize: true,
-        rule_file: 'subway.json'
+        outliner_auto_organize: true
       }.freeze
-      DIVISIONS = Repository::TagCatalogRepository::DIVISION_RULE_FILES.keys.freeze
       THEMES = %w[system light dark].freeze
       MOVEMENT_FLOOR_ORDERS = [
         Domain::FloorSelection::ORDER_ASCENDING,
@@ -49,11 +47,8 @@ module TagApplier
         basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
         floors = generate_floors(ground_count, basement_count)
 
-        rule_file = normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
         stored_division = saved[:division] || read_string('default_division', '')
-        division = normalize_division(
-          stored_division.to_s.empty? ? Repository::TagCatalogRepository::DIVISION_RULE_FILES.key(File.basename(rule_file.to_s)) : stored_division
-        )
+        division = normalize_division(stored_division)
 
         {
           division: division,
@@ -83,17 +78,12 @@ module TagApplier
           rm_floor_suffix: floor_suffix(saved, :rm_floor_suffix),
           outliner_auto_organize: normalize_boolean(
             saved.key?(:outliner_auto_organize) ? saved[:outliner_auto_organize] : read('outliner_auto_organize', DEFAULTS[:outliner_auto_organize])
-          ),
-          rule_file: rule_file
+          )
         }
       end
 
       def save_settings(payload)
         hash = symbolize_keys(payload)
-        if hash.key?(:division)
-          synced_rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[hash[:division].to_s]
-          hash[:rule_file] = synced_rule_file if synced_rule_file
-        end
         ground_count = normalize_count(hash[:ground_count], DEFAULTS[:ground_count])
         basement_count = normalize_count(hash[:basement_count], DEFAULTS[:basement_count])
         raise '지상층과 지하층 수가 모두 0일 수 없습니다.' if ground_count.zero? && basement_count.zero?
@@ -133,8 +123,7 @@ module TagApplier
           ),
           rm_floor_suffix_enabled: normalize_boolean(hash.fetch(:rm_floor_suffix_enabled, settings[:rm_floor_suffix_enabled])),
           rm_floor_suffix: normalize_floor_suffix(hash.fetch(:rm_floor_suffix, settings[:rm_floor_suffix]), DEFAULTS[:rm_floor_suffix]),
-          outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize])),
-          rule_file: normalize_rule_file(hash.fetch(:rule_file, settings[:rule_file]))
+          outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize]))
         }
 
         @settings_snapshot = snapshot
@@ -143,14 +132,9 @@ module TagApplier
 
       def save_division(value)
         division = normalize_division(value)
-        rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[division] || settings[:rule_file]
-        snapshot = settings.merge(
-          division: division,
-          rule_file: normalize_rule_file(rule_file)
-        )
+        snapshot = settings.merge(division: division)
         @settings_snapshot = snapshot
         write('default_division', snapshot[:division])
-        write('rule_file', snapshot[:rule_file])
       end
 
       def floors
@@ -207,7 +191,6 @@ module TagApplier
         write('rm_floor_suffix_enabled', snapshot[:rm_floor_suffix_enabled])
         write('rm_floor_suffix', snapshot[:rm_floor_suffix])
         write('outliner_auto_organize', snapshot[:outliner_auto_organize])
-        write('rule_file', snapshot[:rule_file])
       end
 
       def normalize_floors(value)
@@ -238,7 +221,7 @@ module TagApplier
 
       def normalize_division(value)
         normalized = value.to_s.strip
-        normalized.empty? ? DEFAULTS[:division] : normalized
+        normalized
       end
 
       def normalize_theme(value)
@@ -249,11 +232,6 @@ module TagApplier
       def normalize_movement_floor_order(value)
         normalized = value.to_s.strip
         MOVEMENT_FLOOR_ORDERS.include?(normalized) ? normalized : DEFAULTS[:movement_floor_order]
-      end
-
-      def normalize_rule_file(value)
-        normalized = value.to_s.strip
-        normalized.end_with?('.json') ? normalized : DEFAULTS[:rule_file]
       end
 
       def normalize_root_group_name(value)

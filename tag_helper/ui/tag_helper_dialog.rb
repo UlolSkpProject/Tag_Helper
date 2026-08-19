@@ -83,14 +83,6 @@ module TagApplier
           result = @app.normalize_existing_tags
           execute("window.TagApplier.settingsNormalizeResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('saveUserDivision') do |_context, json|
-          result = @app.save_user_division(JSON.parse(json))
-          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
-        end
-        dlg.add_action_callback('deleteUserDivision') do |_context, json|
-          result = @app.delete_user_division(JSON.parse(json))
-          execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
-        end
         dlg.add_action_callback('saveUserCategory') do |_context, json|
           result = @app.save_user_category(JSON.parse(json))
           execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
@@ -1197,8 +1189,8 @@ body.modal-open > .top-settings {
 
                 function readState() {
                   const nextState = {
-                    major_code: el("majorCategory").value,
-                    major_category: el("majorCategory").selectedOptions[0] ? el("majorCategory").selectedOptions[0].textContent : "",
+                    major_code: "",
+                    major_category: el("majorCategory").value,
                     minor_category: el("minorCategory").value || state.minor_category || "",
                     floor: el("floor").value,
                     from_floor: el("fromFloor").value,
@@ -1576,7 +1568,7 @@ body.modal-open > .top-settings {
 
                   syncDivision(payload.settings || {});
                   syncOutlinerToggle(state.outliner_auto_organize);
-                  state.major_code = setOptions(el("majorCategory"), payload.major_categories || [], state.major_code);
+                  state.major_category = setOptions(el("majorCategory"), payload.major_categories || [], state.major_category);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), payload.floors || [], state.floor);
                   state.from_floor = setOptions(el("fromFloor"), payload.floors || [], state.from_floor);
@@ -1598,7 +1590,7 @@ body.modal-open > .top-settings {
                   }
                   minorCategories = sortMinorOptions(nextPayload.minor_categories);
                   syncDivision(nextPayload.settings || (payload && payload.settings) || {});
-                  state.major_code = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_code);
+                  state.major_category = setOptions(el("majorCategory"), nextPayload.major_categories || [], state.major_category);
                   state.minor_category = setOptions(el("minorCategory"), minorCategories, state.minor_category);
                   state.floor = setOptions(el("floor"), nextPayload.floors || [], state.floor);
                   state.from_floor = setOptions(el("fromFloor"), nextPayload.floors || [], state.from_floor);

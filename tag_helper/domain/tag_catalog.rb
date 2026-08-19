@@ -37,9 +37,13 @@ module TagApplier
         unique_major_options(scoped + global)
       end
 
-      def major_category_name(major_code)
+      def major_category_name(major_code, division = nil)
         code = major_code.to_s
-        category = categories.find { |item| selection_major_code(item) == code }
+        selected_division = division.to_s
+        category = categories.find do |item|
+          selection_major_code(item) == code &&
+            (selected_division.empty? || global_category?(item) || item[:division].to_s == selected_division)
+        end
         return selection_major_category(category) if category
 
         ''
@@ -57,11 +61,11 @@ module TagApplier
         ''
       end
 
-      def minor_categories(division, major_code)
-        selected_major_code = major_code.to_s
+      def minor_categories(division, major_category)
+        selected_major_category = major_category.to_s
         selected_division = division.to_s
 
-        scoped_categories = categories.select { |category| selection_major_code(category) == selected_major_code }
+        scoped_categories = categories.select { |category| selection_major_category(category) == selected_major_category }
         scoped_categories = scoped_categories.select { |category| category[:division] == selected_division || global_category?(category) }
 
         category_minors = scoped_categories.map { |category| category[:minor_category] }
@@ -72,8 +76,8 @@ module TagApplier
         generated_entries(query)
       end
 
-      def category_detail(division, major_code, minor_category)
-        category = matching_category(division, major_code, minor_category)
+      def category_detail(division, major_category, minor_category)
+        category = matching_category(division, major_category, minor_category)
         return empty_category_detail unless category
 
         minor_code = category[:minor_code].to_s
@@ -115,7 +119,7 @@ module TagApplier
 
       def matching_categories(query)
         categories.select do |category|
-          selection_major_code(category) == query.major_code &&
+          selection_major_category(category) == query.major_category &&
             category[:minor_category] == query.minor_category &&
             !category[:major_code].to_s.empty? &&
             !category[:minor_code].to_s.empty? &&
@@ -123,13 +127,13 @@ module TagApplier
         end
       end
 
-      def matching_category(division, major_code, minor_category)
+      def matching_category(division, major_category, minor_category)
         selected_division = division.to_s
-        selected_major_code = major_code.to_s
+        selected_major_category = major_category.to_s
         selected_minor = minor_category.to_s
 
         categories.find do |category|
-          selection_major_code(category) == selected_major_code &&
+          selection_major_category(category) == selected_major_category &&
             category[:minor_category] == selected_minor &&
             (global_category?(category) || category[:division] == selected_division)
         end
@@ -155,7 +159,7 @@ module TagApplier
       def major_option(category)
         code = selection_major_code(category)
         name = selection_major_category(category)
-        { code: code, name: name, label: name, value: code }
+        { code: code, name: name, label: name, value: name }
       end
 
       def selection_major_code(category)
@@ -173,10 +177,10 @@ module TagApplier
       def unique_major_options(options)
         seen = {}
         options.select do |option|
-          code = option[:code].to_s
-          next false if code.empty? || seen[code]
+          name = option[:name].to_s
+          next false if name.empty? || seen[name]
 
-          seen[code] = true
+          seen[name] = true
         end
       end
 

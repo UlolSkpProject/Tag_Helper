@@ -25,7 +25,7 @@ module TagApplier
         @tag_gateway.modeling_floor_name_formatter = @modeling_floor_name_formatter
       end
       @tag_gateway.rm_floor_name_formatter = @rm_floor_name_formatter if @tag_gateway.respond_to?(:rm_floor_name_formatter=)
-      @catalog = @repository.load(rule_file: selected_rule_file)
+      @catalog = @repository.load
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
       @apply_service = Services::TagApplyService.new(@tag_gateway)
@@ -58,7 +58,7 @@ module TagApplier
         settings: settings_payload,
         selection: selection,
         major_categories: @catalog.major_categories(current_division),
-        minor_categories: @catalog.minor_categories(current_division, selection[:major_code]),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
         resolution: result
@@ -68,11 +68,12 @@ module TagApplier
     def settings_payload
       settings = @settings_store.settings
       settings.merge(
+        division: current_division,
         available_divisions: @repository.available_divisions,
         catalog_admin: catalog_admin_payload
       )
     rescue StandardError => e
-      @settings_store.settings.merge(available_divisions: [], rule_error: e.message)
+      @settings_store.settings.merge(division: '', available_divisions: [], rule_error: e.message)
     end
 
     def save_settings(payload)
@@ -99,27 +100,6 @@ module TagApplier
         message: "TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
         result: result
       }
-    rescue StandardError => e
-      { ok: false, message: e.message }
-    end
-
-    def save_user_division(payload)
-      hash = symbolize_keys(payload)
-      @repository.user_catalog_store.save_division(hash[:division])
-      reload
-      refresh_apply_dialog(apply_payload(use_last_selection: false))
-      { ok: true, payload: settings_payload }
-    rescue StandardError => e
-      { ok: false, message: e.message }
-    end
-
-    def delete_user_division(payload)
-      hash = symbolize_keys(payload)
-      @repository.user_catalog_store.delete_division(hash[:division])
-      @settings_store.save_settings(@settings_store.settings.merge(division: Infrastructure::SettingsStore::DEFAULTS[:division])) if current_division == hash[:division].to_s
-      reload
-      refresh_apply_dialog(apply_payload(use_last_selection: false))
-      { ok: true, payload: settings_payload }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -154,18 +134,16 @@ module TagApplier
       preview = Services::CatalogImportService.new(effective_catalog_categories).preview(
         hash[:rows],
         source: hash[:source],
-        filename: hash[:filename],
-        mode: hash[:mode]
+        filename: hash[:filename]
       )
       token = nil
       if preview[:can_apply]
         token = SecureRandom.hex(12)
-        categories = preview[:mode] == 'replace' ? preview[:replacement_categories] : preview[:changes]
-        @pending_catalog_imports = { token => { mode: preview[:mode], categories: categories } }
+        @pending_catalog_imports = { token => { categories: preview[:changes] } }
       else
         @pending_catalog_imports = {}
       end
-      public_preview = preview.reject { |key, _value| %i[changes replacement_categories].include?(key) }
+      public_preview = preview.reject { |key, _value| key == :changes }
       public_preview[:token] = token
       { ok: true, preview: public_preview }
     rescue StandardError => e
@@ -179,17 +157,12 @@ module TagApplier
       return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless pending
 
       categories = pending[:categories]
-      if pending[:mode] == 'replace'
-        @repository.user_catalog_store.replace_categories(categories)
-      else
-        @repository.user_catalog_store.merge_categories(categories)
-      end
+      @repository.user_catalog_store.merge_categories(categories)
       ensure_current_division_available
       reload
       next_payload = settings_payload
       refresh_apply_dialog(apply_payload(use_last_selection: false))
-      action = pending[:mode] == 'replace' ? '전체 교체했습니다' : '병합했습니다'
-      { ok: true, message: "분류 #{categories.length}개를 #{action}.", payload: next_payload }
+      { ok: true, message: "분류 #{categories.length}개를 추가·수정했습니다.", payload: next_payload }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -237,7 +210,7 @@ module TagApplier
         settings: settings_payload,
         selection: selection,
         major_categories: @catalog.major_categories(current_division),
-        minor_categories: @catalog.minor_categories(current_division, selection[:major_code]),
+        minor_categories: @catalog.minor_categories(current_division, selection[:major_category]),
         category_detail: category_detail(selection),
         floors: @floor_catalog.floors,
         resolution: resolve_selection(query_hash_from_selection(selection))
@@ -276,7 +249,9 @@ module TagApplier
     private
 
     def current_division
-      @settings_store.settings[:division].to_s
+      divisions = @repository.available_divisions
+      stored = @settings_store.settings[:division].to_s
+      divisions.include?(stored) ? stored : divisions.first.to_s
     end
 
     def root_group_name
@@ -302,25 +277,6 @@ module TagApplier
       )
     end
 
-    def selected_rule_file
-      valid_rule_file(@repository.division_to_rule_file(current_division))
-    end
-
-    def valid_rule_file(rule_file)
-      files = @repository.rule_files
-      value = rule_file.to_s.strip
-      return value if rule_file_valid?(value)
-
-      default = Repository::TagCatalogRepository::DEFAULT_RULE_FILE
-      files.include?(default) ? default : files.first.to_s
-    end
-
-    def rule_file_valid?(rule_file)
-      !rule_file.to_s.empty? && @repository.rule_path(rule_file)
-    rescue StandardError
-      false
-    end
-
     def refresh_floor_catalog
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
     end
@@ -340,7 +296,8 @@ module TagApplier
     def normalize_selection(selection)
       division = current_division
       major_categories = @catalog.major_categories(division)
-      major = valid_or_first_major_code(selection[:major_code], selection[:major_category], major_categories)
+      major = valid_or_first_major_category(selection[:major_category], selection[:major_code], major_categories)
+      major_code = @catalog.major_code_for_category(division, major)
       minor_categories = @catalog.minor_categories(division, major)
       minor = valid_or_first(selection[:minor_category], minor_categories)
       default_floor = default_floor(selection[:floor])
@@ -349,8 +306,8 @@ module TagApplier
 
       {
         division: division,
-        major_code: major,
-        major_category: @catalog.major_category_name(major),
+        major_code: major_code,
+        major_category: major,
         minor_category: minor,
         floor: default_floor,
         from_floor: default_from_floor,
@@ -385,10 +342,12 @@ module TagApplier
 
     def build_query(hash)
       hash[:division] = current_division if hash[:division].to_s.empty?
-      major_code = hash[:major_code].to_s
-      major_code = @catalog.major_code_for_category(hash[:division], hash[:major_category]) if major_code.empty?
-      major_category = @catalog.major_category_name(major_code)
-      detail = @catalog.category_detail(hash[:division], major_code, hash[:minor_category])
+      major_category = hash[:major_category].to_s
+      if major_category.empty?
+        major_category = @catalog.major_category_name(hash[:major_code], hash[:division])
+      end
+      major_code = @catalog.major_code_for_category(hash[:division], major_category)
+      detail = @catalog.category_detail(hash[:division], major_category, hash[:minor_category])
       floor_selection = if detail[:floor_scope] == Domain::TagCatalog::FLOOR_SCOPE_SPAN
                           Domain::FloorSelection.range(
                             hash[:from_floor],
@@ -426,7 +385,7 @@ module TagApplier
     def category_detail(selection)
       @catalog.category_detail(
         current_division,
-        selection[:major_code],
+        selection[:major_category],
         selection[:minor_category]
       )
     end
@@ -445,28 +404,19 @@ module TagApplier
     end
 
     def catalog_admin_payload
-      base_keys = {}
-      base_source = @repository.user_catalog_store.replace_base? ? [] : @repository.base_categories
-      base_categories = base_source.map do |category|
-        key = category_admin_key(category)
-        base_keys[key] = true
-        category.merge(source: 'base', editable: false)
-      end
       user_categories = @repository.user_categories.map do |category|
-        category.merge(source: base_keys[category_admin_key(category)] ? 'override' : 'user', editable: true)
+        category.merge(source: 'user', editable: true)
       end
       {
         data_path: @repository.user_catalog_store.path,
-        replace_base: @repository.user_catalog_store.replace_base?,
-        user_divisions: @repository.user_catalog_store.divisions,
-        categories: base_categories + user_categories
+        categories: user_categories
       }
     end
 
     def category_admin_key(category)
       [
         category[:division].to_s,
-        category[:major_code].to_s,
+        category[:major_category].to_s,
         category[:minor_category].to_s
       ].join("\u0000")
     end
@@ -489,19 +439,19 @@ module TagApplier
       order.map { |key| merged[key] }
     end
 
-    def valid_or_first_major_code(value, legacy_value, candidates)
-      codes = candidates.map { |candidate| major_option_code(candidate) }
+    def valid_or_first_major_category(value, legacy_code, candidates)
+      names = candidates.map { |candidate| major_option_value(candidate) }
       value = value.to_s
-      return value if codes.include?(value)
+      return value if names.include?(value)
 
-      legacy_code = @catalog.major_code_for_category(current_division, legacy_value)
-      return legacy_code if codes.include?(legacy_code)
+      legacy_name = @catalog.major_category_name(legacy_code, current_division)
+      return legacy_name if names.include?(legacy_name)
 
-      codes.first.to_s
+      names.first.to_s
     end
 
-    def major_option_code(candidate)
-      candidate.is_a?(Hash) ? candidate[:code].to_s : candidate.to_s
+    def major_option_value(candidate)
+      candidate.is_a?(Hash) ? candidate[:value].to_s : candidate.to_s
     end
 
     def valid_span_tag_codes

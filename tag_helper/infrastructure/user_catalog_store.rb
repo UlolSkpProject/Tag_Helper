@@ -5,8 +5,9 @@ require 'fileutils'
 module TagApplier
   module Infrastructure
     class UserCatalogStore
-      FILE_NAME = 'catalog_overrides.json'.freeze
-      VERSION = 2
+      FILE_NAME = 'catalog.json'.freeze
+      VERSION = 3
+      SKETCHUP_DATA_DIR = ['SketchUp', 'SketchUp 2026', 'SketchUp', 'SeoulSpace', 'TagHelper'].freeze
 
       def initialize(path: nil)
         @path = path || default_path
@@ -30,29 +31,6 @@ module TagApplier
 
       def categories
         data['categories']
-      end
-
-      def replace_base?
-        data['replace_base'] == true
-      end
-
-      def save_division(name)
-        value = utf8_string(name).strip
-        raise '구분 이름을 입력하세요.' if value.empty?
-
-        next_data = data
-        next_data['divisions'] = (Array(next_data['divisions']) + [value]).map(&:to_s).map(&:strip).reject(&:empty?).uniq
-        write_data(next_data)
-        next_data
-      end
-
-      def delete_division(name)
-        value = utf8_string(name).strip
-        next_data = data
-        next_data['divisions'] = Array(next_data['divisions']).reject { |division| division.to_s == value }
-        next_data['categories'] = Array(next_data['categories']).reject { |category| category['division'].to_s == value }
-        write_data(next_data)
-        next_data
       end
 
       def save_category(raw)
@@ -87,25 +65,11 @@ module TagApplier
         next_data
       end
 
-      def replace_categories(raw_categories)
-        categories = Array(raw_categories).map { |category| normalize_category(category) }
-        raise '전체 교체할 분류가 없습니다.' if categories.empty?
-
-        backup_current_file
-        next_data = {
-          'version' => VERSION,
-          'replace_base' => true,
-          'divisions' => categories.map { |category| category['division'] }.uniq,
-          'categories' => categories
-        }
-        write_data(next_data)
-        next_data
-      end
-
       def delete_category(raw)
         key = category_key(raw)
         next_data = data
         next_data['categories'] = Array(next_data['categories']).reject { |item| category_key(item) == key }
+        next_data['divisions'] = next_data['categories'].map { |category| category['division'].to_s }.reject(&:empty?).uniq
         write_data(next_data)
         next_data
       end
@@ -115,7 +79,7 @@ module TagApplier
       def default_path
         base = ENV['APPDATA'].to_s.strip
         base = File.join(Dir.home, 'AppData', 'Roaming') if base.empty?
-        File.join(base, 'TAG Helper', FILE_NAME)
+        File.join(base, *SKETCHUP_DATA_DIR, FILE_NAME)
       end
 
       def ensure_file
@@ -132,23 +96,9 @@ module TagApplier
         File.rename(tmp_path, @path)
       end
 
-      def backup_current_file
-        return unless File.exist?(@path)
-
-        timestamp = Time.now.strftime('%Y%m%d-%H%M%S')
-        backup_path = "#{@path}.backup-#{timestamp}"
-        suffix = 1
-        while File.exist?(backup_path)
-          backup_path = "#{@path}.backup-#{timestamp}-#{suffix}"
-          suffix += 1
-        end
-        FileUtils.cp(@path, backup_path)
-      end
-
       def empty_data
         {
           'version' => VERSION,
-          'replace_base' => false,
           'divisions' => [],
           'categories' => []
         }
@@ -158,7 +108,6 @@ module TagApplier
         hash = stringify_keys(raw)
         {
           'version' => VERSION,
-          'replace_base' => hash['replace_base'] == true,
           'divisions' => Array(hash['divisions']).map { |division| utf8_string(division).strip }.reject(&:empty?).uniq,
           'categories' => Array(hash['categories']).map { |category| normalize_category(category) }
         }
@@ -199,7 +148,7 @@ module TagApplier
         hash = stringify_keys(raw)
         [
           utf8_string(hash['division']).strip,
-          utf8_string(hash['major_code']).strip,
+          utf8_string(hash['major_category']).strip,
           utf8_string(hash['minor_category']).strip
         ].join("\u0000")
       end

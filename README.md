@@ -44,11 +44,6 @@ TagMagician/
     core.rb
     app.rb
 
-    data/
-      subway.json
-      public_building.json
-      shared.json
-
     repository/
       tag_catalog_repository.rb
 
@@ -162,57 +157,35 @@ Apply 화면은 모든 분류에 층 입력을 표시합니다. `floor_scope`가
 
 ## 분류 데이터
 
-기준 데이터는 다음 파일에서 관리합니다.
+번들된 기본 분류 데이터는 없습니다. 새 설치에서는 구분과 분류가 모두 빈 상태이며,
+Settings Modal의 `TAG 관리`에서 XLSX 파일을 가져와야 Apply 화면에 항목이 표시됩니다.
+
+가져온 분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
 
 ```text
-tag_helper/data/subway.json
-tag_helper/data/public_building.json
-tag_helper/data/shared.json
+%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json
 ```
 
-Settings Modal에서 구분을 선택하면 내부적으로 해당 구분 전용 JSON과 `shared.json`을 병합해 로드합니다.
-
-사용자가 Settings에서 추가한 구분/분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
-
-```text
-%APPDATA%/TAG Helper/catalog_overrides.json
-```
-
-이 파일은 extension 업데이트 대상이 아니므로 사용자가 추가한 분류가 업데이트 중 삭제되지 않습니다.
-사용자 분류가 기본 분류와 같은 `구분 + 대분류 코드 + 중분류 이름`을 가지면 사용자 분류가 우선 적용됩니다.
+이 파일은 extension 업데이트 대상이 아니므로 가져온 분류가 업데이트 중 삭제되지 않습니다.
 
 ### Excel 객체코드 관리
 
 Settings Modal의 `TAG 관리`에서 다음 작업을 할 수 있습니다.
 
 - `빈 템플릿`: Extension 전용 XLSX 열과 작성 안내를 내보냅니다.
-- `현재 목록 내보내기`: 기본 분류와 사용자 override가 반영된 현재 목록을 내보냅니다.
-- `Excel 가져오기`: Extension 전용 XLSX를 읽고 추가·수정·변경 없음·삭제·오류를 먼저 보여줍니다.
+- `현재 목록 내보내기`: 현재 등록된 분류 목록을 내보냅니다.
+- `Excel 가져오기`: Extension 전용 XLSX를 읽고 추가·수정·변경 없음·오류를 먼저 보여줍니다.
 - `원본 형식 변환`: 기존 객체코드표의 `3D 객체코드` 시트를 별도로 변환해 미리봅니다.
 
-가져오기의 기본 동작은 병합입니다. `구분 + 대분류 코드 + 중분류 이름`이 같은 행은
-사용자 override로 갱신하고, 새로운 행은 추가합니다. 가져오기 파일에 없는 기존 데이터는
-삭제하지 않습니다. 오류가 하나라도 있으면 병합 버튼이 비활성화됩니다.
-
-가져오기 방식을 `Excel 내용으로 전체 교체`로 선택하면 Excel에 없는 기존 분류를 삭제하고,
-번들된 기본 JSON 대신 가져온 목록만 실행 데이터로 사용합니다. 미리보기에서 삭제될 항목을
-따로 표시하며 적용 직전에 다시 확인합니다. 기존 사용자 데이터는 같은 폴더에
-`catalog_overrides.json.backup-YYYYMMDD-HHMMSS` 형식으로 자동 백업됩니다.
+가져오기는 추가·수정 방식입니다. `구분 + 대분류 이름 + 중분류 이름`이 같은 행은 갱신하고,
+새로운 행은 추가합니다. 가져오기 파일에 없는 기존 데이터는 삭제하지 않습니다.
+오류가 하나라도 있으면 적용 버튼이 비활성화됩니다.
 
 XLSX는 편집·교환 형식으로만 사용합니다. 적용 화면에서 사용하는 내부 데이터는 계속
-flat JSON이며, 병합 결과는 `%APPDATA%/TAG Helper/catalog_overrides.json`에 저장됩니다.
+flat JSON이며, 가져오기 결과는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json`에 저장됩니다.
 
-현재 지원 범위:
-
-구분:
-
-- 지하철
-- 공공시설건물
-
-공통 대분류:
-
-- 구조
-- 공간
+구분과 대분류는 XLSX에 작성한 값으로 생성됩니다. `구조`와 `공통` 구분은 모든 구분에서
+사용하는 공통 분류로 처리됩니다.
 
 `구조`와 `공간`은 구분 목록에 별도로 표시하지 않고, 모든 구분의 대분류에 공통으로 표시됩니다.
 
@@ -234,9 +207,9 @@ Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각
 설정 가능한 항목:
 
 - 테마: 시스템, 라이트, 다크
-- 구분: 지하철, 공공시설건물, 사용자 추가 구분
+- 구분: XLSX에서 가져온 구분
 - 그룹명 설정: 모델링/RM 최상위 그룹 이름과 각각의 지상층·지하층 이름 형식
-- 분류 관리: 사용자 구분 및 중분류 추가/수정/삭제
+- 분류 관리: XLSX 가져오기, 현재 목록 내보내기, 기존 항목 수정/삭제
 - 지상층 수
 - 지하층 수
 - 기본 층
@@ -256,7 +229,7 @@ Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각
 ```
 
 설정은 `Sketchup.write_default`로 저장되며 SketchUp 세션이 끝나도 유지됩니다.
-사용자 추가 분류는 `%APPDATA%/TAG Helper/catalog_overrides.json`에 별도로 저장됩니다.
+XLSX로 가져온 분류는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json`에 별도로 저장됩니다.
 
 ## 비고, 소방 POI 및 시설구분
 

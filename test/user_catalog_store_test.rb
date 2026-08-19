@@ -25,29 +25,71 @@ class UserCatalogStoreTest < Minitest::Test
     end
   end
 
-  def test_replace_uses_only_workbook_rows_and_backs_up_previous_data
+  def test_new_store_starts_with_no_divisions_or_categories
     Dir.mktmpdir('tag-applier-catalog') do |directory|
       path = File.join(directory, 'catalog.json')
       store = TagApplier::Infrastructure::UserCatalogStore.new(path: path)
-      store.save_category(category('기존', 'FC_01'))
 
-      result = store.replace_categories([category('교체', 'FC_09', division: '새 기준')])
+      assert_empty store.divisions
+      assert_empty store.categories
+    end
+  end
 
-      assert store.replace_base?
-      assert_equal ['새 기준'], result['divisions']
-      assert_equal ['교체'], result['categories'].map { |item| item['minor_category'] }
-      backups = Dir.children(directory).select { |name| name.start_with?('catalog.json.backup-') }
-      assert_equal 1, backups.length
+  def test_deleting_last_category_also_removes_its_division
+    Dir.mktmpdir('tag-applier-catalog') do |directory|
+      store = TagApplier::Infrastructure::UserCatalogStore.new(path: File.join(directory, 'catalog.json'))
+      item = category('삭제', 'FC_01')
+      store.merge_categories([item])
+
+      store.delete_category(item)
+
+      assert_empty store.divisions
+      assert_empty store.categories
+    end
+  end
+
+  def test_same_codes_and_minor_name_can_coexist_under_different_major_names
+    Dir.mktmpdir('tag-applier-catalog') do |directory|
+      store = TagApplier::Infrastructure::UserCatalogStore.new(path: File.join(directory, 'catalog.json'))
+
+      store.merge_categories([
+        category('공통 항목', 'FC_01', major_category: '중요시설', major_code: 'IP'),
+        category('공통 항목', 'FC_01', major_category: '이동시설', major_code: 'IP')
+      ])
+
+      assert_equal 2, store.categories.length
+    end
+  end
+
+  def test_default_path_uses_sketchup_seoul_space_directory
+    Dir.mktmpdir('tag-applier-appdata') do |directory|
+      previous_appdata = ENV['APPDATA']
+      ENV['APPDATA'] = directory
+
+      store = TagApplier::Infrastructure::UserCatalogStore.new
+
+      assert_equal File.join(
+        directory,
+        'SketchUp',
+        'SketchUp 2026',
+        'SketchUp',
+        'SeoulSpace',
+        'TagHelper',
+        'catalog.json'
+      ), store.path
+      assert_empty store.categories
+    ensure
+      ENV['APPDATA'] = previous_appdata
     end
   end
 
   private
 
-  def category(minor_category, minor_code, division: '지하철')
+  def category(minor_category, minor_code, division: '지하철', major_category: '방재시설', major_code: 'FF')
     {
       division: division,
-      major_category: '방재시설',
-      major_code: 'FF',
+      major_category: major_category,
+      major_code: major_code,
       minor_category: minor_category,
       minor_code: minor_code,
       floor_scope: 'single',

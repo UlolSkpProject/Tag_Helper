@@ -14,6 +14,14 @@ module TagApplier
       end
 
       def resolve(query)
+        if @catalog.categories.empty?
+          return Result.new(
+            status: :none,
+            candidates: [],
+            message: '등록된 TAG 데이터가 없습니다. 설정에서 Excel 파일을 가져오세요.'
+          )
+        end
+
         candidates = @catalog.find(query)
 
         case candidates.length
