@@ -74,6 +74,7 @@ class TagCatalogMajorCategoryTest < Minitest::Test
     assert_equal 'IP', result.first.major_code
     assert_equal '중요시설', result.first.major_category
     assert_equal '지하철_이동시설', result.first.folder
+    assert_equal '계단 RM', result.first.rm_outliner_name
   end
 
   def test_door_space_is_selected_under_structure_but_keeps_rm_tag_code

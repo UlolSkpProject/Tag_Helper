@@ -1,5 +1,7 @@
 # encoding: UTF-8
 
+require_relative 'tag_color_policy'
+
 module TagApplier
   module Domain
     class TagCatalog
@@ -17,6 +19,7 @@ module TagApplier
       def initialize(folders: [], categories: [])
         @folders = folders
         @categories = categories
+        @color_policy = TagColorPolicy.new
       end
 
       def divisions
@@ -102,7 +105,11 @@ module TagApplier
           Domain::TagEntry.new(
             name: generated_tag_name(query, category, minor_code),
             folder: generated_folder(query, category),
-            color: '',
+            color: @color_policy.color_for(
+              classification_code: color_classification_code(category, minor_code),
+              floor_codes: query.floor_prefix.scan(/[FB]\d{2}/),
+              achromatic: TagColorPolicy.achromatic_minor_category?(category[:minor_category])
+            ),
             visible: true,
             used: true,
             division: query.division,
@@ -182,6 +189,16 @@ module TagApplier
 
           seen[name] = true
         end
+      end
+
+      def color_classification_code(category, resolved_minor_code)
+        major_code = category[:major_code].to_s
+        minor_code = if category[:editable_facility_code_suffix] == true
+                       category[:minor_code].to_s.sub(/\d+\z/, '')
+                     else
+                       resolved_minor_code.to_s
+                     end
+        "#{major_code}_#{minor_code}"
       end
 
       def resolved_minor_code(category, query)

@@ -29,6 +29,7 @@ module TagApplier
       @floor_catalog = Domain::FloorCatalog.new(@settings_store.floors)
       @resolver = Services::TagResolver.new(@catalog)
       @apply_service = Services::TagApplyService.new(@tag_gateway)
+      @recolor_service = Services::TagRecolorService.new(@tag_gateway, @catalog)
     end
 
     def show_apply_dialog
@@ -104,6 +105,17 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def recolor_all_tags
+      result = @recolor_service.recolor_all
+      {
+        ok: result[:failed].zero?,
+        message: "TAG #{result[:updated]}개 색상 변경, #{result[:unchanged]}개 유지",
+        result: result
+      }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def save_user_category(payload)
       @repository.user_catalog_store.save_category(payload)
       reload
@@ -131,7 +143,7 @@ module TagApplier
 
     def preview_catalog_import(payload)
       hash = symbolize_keys(payload)
-      preview = Services::CatalogImportService.new(effective_catalog_categories).preview(
+      preview = Services::CatalogImportService.new([]).preview(
         hash[:rows],
         source: hash[:source],
         filename: hash[:filename]
@@ -139,11 +151,11 @@ module TagApplier
       token = nil
       if preview[:can_apply]
         token = SecureRandom.hex(12)
-        @pending_catalog_imports = { token => { categories: preview[:changes] } }
+        @pending_catalog_imports = { token => { categories: preview[:categories] } }
       else
         @pending_catalog_imports = {}
       end
-      public_preview = preview.reject { |key, _value| key == :changes }
+      public_preview = preview.reject { |key, _value| key == :categories }
       public_preview[:token] = token
       { ok: true, preview: public_preview }
     rescue StandardError => e
@@ -157,12 +169,12 @@ module TagApplier
       return { ok: false, message: '가져오기 미리보기가 만료되었습니다. 파일을 다시 선택하세요.' } unless pending
 
       categories = pending[:categories]
-      @repository.user_catalog_store.merge_categories(categories)
+      @repository.user_catalog_store.replace_categories(categories)
       ensure_current_division_available
       reload
       next_payload = settings_payload
       refresh_apply_dialog(apply_payload(use_last_selection: false))
-      { ok: true, message: "분류 #{categories.length}개를 추가·수정했습니다.", payload: next_payload }
+      { ok: true, message: "분류 목록을 #{categories.length}개 항목으로 전체 교체했습니다.", payload: next_payload }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
@@ -413,30 +425,11 @@ module TagApplier
       }
     end
 
-    def category_admin_key(category)
-      [
-        category[:division].to_s,
-        category[:major_category].to_s,
-        category[:minor_category].to_s
-      ].join("\u0000")
-    end
-
     def ensure_current_division_available
       divisions = @repository.available_divisions
       return if divisions.empty? || divisions.include?(current_division)
 
       @settings_store.save_division(divisions.first)
-    end
-
-    def effective_catalog_categories
-      merged = {}
-      order = []
-      catalog_admin_payload[:categories].each do |category|
-        key = category_admin_key(category)
-        order << key unless merged.key?(key)
-        merged[key] = category
-      end
-      order.map { |key| merged[key] }
     end
 
     def valid_or_first_major_category(value, legacy_code, candidates)
@@ -503,7 +496,7 @@ module TagApplier
       [
         rm_root_group_name,
         floor_label,
-        "#{entry.minor_category} RM"
+        entry.rm_outliner_name
       ].map { |part| part.to_s.strip }.reject(&:empty?).join('/')
     end
 

@@ -10,6 +10,7 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 ## 주요 기능
 
 - SketchUp `HtmlDialog` 기반 Apply Tag UI
+- SketchUp `TAG Helper` 툴바 버튼에서 실행
 - 우클릭 컨텍스트 메뉴에서 실행
 - 객체코드표 기반 TAG 후보 자동 계산
 - 분류별 단일 층/층 범위 선택
@@ -19,16 +20,18 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 - 지상층/지하층 수 기반 층 목록 생성
 - 라이트/다크/시스템 테마 설정
 - Extension 전용 XLSX 템플릿 및 현재 객체코드표 내보내기
-- XLSX 가져오기 전 추가·수정·오류 미리보기와 기존 데이터 병합
-- 기존 배포 객체코드표의 원본 형식 변환
+- XLSX 가져오기 전 전체 교체 내용과 오류 미리보기
 - SketchUp Tag 및 Tag Folder 생성/재사용
 
-## 실행 메뉴
+## 실행
+
+SketchUp의 `TAG Helper` 툴바에서 버튼을 누르면 Apply Tag 창이 열립니다.
+툴바가 보이지 않으면 `보기 > 도구 모음 > TAG Helper`에서 표시합니다.
 
 SketchUp에서 Group 또는 Component Instance를 선택한 뒤 우클릭합니다.
 
 ```text
-TAG Applier > Apply Tag
+TAG Helper > Apply Tag
 ```
 
 현재 `Extensions` 메뉴에는 TAG Applier 항목을 등록하지 않습니다.
@@ -135,6 +138,21 @@ F01F01_IP_RM_17
 B01B07_IP_RM_05
 ```
 
+TAG 색상은 분류 코드에 따라 결정되며 무작위로 생성되지 않습니다. 같은 분류는 같은 색상 계열을
+사용하고, 층이 달라질 때는 채도만 조금씩 달라집니다.
+
+### Ruby 공개 API
+
+현재 모델의 태그 중 TAG Helper 명명 규칙과 현재 객체코드표에 모두 일치하는 태그만 찾아
+색상을 다시 지정할 수 있습니다. UI에는 이 기능을 노출하지 않습니다.
+
+```ruby
+TagApplier.recolor_all_tags
+```
+
+결과에는 탐색 수(`scanned`), 정책 일치 수(`matched`), 변경 수(`updated`), 유지 수(`unchanged`),
+실패 수(`failed`)가 포함됩니다.
+
 ### 층 prefix
 
 `floor_scope`가 `single`인 분류는 단일 층을 사용합니다.
@@ -174,11 +192,12 @@ Settings Modal의 `TAG 관리`에서 다음 작업을 할 수 있습니다.
 
 - `빈 템플릿`: Extension 전용 XLSX 열과 작성 안내를 내보냅니다.
 - `현재 목록 내보내기`: 현재 등록된 분류 목록을 내보냅니다.
-- `Excel 가져오기`: Extension 전용 XLSX를 읽고 추가·수정·변경 없음·오류를 먼저 보여줍니다.
-- `원본 형식 변환`: 기존 객체코드표의 `3D 객체코드` 시트를 별도로 변환해 미리봅니다.
+- `Excel 가져오기`: 첫 번째 시트의 1행 형식을 확인하고 전체 교체할 분류와 오류를 먼저 보여줍니다.
 
-가져오기는 추가·수정 방식입니다. `구분 + 대분류 이름 + 중분류 이름`이 같은 행은 갱신하고,
-새로운 행은 추가합니다. 가져오기 파일에 없는 기존 데이터는 삭제하지 않습니다.
+가져오기는 전체 교체 방식입니다. 기존 분류는 모두 삭제되고 XLSX의 데이터 행만 새로 저장됩니다.
+1행만 있는 빈 템플릿을 가져오면 등록된 분류도 모두 비워집니다. 올바른 형식은 첫 번째 시트의
+1행이 `구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고`
+순서와 정확히 일치하는지로 판단합니다.
 오류가 하나라도 있으면 적용 버튼이 비활성화됩니다.
 
 XLSX는 편집·교환 형식으로만 사용합니다. 적용 화면에서 사용하는 내부 데이터는 계속
@@ -303,4 +322,4 @@ Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
 
 SketchUp에서 이미 등록된 메뉴 항목은 같은 세션 안에서 즉시 제거되지 않을 수 있습니다.
 
-현재 코드 기준으로 TAG Applier는 `Extensions` 메뉴에 등록하지 않고, 우클릭 컨텍스트 메뉴만 등록합니다.
+현재 코드 기준으로 TAG Helper는 툴바와 우클릭 컨텍스트 메뉴에 등록하며, `Extensions` 메뉴에는 등록하지 않습니다.

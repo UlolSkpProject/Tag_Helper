@@ -42,25 +42,11 @@ module TagApplier
         next_data
       end
 
-      def merge_categories(raw_categories)
+      def replace_categories(raw_categories)
         categories = Array(raw_categories).map { |category| normalize_category(category) }
-        next_data = data
-        merged = {}
-        order = []
-        Array(next_data['categories']).each do |category|
-          key = category_key(category)
-          order << key unless merged.key?(key)
-          merged[key] = category
-        end
-        categories.each do |category|
-          key = category_key(category)
-          order << key unless merged.key?(key)
-          merged[key] = category
-        end
-        next_data['categories'] = order.map { |key| merged[key] }
-        next_data['divisions'] = (
-          Array(next_data['divisions']) + categories.map { |category| category['division'] }
-        ).map(&:to_s).map(&:strip).reject(&:empty?).uniq
+        next_data = empty_data
+        next_data['categories'] = categories
+        next_data['divisions'] = categories.map { |category| category['division'] }.reject(&:empty?).uniq
         write_data(next_data)
         next_data
       end

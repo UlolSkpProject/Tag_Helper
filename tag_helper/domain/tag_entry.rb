@@ -55,6 +55,10 @@ module TagApplier
         minor_category
       end
 
+      def rm_outliner_name
+        "#{minor_category.gsub('(공간)', '').strip} RM"
+      end
+
       def outliner_floor_name
         floor = floor_code
         return '' unless floor

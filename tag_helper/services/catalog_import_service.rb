@@ -4,20 +4,8 @@ module TagApplier
   module Services
     class CatalogImportService
       FLOOR_SCOPES = %w[single span].freeze
-      COMPARISON_KEYS = %i[
-        division
-        major_category
-        major_code
-        minor_category
-        minor_code
-        floor_scope
-        editable_facility_code_suffix
-        fire_poi
-        remarks
-      ].freeze
 
-      def initialize(current_categories)
-        @current_categories = Array(current_categories).map { |category| normalize_existing(category) }
+      def initialize(_legacy_current_categories = nil)
       end
 
       def preview(rows, source: 'template', filename: '')
@@ -26,24 +14,14 @@ module TagApplier
         end
         validate_duplicate_import_keys(entries)
 
-        current_by_key = @current_categories.each_with_object({}) do |category, memo|
-          memo[category_key(category)] = category
-        end
-
-        changes = []
+        categories = []
         result_rows = entries.map do |entry|
           category = entry[:category]
-          existing = category && current_by_key[category_key(category)]
           status = if entry[:errors].any?
                      'error'
-                   elsif existing.nil?
-                     changes << category
-                     'add'
-                   elsif categories_equal?(existing, category)
-                     'unchanged'
                    else
-                     changes << category
-                     'update'
+                     categories << category
+                     'ready'
                    end
 
           {
@@ -60,14 +38,14 @@ module TagApplier
         end
 
         summary = result_rows.group_by { |row| row[:status] }.transform_values(&:length)
-        %w[add update unchanged error].each { |status| summary[status] ||= 0 }
+        %w[ready error].each { |status| summary[status] ||= 0 }
         {
           source: source.to_s,
           filename: filename.to_s,
           summary: summary,
           rows: result_rows,
-          changes: changes,
-          can_apply: summary['error'].zero? && changes.any?
+          categories: categories,
+          can_apply: summary['error'].zero?
         }
       end
 
@@ -120,25 +98,6 @@ module TagApplier
         end
       end
 
-      def normalize_existing(raw)
-        hash = symbolize_keys(raw)
-        {
-          division: utf8_string(hash[:division]).strip,
-          major_category: utf8_string(hash[:major_category]).strip,
-          major_code: utf8_string(hash[:major_code]).strip.upcase,
-          minor_category: utf8_string(hash[:minor_category]).strip,
-          minor_code: utf8_string(hash[:minor_code]).strip.upcase,
-          floor_scope: FLOOR_SCOPES.include?(hash[:floor_scope].to_s) ? hash[:floor_scope].to_s : 'single',
-          editable_facility_code_suffix: hash[:editable_facility_code_suffix] == true,
-          fire_poi: hash[:fire_poi] == true,
-          remarks: normalize_remarks(hash[:remarks])
-        }
-      end
-
-      def categories_equal?(left, right)
-        COMPARISON_KEYS.all? { |key| left[key] == right[key] }
-      end
-
       def category_key(category)
         [category[:division], category[:major_category], category[:minor_category]].join("\u0000")
       end
@@ -175,10 +134,6 @@ module TagApplier
 
       def stringify_keys(hash)
         (hash || {}).each_with_object({}) { |(key, value), memo| memo[key.to_s] = value }
-      end
-
-      def symbolize_keys(hash)
-        (hash || {}).each_with_object({}) { |(key, value), memo| memo[key.to_sym] = value }
       end
 
       def utf8_string(value)

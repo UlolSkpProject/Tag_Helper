@@ -17,11 +17,17 @@ class OutlinerPreviewTest < Minitest::Test
     def rm_space?
       rm == true
     end
+
+    def rm_outliner_name
+      "#{minor_category.gsub('(공간)', '').strip} RM"
+    end
   end
 
   class FakeGateway
+    attr_writer :target_preview
+
     def outliner_target_preview(_entry, _tag_name)
-      { type: 'group', solid: false, container: true }
+      @target_preview || { type: 'group', solid: false, container: true }
     end
 
     def tag_preview_color(_name, _fallback)
@@ -64,6 +70,33 @@ class OutlinerPreviewTest < Minitest::Test
     assert_equal 'B06B06_ET_RM_02', nodes[2][:tag][:name]
     assert_nil nodes[3][:tag]
     assert nodes[4][:solid]
+  end
+
+  def test_single_rm_solid_is_the_tagged_preview_target
+    app = TagApplier::App.allocate
+    gateway = FakeGateway.new
+    gateway.target_preview = { type: 'group', solid: true, container: false }
+    app.instance_variable_set(:@tag_gateway, gateway)
+    app.instance_variable_set(:@settings_store, FakeSettingsStore.new({ root_group_name: '모델링', rm_root_group_name: 'RM' }))
+    app.instance_variable_set(:@modeling_floor_name_formatter, ->(floor) { floor })
+    app.instance_variable_set(:@rm_floor_name_formatter, ->(_floor) { '지하 1층 RM' })
+    entry = FakeEntry.new(
+      name: 'B01F01_IP_RM_05',
+      color: '#7c3aed',
+      minor_category: '계단(공간)',
+      floor_code: 'B01',
+      rm: true
+    )
+
+    nodes = app.send(
+      :outliner_nodes,
+      entry,
+      [{ name: '계단 솔리드', type: 'group', solid: true }]
+    )
+
+    assert_equal ['RM', '지하 1층 RM', '계단 RM'], nodes.map { |node| node[:name] }
+    assert_equal 'B01F01_IP_RM_05', nodes.last[:tag][:name]
+    assert nodes.last[:solid]
   end
 
   def test_empty_group_uses_visible_fallback_name

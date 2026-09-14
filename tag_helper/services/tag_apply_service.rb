@@ -19,7 +19,7 @@ module TagApplier
             name: tag_entry.name,
             folder: tag_entry.folder,
             color: tag_entry.color,
-            update_existing_color: false
+            update_existing_color: true
           )
           force_container = entities.length > 1
           entities.each do |entity|

@@ -22,10 +22,10 @@ module TagApplier
 
       def outliner_target_preview(tag_entry, tag_name)
         entities = selected_entities
-        return { type: 'group', solid: false, container: true } if tag_entry.rm_space? || entities.length != 1
+        return { type: 'group', solid: false, container: true } if entities.length != 1
 
         entity = entities.first
-        return { type: 'group', solid: false, container: true } unless direct_modeling_target?(entity, tag_entry, tag_name)
+        return { type: 'group', solid: false, container: true } unless direct_outliner_target?(entity, tag_entry, tag_name)
 
         entity_preview(entity).merge(container: false)
       rescue StandardError
@@ -76,7 +76,13 @@ module TagApplier
       def apply_outliner(entity, tag_entry, tag, force_container: false)
         source_world_transform = entity_world_transformation(entity)
         if tag_entry.rm_space?
-          apply_outliner_rm(entity, tag_entry, tag, source_world_transform)
+          apply_outliner_rm(
+            entity,
+            tag_entry,
+            tag,
+            source_world_transform,
+            force_container: force_container
+          )
         else
           apply_outliner_modeling(
             entity,
@@ -119,6 +125,36 @@ module TagApplier
         result
       end
 
+      def recolor_tags
+        result = { scanned: 0, matched: 0, updated: 0, unchanged: 0, failed: 0 }
+
+        transaction('Recolor TAGs') do
+          layers.to_a.each do |tag|
+            result[:scanned] += 1
+            name = tag.respond_to?(:name) ? tag.name.to_s : ''
+            target_color = yield(name)
+            next if target_color.to_s.empty?
+
+            result[:matched] += 1
+            if tag_color_hex(tag) == normalized_color_hex(target_color)
+              result[:unchanged] += 1
+              next
+            end
+
+            apply_color(tag, target_color)
+            if tag_color_hex(tag) == normalized_color_hex(target_color)
+              result[:updated] += 1
+            else
+              result[:failed] += 1
+            end
+          rescue StandardError
+            result[:failed] += 1
+          end
+        end
+
+        result
+      end
+
       private
 
       def entity_preview(entity)
@@ -137,14 +173,18 @@ module TagApplier
         { name: '그룹', type: 'group', solid: false }
       end
 
-      def direct_modeling_target?(entity, tag_entry, tag_name)
-        parent_group = find_modeling_parent_group(tag_entry)
+      def direct_outliner_target?(entity, tag_entry, tag_name)
+        parent_group = if tag_entry.rm_space?
+                         find_rm_parent_group(tag_entry)
+                       else
+                         find_modeling_parent_group(tag_entry)
+                       end
         return true unless parent_group
 
         tag = layers[tag_name.to_s]
         return true unless tag
 
-        bucket_name = tag_entry.outliner_level3_name
+        bucket_name = tag_entry.rm_space? ? rm_bucket_name(tag_entry) : tag_entry.outliner_level3_name
         container = find_outliner_container(parent_group.entities, bucket_name, tag)
         if container
           return false if container == entity
@@ -170,6 +210,15 @@ module TagApplier
         return floor unless tag_entry.fire_poi?
 
         find_named_group(floor.entities, tag_entry.outliner_level2_name)
+      end
+
+      def find_rm_parent_group(tag_entry)
+        root = find_named_group(model.entities, rm_root_group_name)
+        return nil unless root
+
+        floor_label = rm_floor_name(tag_entry)
+        floor_label = '미분류' if floor_label.empty?
+        find_named_group(root.entities, floor_label)
       end
 
       def find_named_group(entities, name)
@@ -347,7 +396,13 @@ module TagApplier
         solid
       end
 
-      def apply_outliner_rm(entity, tag_entry, tag, source_world_transform)
+      def apply_outliner_rm(
+        entity,
+        tag_entry,
+        tag,
+        source_world_transform,
+        force_container: false
+      )
         root = find_or_create_group(model.entities, rm_root_group_name)
         untag(root)
 
@@ -359,23 +414,52 @@ module TagApplier
         )
         untag(floor_group)
 
-        space_group = find_or_create_group(
+        bucket_name = rm_bucket_name(tag_entry)
+        migrate_rm_bucket_names(
           floor_group.entities,
-          "#{tag_entry.minor_category} RM"
+          "#{tag_entry.minor_category} RM",
+          bucket_name
         )
-        untag(space_group)
-        apply_tag(space_group, tag)
-        space_world_transform = instance_path_transformation([root, floor_group, space_group])
-
-        solid = place_entity_under(
+        mark_legacy_rm_container(floor_group.entities, bucket_name, tag)
+        floor_world_transform = instance_path_transformation([root, floor_group])
+        place_entity_in_tag_bucket(
           entity,
-          space_group.entities,
-          entity_name(entity),
-          space_world_transform,
-          source_world_transform
+          floor_group,
+          bucket_name,
+          tag,
+          floor_world_transform,
+          source_world_transform,
+          force_container: force_container
         )
-        untag(solid)
-        solid
+      end
+
+      def rm_bucket_name(tag_entry)
+        tag_entry.rm_outliner_name
+      end
+
+      def migrate_rm_bucket_names(entities, old_name, new_name)
+        old_name = old_name.to_s.strip
+        new_name = new_name.to_s.strip
+        return if old_name == new_name
+
+        outliner_instances(entities).each do |entity|
+          rename_entity(entity, new_name) if entity_name(entity) == old_name
+        end
+      end
+
+      def mark_legacy_rm_container(entities, bucket_name, tag)
+        candidate = entities.grep(Sketchup::Group).find do |group|
+          entity_name(group) == bucket_name.to_s.strip &&
+            entity_tag(group) == tag &&
+            outliner_role(group).empty?
+        end
+        return unless candidate
+
+        if candidate.entities.to_a.empty?
+          erase_entity(candidate)
+        else
+          mark_outliner_role(candidate, OUTLINER_CONTAINER_ROLE)
+        end
       end
 
       def ensure_modeling_parent_group(tag_entry)
@@ -700,6 +784,20 @@ module TagApplier
 
         hex = match[1]
         [hex[0, 2], hex[2, 2], hex[4, 2]].map { |part| part.to_i(16) }
+      end
+
+      def normalized_color_hex(color)
+        rgb = parse_color(color)
+        rgb && format('#%02X%02X%02X', *rgb)
+      end
+
+      def tag_color_hex(tag)
+        color = tag.respond_to?(:color) ? tag.color : nil
+        return nil unless color
+
+        format('#%02X%02X%02X', color.red, color.green, color.blue)
+      rescue StandardError
+        nil
       end
 
       def normalized_tag_name(name, order_policy, valid_codes: [], movement_codes: [])

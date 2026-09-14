@@ -12,12 +12,14 @@ module TagApplier
   require_relative 'domain/floor_selection'
   require_relative 'domain/tag_query'
   require_relative 'domain/tag_catalog'
+  require_relative 'domain/tag_color_policy'
   require_relative 'infrastructure/user_catalog_store'
   require_relative 'repository/tag_catalog_repository'
   require_relative 'infrastructure/settings_store'
   require_relative 'infrastructure/sketchup_tag_gateway'
   require_relative 'services/tag_resolver'
   require_relative 'services/tag_apply_service'
+  require_relative 'services/tag_recolor_service'
   require_relative 'services/catalog_import_service'
   require_relative 'ui/tag_helper_dialog'
   require_relative 'ui/settings_dialog'
@@ -50,6 +52,33 @@ module TagApplier
       @context_menu_registered = true
     end
 
+    # Public Ruby API. Recolors only catalog-backed TAG Helper tags.
+    def recolor_all_tags
+      app.recolor_all_tags
+    end
+
+    def register_toolbar
+      return if @toolbar_registered
+
+      command = ::UI::Command.new('TAG Helper') { app.show_apply_dialog }
+      command.tooltip = 'TAG Helper'
+      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 TAG를 적용합니다.'
+
+      icon_path = File.join(__dir__, 'ui', 'assets', 'tag_helper.svg')
+      if File.file?(icon_path)
+        command.small_icon = icon_path
+        command.large_icon = icon_path
+      end
+
+      toolbar = ::UI::Toolbar.new('TAG Helper')
+      toolbar.add_item(command)
+      toolbar.restore
+
+      @toolbar_command = command
+      @toolbar = toolbar
+      @toolbar_registered = true
+    end
+
     def selected_group_or_component?
       return false unless defined?(Sketchup) && Sketchup.active_model
 
@@ -62,3 +91,4 @@ end
 
 TagApplier.reset_app!
 TagApplier.register_context_menu
+TagApplier.register_toolbar

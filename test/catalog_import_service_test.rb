@@ -5,34 +5,10 @@ require_relative '../tag_helper/services/catalog_import_service'
 
 class CatalogImportServiceTest < Minitest::Test
   def setup
-    @current = [
-      {
-        division: '지하철',
-        major_category: '이동시설',
-        major_code: 'MV',
-        minor_category: '에스컬레이터',
-        minor_code: 'FC_03',
-        floor_scope: 'span',
-        editable_facility_code_suffix: false,
-        fire_poi: false,
-        remarks: []
-      },
-      {
-        division: '지하철',
-        major_category: '이동시설',
-        major_code: 'MV',
-        minor_category: '엘리베이터',
-        minor_code: 'FC_04',
-        floor_scope: 'span',
-        editable_facility_code_suffix: false,
-        fire_poi: false,
-        remarks: []
-      }
-    ]
-    @service = TagApplier::Services::CatalogImportService.new(@current)
+    @service = TagApplier::Services::CatalogImportService.new
   end
 
-  def test_classifies_add_update_and_unchanged_rows
+  def test_marks_all_valid_rows_ready_for_full_replacement
     rows = [
       base_row.merge('minor_code' => 'FC_13'),
       base_row.merge('minor_category' => '엘리베이터', 'minor_code' => 'FC_04'),
@@ -41,9 +17,9 @@ class CatalogImportServiceTest < Minitest::Test
 
     result = @service.preview(rows, source: 'template', filename: 'catalog.xlsx')
 
-    assert_equal({ 'add' => 1, 'update' => 1, 'unchanged' => 1, 'error' => 0 }, result[:summary])
+    assert_equal({ 'ready' => 3, 'error' => 0 }, result[:summary])
     assert result[:can_apply]
-    assert_equal 2, result[:changes].length
+    assert_equal 3, result[:categories].length
   end
 
   def test_rejects_duplicate_identity_and_invalid_values
@@ -61,7 +37,7 @@ class CatalogImportServiceTest < Minitest::Test
     row = base_row.merge('minor_category' => '다른 이름')
     result = @service.preview([row])
 
-    assert_equal 'add', result[:rows][0][:status]
+    assert_equal 'ready', result[:rows][0][:status]
     assert result[:can_apply]
   end
 
@@ -69,7 +45,7 @@ class CatalogImportServiceTest < Minitest::Test
     row = base_row.merge('major_category' => '중요시설')
     result = @service.preview([row])
 
-    assert_equal 'add', result[:rows][0][:status]
+    assert_equal 'ready', result[:rows][0][:status]
     assert result[:can_apply]
   end
 
@@ -77,16 +53,33 @@ class CatalogImportServiceTest < Minitest::Test
     row = base_row.merge('major_code' => 'IP', 'minor_category' => '매표시설')
     result = @service.preview([row])
 
-    assert_equal 'add', result[:rows][0][:status]
+    assert_equal 'ready', result[:rows][0][:status]
     assert result[:can_apply]
   end
 
-  def test_unchanged_workbook_cannot_be_applied
+  def test_existing_matching_row_is_still_ready_for_full_replacement
     row = base_row.merge('minor_category' => '엘리베이터', 'minor_code' => 'FC_04')
     result = @service.preview([row])
 
-    assert_equal 1, result[:summary]['unchanged']
-    refute result[:can_apply]
+    assert_equal 1, result[:summary]['ready']
+    assert result[:can_apply]
+  end
+
+  def test_empty_workbook_can_be_applied_to_clear_catalog
+    result = @service.preview([])
+
+    assert_equal({ 'ready' => 0, 'error' => 0 }, result[:summary])
+    assert_empty result[:categories]
+    assert result[:can_apply]
+  end
+
+  def test_legacy_constructor_argument_is_accepted_but_ignored
+    service = TagApplier::Services::CatalogImportService.new([base_row])
+
+    result = service.preview([])
+
+    assert result[:can_apply]
+    assert_empty result[:categories]
   end
 
   private

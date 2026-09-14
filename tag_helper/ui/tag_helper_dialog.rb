@@ -307,7 +307,7 @@ select:focus, input:focus {
   background: var(--surface-card);
   padding: 6px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 31px;
   align-content: flex-start;
   gap: 5px;

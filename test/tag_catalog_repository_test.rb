@@ -23,7 +23,7 @@ class TagCatalogRepositoryTest < Minitest::Test
   def test_repository_loads_only_user_imported_categories
     Dir.mktmpdir('tag-applier-repository') do |directory|
       store = TagApplier::Infrastructure::UserCatalogStore.new(path: File.join(directory, 'catalog.json'))
-      store.merge_categories([category])
+      store.replace_categories([category])
       repository = TagApplier::Repository::TagCatalogRepository.new(user_catalog_store: store)
 
       assert_equal ['새 기준'], repository.available_divisions
