@@ -3,6 +3,34 @@
 require 'sketchup.rb'
 require 'json'
 
+unless defined?(SeoulSpacePluginsMenu)
+  module SeoulSpacePluginsMenu
+    def self.korean?
+      return false unless defined?(::Sketchup) && ::Sketchup.respond_to?(:get_locale)
+
+      ::Sketchup.get_locale.to_s.downcase.start_with?('ko')
+    end
+
+    def self.text(english, korean)
+      korean? ? korean : english
+    end
+
+    def self.menu
+      @menu ||= ::UI.menu('Extensions').add_submenu(
+        text('SeoulSpace Plugins', '서울시 공간구축사업 Plugins')
+      )
+    end
+
+    def self.add_group
+      target_menu = menu
+      target_menu.add_separator if @group_registered
+      result = yield(target_menu)
+      @group_registered = true
+      result
+    end
+  end
+end
+
 module TagApplier
   ROOT_PATH = File.expand_path('..', __dir__) unless const_defined?(:ROOT_PATH)
 
@@ -57,6 +85,16 @@ module TagApplier
       app.recolor_all_tags
     end
 
+    def register_menu
+      return if @menu_registered
+
+      label = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
+      SeoulSpacePluginsMenu.add_group do |menu|
+        menu.add_item(label) { app.show_apply_dialog }
+      end
+      @menu_registered = true
+    end
+
     def register_toolbar
       return if @toolbar_registered
 
@@ -91,4 +129,5 @@ end
 
 TagApplier.reset_app!
 TagApplier.register_context_menu
+TagApplier.register_menu
 TagApplier.register_toolbar
