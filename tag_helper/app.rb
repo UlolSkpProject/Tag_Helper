@@ -116,6 +116,24 @@ module TagApplier
       { ok: false, message: e.message }
     end
 
+    def organize_all_tag_folders
+      result = Services::TagFolderOrganizerService.new(
+        @tag_gateway,
+        @catalog,
+        current_division
+      ).organize_all
+      message = "TAG 폴더 #{result[:updated]}개 정리, #{result[:unchanged]}개 이미 정상"
+      message += ", #{result[:ambiguous]}개 판별 불가" if result[:ambiguous].positive?
+      message += ", #{result[:failed]}개 실패" if result[:failed].positive?
+      {
+        ok: result[:failed].zero?,
+        message: message,
+        result: result
+      }
+    rescue StandardError => e
+      { ok: false, message: e.message }
+    end
+
     def save_user_category(payload)
       @repository.user_catalog_store.save_category(payload)
       reload

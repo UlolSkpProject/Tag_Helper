@@ -83,6 +83,10 @@ module TagApplier
           result = @app.normalize_existing_tags
           execute("window.TagApplier.settingsNormalizeResult(#{JSON.generate(result)})")
         end
+        dlg.add_action_callback('organizeTagFolders') do
+          result = @app.organize_all_tag_folders
+          execute("window.TagApplier.settingsOrganizeFoldersResult(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('saveUserCategory') do |_context, json|
           result = @app.save_user_category(JSON.parse(json))
           execute("window.TagApplier.settingsCatalogResult(#{JSON.generate(result)})")
@@ -921,7 +925,7 @@ button.primary {
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
-  height: 390px;
+  height: 470px;
   max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -1256,6 +1260,11 @@ body.modal-open > .top-settings {
                 function settingsNormalizeResult(result) {
                   const api = settingsApi();
                   if (api && api.normalizeResult) api.normalizeResult(result || {});
+                }
+
+                function settingsOrganizeFoldersResult(result) {
+                  const api = settingsApi();
+                  if (api && api.organizeFoldersResult) api.organizeFoldersResult(result || {});
                 }
 
                 function settingsCatalogResult(result) {
@@ -1716,6 +1725,7 @@ body.modal-open > .top-settings {
                   settingsInit,
                   settingsSaveResult,
                   settingsNormalizeResult,
+                  settingsOrganizeFoldersResult,
                   settingsCatalogResult,
                   settingsImportPreviewResult,
                   settingsImportApplyResult,

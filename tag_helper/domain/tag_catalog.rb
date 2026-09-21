@@ -97,6 +97,20 @@ module TagApplier
         }
       end
 
+      def folder_candidates_for_code(division, actual_code)
+        selected_division = division.to_s
+        code = actual_code.to_s.strip.upcase
+        return [] if selected_division.empty? || code.empty?
+
+        categories.each_with_object([]) do |category, folders|
+          next unless global_category?(category) || category[:division].to_s == selected_division
+          next unless category_code_matches?(category, code)
+
+          folder = generated_folder_for_division(selected_division, category)
+          folders << folder unless folder.empty? || folders.include?(folder)
+        end
+      end
+
       private
 
       def generated_entries(query)
@@ -152,7 +166,24 @@ module TagApplier
       end
 
       def generated_folder(query, category)
-        [query.division, selection_major_category(category)].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
+        generated_folder_for_division(query.division, category)
+      end
+
+      def generated_folder_for_division(division, category)
+        [division, selection_major_category(category)].map(&:to_s).map(&:strip).reject(&:empty?).join('_')
+      end
+
+      def category_code_matches?(category, actual_code)
+        major_code = category[:major_code].to_s.strip.upcase
+        minor_code = category[:minor_code].to_s.strip.upcase
+        return false if major_code.empty? || minor_code.empty?
+
+        expected_code = "#{major_code}_#{minor_code}"
+        return true if actual_code == expected_code
+        return false unless category[:editable_facility_code_suffix] == true
+
+        suffix_match = expected_code.match(/\A(.+?)(\d+)\z/)
+        suffix_match && /\A#{Regexp.escape(suffix_match[1])}\d{2}\z/.match?(actual_code)
       end
 
       def global_category?(category)

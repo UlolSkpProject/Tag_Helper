@@ -52,6 +52,10 @@ module TagApplier
           result = @app.normalize_existing_tags
           execute("window.TagApplierSettings.normalizeResult(#{JSON.generate(result)})")
         end
+        dlg.add_action_callback('organizeTagFolders') do
+          result = @app.organize_all_tag_folders
+          execute("window.TagApplierSettings.organizeFoldersResult(#{JSON.generate(result)})")
+        end
         dlg.add_action_callback('saveUserCategory') do |_context, json|
           result = @app.save_user_category(JSON.parse(json))
           execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
@@ -793,6 +797,7 @@ module TagApplier
               #floorManager,
               #movementFloorOrderField,
               #normalizeExistingTagsField,
+              #organizeTagFoldersField,
               .section-divider { display: none; }
               body.settings-page-open > .field,
               body.settings-page-open > .settings-navigation,
@@ -801,6 +806,7 @@ module TagApplier
               }
               body.settings-page-catalog > #catalogManager,
               body.settings-page-catalog > #normalizeExistingTagsField,
+              body.settings-page-catalog > #organizeTagFoldersField,
               body.settings-page-group > #groupNameSettings,
               body.settings-page-floor > #floorManager,
               body.settings-page-floor > #movementFloorOrderField {
@@ -982,6 +988,10 @@ module TagApplier
             </div>
             <div id="normalizeExistingTagsField" class="field">
               <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
+            </div>
+            <div id="organizeTagFoldersField" class="field">
+              <button id="organizeTagFolders" class="secondary" type="button">TAG 폴더 일괄 정리</button>
+              <div class="hint">현재 구분과 객체코드표에 맞는 전체 TAG를 올바른 태그 폴더로 이동합니다.</div>
             </div>
             <div class="actions">
               <button id="save" type="button">저장</button>
@@ -1734,6 +1744,10 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
+                function organizeFoldersResult(result) {
+                  el("message").textContent = result.message || "";
+                }
+
                 function toggleSection(managerId, toggleId) {
                   const manager = el(managerId);
                   const expanded = manager.classList.toggle("collapsed") === false;
@@ -1808,6 +1822,10 @@ module TagApplier
                     const sketchup = bridge();
                     if (sketchup) sketchup.normalizeExistingTags();
                   });
+                  el("organizeTagFolders").addEventListener("click", () => {
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.organizeTagFolders();
+                  });
                   el("exportCatalogTemplate").addEventListener("click", () => {
                     requestWorkbookSave("TAG_Applier_빈_템플릿.xlsx", []);
                   });
@@ -1876,6 +1894,7 @@ module TagApplier
                   init,
                   saveResult,
                   normalizeResult,
+                  organizeFoldersResult,
                   catalogResult,
                   importPreviewResult,
                   importApplyResult,

@@ -155,6 +155,45 @@ module TagApplier
         result
       end
 
+      def organize_tag_folders
+        result = { scanned: 0, matched: 0, updated: 0, unchanged: 0, ambiguous: 0, failed: 0 }
+
+        transaction('Organize TAG Folders') do
+          layers.to_a.each do |tag|
+            result[:scanned] += 1
+            name = tag.respond_to?(:name) ? tag.name.to_s : ''
+            current_folder = tag_folder_name(tag)
+            resolution = yield(name, current_folder)
+            next unless resolution
+
+            if resolution[:status] == :ambiguous
+              result[:ambiguous] += 1
+              next
+            end
+
+            target_folder = resolution[:folder].to_s.strip
+            next if target_folder.empty?
+
+            result[:matched] += 1
+            if current_folder == target_folder
+              result[:unchanged] += 1
+              next
+            end
+
+            assign_folder(tag, target_folder)
+            if tag_folder_name(tag) == target_folder
+              result[:updated] += 1
+            else
+              result[:failed] += 1
+            end
+          rescue StandardError
+            result[:failed] += 1
+          end
+        end
+
+        result
+      end
+
       private
 
       def entity_preview(entity)
@@ -798,6 +837,13 @@ module TagApplier
         format('#%02X%02X%02X', color.red, color.green, color.blue)
       rescue StandardError
         nil
+      end
+
+      def tag_folder_name(tag)
+        folder = tag.respond_to?(:folder) ? tag.folder : nil
+        folder && folder.respond_to?(:name) ? folder.name.to_s : ''
+      rescue StandardError
+        ''
       end
 
       def normalized_tag_name(name, order_policy, valid_codes: [], movement_codes: [])

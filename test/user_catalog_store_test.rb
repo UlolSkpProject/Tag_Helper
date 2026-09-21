@@ -74,8 +74,7 @@ class UserCatalogStoreTest < Minitest::Test
         'SketchUp 2026',
         'SketchUp',
         'SeoulSpace',
-        'TagHelper',
-        'catalog.json'
+        'tag_catalog.json'
       ), store.path
       assert_empty store.categories
     ensure
@@ -97,7 +96,47 @@ class UserCatalogStoreTest < Minitest::Test
     end
   end
 
+  def test_default_store_migrates_legacy_catalog_without_removing_it
+    with_appdata do |directory|
+      legacy_path = File.join(directory, *TagApplier::Infrastructure::UserCatalogStore::SKETCHUP_DATA_DIR, 'TagHelper', 'catalog.json')
+      legacy = TagApplier::Infrastructure::UserCatalogStore.new(path: legacy_path)
+      legacy.replace_categories([category('기존 분류', 'FC_01')])
+      original = File.binread(legacy_path)
+
+      shared = TagApplier::Infrastructure::UserCatalogStore.new
+      assert_equal '기존 분류', shared.categories.first['minor_category']
+      assert File.file?(shared.path)
+      assert_equal original, File.binread(legacy_path)
+
+      shared.replace_categories([category('공통 분류', 'FC_02')])
+      assert_equal '공통 분류', TagApplier::Infrastructure::UserCatalogStore.new.categories.first['minor_category']
+      assert_equal original, File.binread(legacy_path)
+    end
+  end
+
+  def test_invalid_legacy_catalog_does_not_create_an_empty_shared_catalog
+    with_appdata do |directory|
+      legacy_path = File.join(directory, *TagApplier::Infrastructure::UserCatalogStore::SKETCHUP_DATA_DIR, 'TagHelper', 'catalog.json')
+      FileUtils.mkdir_p(File.dirname(legacy_path))
+      File.write(legacy_path, '{broken')
+      store = TagApplier::Infrastructure::UserCatalogStore.new
+
+      assert_raises(RuntimeError) { store.categories }
+      refute File.exist?(store.path)
+    end
+  end
+
   private
+
+  def with_appdata
+    previous = ENV['APPDATA']
+    Dir.mktmpdir('seoulspace-catalog') do |directory|
+      ENV['APPDATA'] = directory
+      yield directory
+    end
+  ensure
+    ENV['APPDATA'] = previous
+  end
 
   def category(minor_category, minor_code, division: '지하철', major_category: '방재시설', major_code: 'FF')
     {

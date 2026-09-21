@@ -47,6 +47,7 @@ module TagApplier
   require_relative 'infrastructure/sketchup_tag_gateway'
   require_relative 'services/tag_resolver'
   require_relative 'services/tag_apply_service'
+  require_relative 'services/tag_folder_organizer_service'
   require_relative 'services/tag_recolor_service'
   require_relative 'services/catalog_import_service'
   require_relative 'ui/tag_helper_dialog'
@@ -83,6 +84,11 @@ module TagApplier
     # Public Ruby API. Recolors only catalog-backed TAG Helper tags.
     def recolor_all_tags
       app.recolor_all_tags
+    end
+
+    # Public Ruby API. Moves catalog-backed TAG Helper tags into their expected folders.
+    def organize_all_tag_folders
+      app.organize_all_tag_folders
     end
 
     def register_menu

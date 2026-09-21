@@ -5,7 +5,7 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 작성자: DKIM
 
-버전: 1.0.9
+버전: 1.0.12
 
 ## 주요 기능
 
@@ -153,6 +153,16 @@ TagApplier.recolor_all_tags
 결과에는 탐색 수(`scanned`), 정책 일치 수(`matched`), 변경 수(`updated`), 유지 수(`unchanged`),
 실패 수(`failed`)가 포함됩니다.
 
+현재 `구분`과 객체코드표를 기준으로 TAG Helper 규칙에 맞는 전체 태그를 태그 폴더에 다시
+배치할 수도 있습니다. Settings의 `TAG 관리 > TAG 폴더 일괄 정리` 또는 Ruby API를 사용합니다.
+
+```ruby
+TagApplier.organize_all_tag_folders
+```
+
+태그명 하나가 여러 대분류 폴더에 대응하고 기존 폴더 정보도 없는 경우에는 잘못 이동하지 않고
+`ambiguous`로 집계합니다. 이미 가능한 폴더 중 하나에 들어간 태그는 그대로 유지합니다.
+
 ### 층 prefix
 
 `floor_scope`가 `single`인 분류는 단일 층을 사용합니다.
@@ -181,10 +191,13 @@ Settings Modal의 `TAG 관리`에서 XLSX 파일을 가져와야 Apply 화면에
 가져온 분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
 
 ```text
-%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json
+%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/tag_catalog.json
 ```
 
 이 파일은 extension 업데이트 대상이 아니므로 가져온 분류가 업데이트 중 삭제되지 않습니다.
+SeoulSpace 확장이 함께 사용하는 객체코드표입니다. 새 파일이 없으면 이전
+`SeoulSpace/TagHelper/catalog.json`의 내용을 자동으로 승계하고, 이전 파일은 백업으로 유지합니다.
+IndoorGML은 확장 로드 시 특수 타입 매핑만 캐시하므로 코드표 수정 후 SketchUp을 다시 시작해야 반영됩니다.
 
 ### Excel 객체코드 관리
 
@@ -201,7 +214,7 @@ Settings Modal의 `TAG 관리`에서 다음 작업을 할 수 있습니다.
 오류가 하나라도 있으면 적용 버튼이 비활성화됩니다.
 
 XLSX는 편집·교환 형식으로만 사용합니다. 적용 화면에서 사용하는 내부 데이터는 계속
-flat JSON이며, 가져오기 결과는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json`에 저장됩니다.
+flat JSON이며, 가져오기 결과는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/tag_catalog.json`에 저장됩니다.
 
 구분과 대분류는 XLSX에 작성한 값으로 생성됩니다. `구조`와 `공통` 구분은 모든 구분에서
 사용하는 공통 분류로 처리됩니다.
@@ -229,6 +242,7 @@ Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각
 - 구분: XLSX에서 가져온 구분
 - 그룹명 설정: 모델링/RM 최상위 그룹 이름과 각각의 지상층·지하층 이름 형식
 - 분류 관리: XLSX 가져오기, 현재 목록 내보내기, 기존 항목 수정/삭제
+- TAG 폴더 일괄 정리: 현재 구분과 객체코드표에 맞는 전체 태그를 해당 태그 폴더로 이동
 - 지상층 수
 - 지하층 수
 - 기본 층
@@ -248,7 +262,7 @@ Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각
 ```
 
 설정은 `Sketchup.write_default`로 저장되며 SketchUp 세션이 끝나도 유지됩니다.
-XLSX로 가져온 분류는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/TagHelper/catalog.json`에 별도로 저장됩니다.
+XLSX로 가져온 분류는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpace/tag_catalog.json`에 별도로 저장됩니다.
 
 ## 비고, 소방 POI 및 시설구분
 
@@ -307,6 +321,10 @@ SketchUp API 직접 호출은 주로 infrastructure/service 계층으로 제한�
 - `services/tag_apply_service.rb`
   - 선택 Entity에 Tag 적용
   - SketchUp operation 트랜잭션 관리
+
+- `services/tag_folder_organizer_service.rb`
+  - 현재 구분과 객체코드표에 맞는 기존 Tag의 대상 폴더 판별
+  - 폴더가 모호한 Tag의 안전한 건너뛰기
 
 도메인 계층은 SketchUp API 없이 테스트 가능한 구조를 유지합니다.
 

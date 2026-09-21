@@ -1,16 +1,18 @@
 # encoding: UTF-8
 
 require 'fileutils'
+require 'json'
 
 module TagApplier
   module Infrastructure
     class UserCatalogStore
-      FILE_NAME = 'catalog.json'.freeze
+      FILE_NAME = 'tag_catalog.json'.freeze
       VERSION = 3
-      SKETCHUP_DATA_DIR = ['SketchUp', 'SketchUp 2026', 'SketchUp', 'SeoulSpace', 'TagHelper'].freeze
+      SKETCHUP_DATA_DIR = ['SketchUp', 'SketchUp 2026', 'SketchUp', 'SeoulSpace'].freeze
 
       def initialize(path: nil)
         @path = path || default_path
+        @legacy_path = File.join(File.dirname(@path), 'TagHelper', 'catalog.json') unless path
       end
 
       def path
@@ -71,8 +73,13 @@ module TagApplier
       def ensure_file
         return if File.exist?(@path)
 
-        FileUtils.mkdir_p(File.dirname(@path))
-        write_data(empty_data)
+        # Keep the old catalog as a backup. An existing shared catalog always wins.
+        initial_data = if @legacy_path && File.file?(@legacy_path)
+                         JSON.parse(File.read(@legacy_path, encoding: 'bom|utf-8'))
+                       else
+                         empty_data
+                       end
+        write_data(initial_data)
       end
 
       def write_data(hash)
