@@ -28,7 +28,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier Settings',
+            dialog_title: 'SeoulSpace Tag Helper 설정',
             preferences_key: 'TagApplier.SettingsDialog',
             scrollable: true,
             resizable: true,
@@ -309,7 +309,7 @@ module TagApplier
                 margin-bottom: 12px;
                 padding: 12px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .spreadsheet-heading {
@@ -448,8 +448,8 @@ module TagApplier
                 transform: none;
               }
               .catalog-icon-button.danger {
-                color: #b91c1c;
-                border-color: #fecaca;
+                color: var(--danger);
+                border-color: rgba(249, 112, 102, 0.45);
               }
               .catalog-buttons button {
                 width: auto;
@@ -460,8 +460,8 @@ module TagApplier
                 white-space: nowrap;
               }
               .catalog-buttons button.danger {
-                color: #b91c1c;
-                border-color: #fecaca;
+                color: var(--danger);
+                border-color: rgba(249, 112, 102, 0.45);
               }
               .floor-preview {
                 min-height: 34px;
@@ -476,7 +476,7 @@ module TagApplier
                 color: var(--muted);
                 line-height: 1.6;
                 font-size: 12px;
-                font-family: "Consolas", "Courier New", monospace;
+                font-family: Consolas, "Malgun Gothic", monospace;
                 cursor: default;
                 user-select: text;
               }
@@ -484,7 +484,7 @@ module TagApplier
                 flex: 0 0 auto;
                 content: "자동 생성";
                 color: var(--muted);
-                font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+                font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
                 font-size: 10px;
                 font-weight: 700;
                 letter-spacing: 0.03em;
@@ -596,7 +596,7 @@ module TagApplier
                 overflow: hidden;
                 background: var(--surface);
                 border: 1px solid var(--border);
-                border-radius: 12px;
+                border-radius: var(--radius);
               }
               .modal-header {
                 display: flex;
@@ -661,7 +661,7 @@ module TagApplier
               .import-summary-item {
                 padding: 8px 10px;
                 border: 1px solid var(--border);
-                border-radius: 6px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .import-summary-item span {
@@ -674,7 +674,7 @@ module TagApplier
                 max-height: calc(100vh - 330px);
                 overflow: auto;
                 border: 1px solid var(--border);
-                border-radius: 6px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .import-preview-row {
@@ -700,12 +700,12 @@ module TagApplier
                 font-size: 10px;
                 font-weight: 700;
               }
-              .import-status.error { background: #fee2e2; color: #b91c1c; }
+              .import-status.error { background: rgba(249, 112, 102, 0.12); color: var(--danger); }
               .import-status.unchanged { background: var(--surface); color: var(--muted); }
               .import-row-title { font-weight: 700; }
               .import-row-code { color: var(--muted); }
-              .import-row-messages div { margin-bottom: 3px; color: #b91c1c; }
-              .import-row-messages .warning { color: #b45309; }
+              .import-row-messages div { margin-bottom: 3px; color: var(--danger); }
+              .import-row-messages .warning { color: var(--warning); }
               .import-preview-note {
                 margin-top: 10px;
                 color: var(--muted);
@@ -738,7 +738,7 @@ module TagApplier
                 min-height: 104px;
                 padding: 14px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 color: var(--text);
                 background: var(--surface-card);
                 cursor: pointer;
@@ -769,13 +769,13 @@ module TagApplier
                 gap: 4px;
                 padding: 4px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .theme-choice button {
                 min-height: 34px;
                 border: 0;
-                border-radius: 6px;
+                border-radius: var(--radius);
                 color: var(--muted);
                 background: transparent;
                 cursor: pointer;
@@ -815,7 +815,7 @@ module TagApplier
               .group-name-panel {
                 padding: 14px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .group-name-panel h3 {
