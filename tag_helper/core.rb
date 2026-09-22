@@ -2,31 +2,100 @@
 
 require 'sketchup.rb'
 require 'json'
+require_relative 'seoul_space_toolbar'
 
 unless defined?(SeoulSpacePluginsMenu)
   module SeoulSpacePluginsMenu
-    def self.korean?
-      return false unless defined?(::Sketchup) && ::Sketchup.respond_to?(:get_locale)
+    EXPECTED_GROUPS = %i[tag rm verify indoorgml obj].freeze
+    FALLBACK_DELAY = 0.25
 
-      ::Sketchup.get_locale.to_s.downcase.start_with?('ko')
-    end
+    @groups = {}
+    @timer_id = nil
+    @built = false
 
-    def self.text(english, korean)
-      korean? ? korean : english
-    end
+    class << self
+      def korean?
+        return false unless defined?(::Sketchup) && ::Sketchup.respond_to?(:get_locale)
 
-    def self.menu
-      @menu ||= ::UI.menu('Extensions').add_submenu(
-        text('SeoulSpace Plugins', '서울시 공간구축사업 Plugins')
-      )
-    end
+        ::Sketchup.get_locale.to_s.downcase.start_with?('ko')
+      end
 
-    def self.add_group
-      target_menu = menu
-      target_menu.add_separator if @group_registered
-      result = yield(target_menu)
-      @group_registered = true
-      result
+      def text(english, korean)
+        korean? ? korean : english
+      end
+
+      def add_group
+        target_menu = menu
+        target_menu.add_separator if @group_registered
+        result = yield(target_menu)
+        @group_registered = true
+        result
+      end
+
+      def register(group, order:, &builder)
+        raise ArgumentError, 'menu builder is required' unless builder
+
+        @groups[group.to_sym] = {
+          order: Integer(order),
+          builder: builder
+        }
+
+        if ready?
+          cancel_timer
+          build
+        else
+          schedule_build
+        end
+      end
+
+      private
+
+      def menu
+        @menu ||= ::UI.menu('Extensions').add_submenu(
+          text('SeoulSpace Plugins', 'SeoulSpace 플러그인')
+        )
+      end
+
+      def ready?
+        (EXPECTED_GROUPS - @groups.keys).empty?
+      end
+
+      def schedule_build
+        return if @built
+        unless ::UI.respond_to?(:start_timer)
+          build
+          return
+        end
+
+        cancel_timer
+        @timer_id = ::UI.start_timer(FALLBACK_DELAY, false) do
+          @timer_id = nil
+          build
+        end
+      end
+
+      def cancel_timer
+        return unless @timer_id
+
+        ::UI.stop_timer(@timer_id)
+        @timer_id = nil
+      rescue StandardError
+        @timer_id = nil
+      end
+
+      def build
+        return if @built || @groups.empty?
+
+        target_menu = menu
+        @groups.values.sort_by { |group| group[:order] }.each_with_index do |group, index|
+          target_menu.add_separator if index.positive?
+          group[:builder].call(target_menu)
+        end
+
+        @built = true
+      rescue StandardError => e
+        puts "[SeoulSpacePluginsMenu] Build failed: #{e.class}: #{e.message}"
+      end
     end
   end
 end
@@ -81,12 +150,12 @@ module TagApplier
       @context_menu_registered = true
     end
 
-    # Public Ruby API. Recolors only catalog-backed TAG Helper tags.
+    # Public Ruby API. Recolors only catalog-backed Tag Helper tags.
     def recolor_all_tags
       app.recolor_all_tags
     end
 
-    # Public Ruby API. Moves catalog-backed TAG Helper tags into their expected folders.
+    # Public Ruby API. Moves catalog-backed Tag Helper tags into their expected folders.
     def organize_all_tag_folders
       app.organize_all_tag_folders
     end
@@ -94,7 +163,7 @@ module TagApplier
     def register_menu
       return if @menu_registered
 
-      SeoulSpacePluginsMenu.add_group do |menu|
+      SeoulSpacePluginsMenu.register(:tag, order: 10) do |menu|
         menu.add_item(apply_tag_command)
       end
       @menu_registered = true
@@ -104,23 +173,19 @@ module TagApplier
       return if @toolbar_registered
 
       command = apply_tag_command
-
-      toolbar = ::UI::Toolbar.new('TAG Helper')
-      toolbar.add_item(command)
-      toolbar.restore
+      SeoulSpaceToolbar.register(:tag, order: 10, items: [command])
 
       @toolbar_command = command
-      @toolbar = toolbar
       @toolbar_registered = true
     end
 
     def apply_tag_command
       return @apply_tag_command if @apply_tag_command
 
-      command = ::UI::Command.new('TAG Helper') { app.show_apply_dialog }
-      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
-      command.tooltip = 'TAG Helper'
-      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 TAG를 적용합니다.'
+      command = ::UI::Command.new('SeoulSpace Tag Helper') { app.show_apply_dialog }
+      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', 'Tag 적용')
+      command.tooltip = 'SeoulSpace Tag Helper'
+      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 Tag를 적용합니다.'
 
       icon_path = File.join(__dir__, 'ui', 'assets', 'tag_helper.svg')
       if File.file?(icon_path)
