@@ -1274,7 +1274,7 @@ module TagApplier
                   sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
 
                   const guide = XLSX.utils.aoa_to_sheet([
-                    ["TAG Applier 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["SeoulSpace Tag Helper 객체코드표", "Extension 전용 XLSX 형식 v1"],
                     ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
                     ["가져오기 방식", "현재 등록된 목록을 모두 삭제하고 객체코드 시트의 내용으로 전체 교체합니다. 헤더만 있으면 목록을 비웁니다."],
                     ["형식 확인", "첫 번째 시트의 1행이 다음 9개 열과 순서까지 같아야 합니다: 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고"],
@@ -1289,7 +1289,7 @@ module TagApplier
                   const workbook = XLSX.utils.book_new();
                   XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
                   XLSX.utils.book_append_sheet(workbook, guide, "안내");
-                  workbook.Props = { Title: "TAG Applier 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  workbook.Props = { Title: "SeoulSpace Tag Helper 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
                   return workbook;
                 }
 
