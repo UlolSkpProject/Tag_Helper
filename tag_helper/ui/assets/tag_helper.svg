@@ -1,19 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="TAG Helper">
-  <defs>
-    <linearGradient id="orangeTag" x1="9" y1="3" x2="28" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff7ed"/>
-      <stop offset="1" stop-color="#fb923c"/>
-    </linearGradient>
-    <linearGradient id="blueTag" x1="3" y1="12" x2="23" y2="29" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#eff6ff"/>
-      <stop offset="1" stop-color="#60a5fa"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(4 -1) scale(1.05 .78)">
-    <path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 7.6c0-1.16.94-2.1 2.1-2.1h8.02c.56 0 1.09.22 1.49.62l8.77 8.77c.82.82.82 2.15 0 2.97l-8.02 8.02c-.82.82-2.15.82-2.97 0L6.12 17.1c-.4-.4-.62-.93-.62-1.49V7.6Zm5.1.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2Z" fill="url(#orangeTag)" stroke="#14202e" stroke-width="0.55" stroke-linejoin="round"/>
-  </g>
-  <g transform="translate(-2 8) scale(1.05 .78)">
-    <path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 7.6c0-1.16.94-2.1 2.1-2.1h8.02c.56 0 1.09.22 1.49.62l8.77 8.77c.82.82.82 2.15 0 2.97l-8.02 8.02c-.82.82-2.15.82-2.97 0L6.12 17.1c-.4-.4-.62-.93-.62-1.49V7.6Zm5.1.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2Z" fill="url(#blueTag)" stroke="#14202e" stroke-width="0.55" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <g stroke="#1F2937" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M5 13.2V6.8C5 5.81 5.81 5 6.8 5H15L25 15L15.6 24.4C14.9 25.1 13.75 25.1 13.05 24.4L5.55 16.9C5.2 16.55 5 16.08 5 15.58Z" fill="#90CAF9"/>
+    <circle cx="10.1" cy="10.1" r="2.1" fill="#E3F2FD"/>
+    <path d="M8.2 18.2L12.9 22.9" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M10.6 21.7L16.1 27.2C16.8 27.9 17.95 27.9 18.65 27.2L28 17.85L20.15 10" fill="#FFE066"/>
+    <circle cx="18.9" cy="15.8" r="2.1" fill="#FFF8DB"/>
   </g>
 </svg>
