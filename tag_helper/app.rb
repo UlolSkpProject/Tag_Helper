@@ -87,7 +87,7 @@ module TagApplier
       )
       {
         ok: true,
-        message: "TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
+        message: "Tag #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
         result: result
       }
     rescue StandardError => e
@@ -189,7 +189,7 @@ module TagApplier
       organize_outliner = hash.key?(:outliner_auto_organize) ? truthy?(hash[:outliner_auto_organize]) : @settings_store.settings[:outliner_auto_organize]
       @apply_service.apply(entry, organize_outliner: organize_outliner)
       @settings_store.save_last_selection(selection_from_query_hash(hash))
-      { ok: true, message: "TAG 적용 완료: #{entry.name}" }
+      { ok: true, message: "Tag 적용 완료: #{entry.name}" }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
