@@ -763,28 +763,6 @@ module TagApplier
                 font-size: 22px;
                 text-align: right;
               }
-              .theme-choice {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 4px;
-                padding: 4px;
-                border: 1px solid var(--border);
-                border-radius: var(--radius);
-                background: var(--surface-card);
-              }
-              .theme-choice button {
-                min-height: 34px;
-                border: 0;
-                border-radius: var(--radius);
-                color: var(--muted);
-                background: transparent;
-                cursor: pointer;
-                font-weight: 700;
-              }
-              .theme-choice button.selected {
-                color: #fff;
-                background: var(--primary);
-              }
               #groupNameSettings,
               #catalogManager,
               #floorManager,
