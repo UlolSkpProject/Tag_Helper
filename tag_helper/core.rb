@@ -188,7 +188,7 @@ module TagApplier
         'Apply Tags by rule and organize the Outliner.',
         '정해진 규칙에 따라 Tag를 적용하고 Outliner를 정리합니다.'
       )
-      command.tooltip = description
+      command.tooltip = SeoulSpacePluginsMenu.text('Tag Apply', 'Tag 적용')
       command.status_bar_text = description
 
       icon_path = File.join(__dir__, 'ui', 'assets', 'tag_helper.svg')
