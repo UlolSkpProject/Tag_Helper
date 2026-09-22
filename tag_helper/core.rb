@@ -184,8 +184,12 @@ module TagApplier
 
       command = ::UI::Command.new('SeoulSpace Tag Helper') { app.show_apply_dialog }
       command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', 'Tag 적용')
-      command.tooltip = 'SeoulSpace Tag Helper'
-      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 Tag를 적용합니다.'
+      description = SeoulSpacePluginsMenu.text(
+        'Apply Tags by rule and organize the Outliner.',
+        '정해진 규칙에 따라 Tag를 적용하고 Outliner를 정리합니다.'
+      )
+      command.tooltip = description
+      command.status_bar_text = description
 
       icon_path = File.join(__dir__, 'ui', 'assets', 'tag_helper.svg')
       if File.file?(icon_path)
