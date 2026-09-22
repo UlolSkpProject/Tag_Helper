@@ -925,16 +925,14 @@ button.primary {
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
-  height: 470px;
+  height: auto;
+  min-height: 240px;
   max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
 }
-.settings-modal[data-page="group"] { height: 620px; }
-.settings-modal[data-page="floor"] { height: 570px; }
-.settings-modal[data-page="catalog"] { height: 720px; }
 .settings-modal-header {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -1289,11 +1287,42 @@ body.modal-open > .top-settings {
                   if (api && api.workbookSaveResult) api.workbookSaveResult(result || {});
                 }
 
+                function fitSettingsModalToContent() {
+                  const panel = el("settingsModalPanel");
+                  const frame = el("settingsFrame");
+                  if (!panel || !frame || el("settingsModal").hidden) return;
+
+                  window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
+                      const doc = frame.contentDocument;
+                      if (!doc || !doc.body) return;
+
+                      const documentHeight = Math.max(
+                        doc.body.scrollHeight || 0,
+                        doc.documentElement ? doc.documentElement.scrollHeight || 0 : 0
+                      );
+                      const header = panel.querySelector(".settings-modal-header");
+                      const footer = panel.querySelector(".settings-modal-footer");
+                      const chromeHeight =
+                        (header ? header.offsetHeight : 0) +
+                        (footer ? footer.offsetHeight : 0);
+                      const maxHeight = Math.max(240, window.innerHeight - 32);
+                      const targetHeight = Math.min(
+                        maxHeight,
+                        Math.max(240, chromeHeight + documentHeight + 2)
+                      );
+
+                      panel.style.height = `${targetHeight}px`;
+                    });
+                  });
+                }
+
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
-                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "TAG Applier 설정";
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "SeoulSpace Tag Helper 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
+                  fitSettingsModalToContent();
                 }
 
                 function showSettingsHome() {
@@ -1307,6 +1336,7 @@ body.modal-open > .top-settings {
                   showSettingsHome();
                   el("settingsModal").hidden = false;
                   document.body.classList.add("modal-open");
+                  fitSettingsModalToContent();
                   el("settingsFrame").focus();
                 }
 
@@ -1697,6 +1727,7 @@ body.modal-open > .top-settings {
                     if (window.sketchup) window.sketchup.applyTag(JSON.stringify(readState()));
                   });
                   el("settingsFrame").srcdoc = settingsDocument;
+                  el("settingsFrame").addEventListener("load", fitSettingsModalToContent);
                   el("settings").addEventListener("click", openSettingsModal);
                   el("settingsModalDone").addEventListener("click", closeSettingsModal);
                   el("settingsModalSave").addEventListener("click", saveSettingsModal);
