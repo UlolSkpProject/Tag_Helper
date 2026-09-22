@@ -38,7 +38,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier',
+            dialog_title: 'SeoulSpace Tag Helper',
             preferences_key: 'TagApplier.ApplyDialog',
             scrollable: true,
             resizable: false,
@@ -69,7 +69,7 @@ module TagApplier
           execute("window.TagApplier.divisionResult(#{JSON.generate(result)})")
         end
         dlg.add_action_callback('openSettings') do
-          puts '[TAG Applier] open settings requested'
+          puts '[SeoulSpace Tag Helper] open settings requested'
           @app.show_settings_dialog
         end
         dlg.add_action_callback('enforceMinSize') do
@@ -574,7 +574,7 @@ button.primary:disabled {
                   <select id="toFloor"></select>
                 </div>
               </div>
-              <button id="apply" class="primary" type="button">Apply</button>
+              <button id="apply" class="primary" type="button">적용</button>
             </div>
 
             <div class="content">
