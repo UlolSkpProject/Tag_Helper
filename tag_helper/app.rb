@@ -67,11 +67,11 @@ module TagApplier
     end
 
     def save_settings(payload)
-      puts "[TAG Applier] save_settings input: #{payload.inspect}"
+      puts "[SeoulSpace Tag Helper] save_settings input: #{payload.inspect}"
       @settings_store.save_settings(payload)
       reload
       payload = apply_payload(use_last_selection: false)
-      puts "[TAG Applier] save_settings result floors: #{payload[:floors].inspect}"
+      puts "[SeoulSpace Tag Helper] save_settings result floors: #{payload[:floors].inspect}"
       refresh_apply_dialog(payload)
       { ok: true, payload: payload }
     rescue StandardError => e
