@@ -148,37 +148,23 @@ module TagApplier
             <meta charset="utf-8">
             <style>
 :root {
-  color-scheme: light;
-  --border: #b8c2ce;
-  --border-focus: #6366f1;
-  --text: #0f172a;
-  --muted: #64748b;
-  --primary: #6366f1;
-  --primary-dark: #4f46e5;
-  --primary-light: #eef2ff;
-  --surface: #f8fafc;
-  --surface-card: #ffffff;
-  --accent: #f59e0b;
-  --success: #10b981;
-  --danger-bg: #fef2f2;
-  --danger-text: #b91c1c;
-  --radius: 6px;
-}
-body.theme-dark {
   color-scheme: dark;
-  --border: #30363d;
-  --border-focus: #58a6ff;
-  --text: #c9d1d9;
-  --muted: #8b949e;
-  --primary: #58a6ff;
-  --primary-dark: #1f6feb;
-  --primary-light: #0d419d;
-  --surface: #0d1117;
-  --surface-card: #161b22;
-  --accent: #d29922;
-  --success: #3fb950;
-  --danger-bg: #490202;
-  --danger-text: #ff7b72;
+  --border: #373633;
+  --border-focus: #8ab4f8;
+  --text: #d8d6d0;
+  --text-strong: #e8e6e0;
+  --muted: #85827b;
+  --primary: #8ab4f8;
+  --primary-dark: #6f9fe8;
+  --primary-light: rgba(138, 180, 248, 0.12);
+  --surface: #1c1c1b;
+  --surface-card: #242422;
+  --surface-raised: #2b2a28;
+  --accent: #f0c36a;
+  --success: #3ebc71;
+  --danger-bg: rgba(249, 112, 102, 0.10);
+  --danger-text: #f97066;
+  --radius: 7px;
 }
 * { box-sizing: border-box; }
 body {
@@ -1514,14 +1500,12 @@ body.modal-open > .top-settings {
                   setOptions(el("division"), settings.available_divisions || [], settings.division || "");
                 }
 
-                function resolvedTheme(theme) {
-                  if (theme === "dark" || theme === "light") return theme;
-                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                function resolvedTheme(_theme) {
+                  return "dark";
                 }
 
-                function applyTheme(settings) {
-                  const theme = settings && settings.theme ? settings.theme : "system";
-                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                function applyTheme(_settings) {
+                  document.body.classList.add("theme-dark");
                 }
 
                 function renderCategoryDetail(detail) {
