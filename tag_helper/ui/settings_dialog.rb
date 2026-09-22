@@ -107,30 +107,22 @@ module TagApplier
             <meta charset="utf-8">
             <style>
               :root {
-                --border: #b8c2ce;
-                --border-focus: #6366f1;
-                --text: #0f172a;
-                --muted: #64748b;
-                --primary: #6366f1;
-                --primary-dark: #4f46e5;
-                --primary-light: #eef2ff;
-                --surface: #f8fafc;
-                --surface-card: #ffffff;
-                --success: #10b981;
-                --radius: 6px;
-              }
-              body.theme-dark {
                 color-scheme: dark;
-                --border: #30363d;
-                --border-focus: #58a6ff;
-                --text: #c9d1d9;
-                --muted: #8b949e;
-                --primary: #58a6ff;
-                --primary-dark: #1f6feb;
-                --primary-light: #0d419d;
-                --surface: #0d1117;
-                --surface-card: #161b22;
-                --success: #3fb950;
+                --border: #373633;
+                --border-focus: #8ab4f8;
+                --text: #d8d6d0;
+                --text-strong: #e8e6e0;
+                --muted: #85827b;
+                --primary: #8ab4f8;
+                --primary-dark: #6f9fe8;
+                --primary-light: rgba(138, 180, 248, 0.12);
+                --surface: #1c1c1b;
+                --surface-card: #242422;
+                --surface-raised: #2b2a28;
+                --success: #3ebc71;
+                --warning: #f0c36a;
+                --danger: #f97066;
+                --radius: 7px;
               }
               * { box-sizing: border-box; }
               body {
@@ -317,7 +309,7 @@ module TagApplier
                 margin-bottom: 12px;
                 padding: 12px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .spreadsheet-heading {
@@ -456,8 +448,8 @@ module TagApplier
                 transform: none;
               }
               .catalog-icon-button.danger {
-                color: #b91c1c;
-                border-color: #fecaca;
+                color: var(--danger);
+                border-color: rgba(249, 112, 102, 0.45);
               }
               .catalog-buttons button {
                 width: auto;
@@ -468,8 +460,8 @@ module TagApplier
                 white-space: nowrap;
               }
               .catalog-buttons button.danger {
-                color: #b91c1c;
-                border-color: #fecaca;
+                color: var(--danger);
+                border-color: rgba(249, 112, 102, 0.45);
               }
               .floor-preview {
                 min-height: 34px;
@@ -484,7 +476,7 @@ module TagApplier
                 color: var(--muted);
                 line-height: 1.6;
                 font-size: 12px;
-                font-family: "Consolas", "Courier New", monospace;
+                font-family: Consolas, "Malgun Gothic", monospace;
                 cursor: default;
                 user-select: text;
               }
@@ -492,7 +484,7 @@ module TagApplier
                 flex: 0 0 auto;
                 content: "자동 생성";
                 color: var(--muted);
-                font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+                font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
                 font-size: 10px;
                 font-weight: 700;
                 letter-spacing: 0.03em;
@@ -604,7 +596,7 @@ module TagApplier
                 overflow: hidden;
                 background: var(--surface);
                 border: 1px solid var(--border);
-                border-radius: 12px;
+                border-radius: var(--radius);
               }
               .modal-header {
                 display: flex;
@@ -669,7 +661,7 @@ module TagApplier
               .import-summary-item {
                 padding: 8px 10px;
                 border: 1px solid var(--border);
-                border-radius: 6px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .import-summary-item span {
@@ -682,7 +674,7 @@ module TagApplier
                 max-height: calc(100vh - 330px);
                 overflow: auto;
                 border: 1px solid var(--border);
-                border-radius: 6px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .import-preview-row {
@@ -708,12 +700,12 @@ module TagApplier
                 font-size: 10px;
                 font-weight: 700;
               }
-              .import-status.error { background: #fee2e2; color: #b91c1c; }
+              .import-status.error { background: rgba(249, 112, 102, 0.12); color: var(--danger); }
               .import-status.unchanged { background: var(--surface); color: var(--muted); }
               .import-row-title { font-weight: 700; }
               .import-row-code { color: var(--muted); }
-              .import-row-messages div { margin-bottom: 3px; color: #b91c1c; }
-              .import-row-messages .warning { color: #b45309; }
+              .import-row-messages div { margin-bottom: 3px; color: var(--danger); }
+              .import-row-messages .warning { color: var(--warning); }
               .import-preview-note {
                 margin-top: 10px;
                 color: var(--muted);
@@ -746,7 +738,7 @@ module TagApplier
                 min-height: 104px;
                 padding: 14px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 color: var(--text);
                 background: var(--surface-card);
                 cursor: pointer;
@@ -770,28 +762,6 @@ module TagApplier
                 content: "›";
                 font-size: 22px;
                 text-align: right;
-              }
-              .theme-choice {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 4px;
-                padding: 4px;
-                border: 1px solid var(--border);
-                border-radius: 8px;
-                background: var(--surface-card);
-              }
-              .theme-choice button {
-                min-height: 34px;
-                border: 0;
-                border-radius: 6px;
-                color: var(--muted);
-                background: transparent;
-                cursor: pointer;
-                font-weight: 700;
-              }
-              .theme-choice button.selected {
-                color: #fff;
-                background: var(--primary);
               }
               #groupNameSettings,
               #catalogManager,
@@ -823,7 +793,7 @@ module TagApplier
               .group-name-panel {
                 padding: 14px;
                 border: 1px solid var(--border);
-                border-radius: 8px;
+                border-radius: var(--radius);
                 background: var(--surface-card);
               }
               .group-name-panel h3 {
@@ -842,14 +812,7 @@ module TagApplier
             </style>
           </head>
           <body>
-            <div id="themeField" class="field">
-              <label>테마</label>
-              <input id="theme" type="hidden" value="light">
-              <div id="themeChoice" class="theme-choice" role="group" aria-label="테마">
-                <button type="button" data-theme="dark">다크</button>
-                <button type="button" data-theme="light">라이트</button>
-              </div>
-            </div>
+            <input id="theme" type="hidden" value="dark">
             <div id="groupNameSettings" class="group-name-settings">
               <section class="group-name-panel">
                 <h3>모델링</h3>
@@ -1156,21 +1119,8 @@ module TagApplier
                   return null;
                 }
 
-                function resolvedTheme(theme) {
-                  if (theme === "dark" || theme === "light") return theme;
-                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-                }
-
-                function applyTheme(theme) {
-                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
-                }
-
-                function syncThemeChoice(theme) {
-                  document.querySelectorAll("[data-theme]").forEach((button) => {
-                    const selected = button.dataset.theme === theme;
-                    button.classList.toggle("selected", selected);
-                    button.setAttribute("aria-pressed", String(selected));
-                  });
+                function applyTheme() {
+                  document.body.classList.add("theme-dark");
                 }
 
                 function defaultFloorName(prefix, index) {
@@ -1333,7 +1283,7 @@ module TagApplier
                   sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
 
                   const guide = XLSX.utils.aoa_to_sheet([
-                    ["TAG Applier 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["SeoulSpace Tag Helper 객체코드표", "Extension 전용 XLSX 형식 v1"],
                     ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
                     ["가져오기 방식", "현재 등록된 목록을 모두 삭제하고 객체코드 시트의 내용으로 전체 교체합니다. 헤더만 있으면 목록을 비웁니다."],
                     ["형식 확인", "첫 번째 시트의 1행이 다음 9개 열과 순서까지 같아야 합니다: 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고"],
@@ -1348,7 +1298,7 @@ module TagApplier
                   const workbook = XLSX.utils.book_new();
                   XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
                   XLSX.utils.book_append_sheet(workbook, guide, "안내");
-                  workbook.Props = { Title: "TAG Applier 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  workbook.Props = { Title: "SeoulSpace Tag Helper 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
                   return workbook;
                 }
 
@@ -1715,9 +1665,8 @@ module TagApplier
                 function init(payload) {
                   latestPayload = payload || {};
                   populateFloorFormatSelects();
-                  el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
-                  applyTheme(el("theme").value);
-                  syncThemeChoice(el("theme").value);
+                  el("theme").value = "dark";
+                  applyTheme();
                   el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
                   el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
@@ -1746,7 +1695,7 @@ module TagApplier
                   const floors = normalizeFloors(generatedFloors(groundCount, basementCount));
                   setDefaultFloorOptions(el("floor").value);
                   return {
-                    theme: el("theme").value,
+                    theme: "dark",
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
                     modeling_ground_floor_format: el("modelingGroundFloorFormat").value || "지상0층",
@@ -1855,13 +1804,6 @@ module TagApplier
                     el(`${scope}FloorSuffix`).addEventListener("input", renderFloorFormatExamples);
                   });
                   el("movementFloorOrder").addEventListener("change", renderMovementFloorOrderExample);
-                  document.querySelectorAll("[data-theme]").forEach((button) => {
-                    button.addEventListener("click", () => {
-                      el("theme").value = button.dataset.theme;
-                      applyTheme(el("theme").value);
-                      syncThemeChoice(el("theme").value);
-                    });
-                  });
                   el("normalizeExistingTags").addEventListener("click", () => {
                     const sketchup = bridge();
                     if (sketchup) sketchup.normalizeExistingTags();

@@ -48,7 +48,7 @@ module TagApplier
             resizable: false,
             width: WIDTH,
             height: INITIAL_HEIGHT,
-            style: ::UI::HtmlDialog::STYLE_UTILITY
+            style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
           register_callbacks(dlg)
@@ -149,37 +149,23 @@ module TagApplier
             <meta charset="utf-8">
             <style>
 :root {
-  color-scheme: light;
-  --border: #b8c2ce;
-  --border-focus: #6366f1;
-  --text: #0f172a;
-  --muted: #64748b;
-  --primary: #6366f1;
-  --primary-dark: #4f46e5;
-  --primary-light: #eef2ff;
-  --surface: #f8fafc;
-  --surface-card: #ffffff;
-  --accent: #f59e0b;
-  --success: #10b981;
-  --danger-bg: #fef2f2;
-  --danger-text: #b91c1c;
-  --radius: 6px;
-}
-body.theme-dark {
   color-scheme: dark;
-  --border: #30363d;
-  --border-focus: #58a6ff;
-  --text: #c9d1d9;
-  --muted: #8b949e;
-  --primary: #58a6ff;
-  --primary-dark: #1f6feb;
-  --primary-light: #0d419d;
-  --surface: #0d1117;
-  --surface-card: #161b22;
-  --accent: #d29922;
-  --success: #3fb950;
-  --danger-bg: #490202;
-  --danger-text: #ff7b72;
+  --border: #373633;
+  --border-focus: #8ab4f8;
+  --text: #d8d6d0;
+  --text-strong: #e8e6e0;
+  --muted: #85827b;
+  --primary: #8ab4f8;
+  --primary-dark: #6f9fe8;
+  --primary-light: rgba(138, 180, 248, 0.12);
+  --surface: #1c1c1b;
+  --surface-card: #242422;
+  --surface-raised: #2b2a28;
+  --accent: #f0c36a;
+  --success: #3ebc71;
+  --danger-bg: rgba(249, 112, 102, 0.10);
+  --danger-text: #f97066;
+  --radius: 7px;
 }
 * { box-sizing: border-box; }
 body {
@@ -326,12 +312,12 @@ select:focus, input:focus {
   border-radius: 999px;
 }
 .minor-list::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border: 2px solid var(--surface);
   border-radius: 999px;
 }
 .minor-list::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--muted);
 }
 .theme-dark .minor-list::-webkit-scrollbar-thumb {
   background: #484f58;
@@ -346,7 +332,7 @@ select:focus, input:focus {
   min-width: 0;
   padding: 0 32px 0 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--surface-card);
   color: var(--text);
   font: inherit;
@@ -432,7 +418,7 @@ select:focus, input:focus {
   color: var(--muted);
   white-space: nowrap;
   font-size: 12px;
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: Consolas, "Malgun Gothic", monospace;
 }
 .facility-code input { text-align: center; }
 
@@ -443,14 +429,14 @@ select:focus, input:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
-  color: #475569;
+  color: var(--text);
   line-height: 1.5;
   font-size: 12px;
 }
 .theme-dark .remarks { color: var(--text); }
 .remarks:empty::before {
   content: "비고 없음";
-  color: #cbd5e1;
+  color: var(--muted);
 }
 
 /* ── Status ── */
@@ -468,7 +454,7 @@ select:focus, input:focus {
 .status.none {
   color: var(--danger-text);
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: rgba(249, 112, 102, 0.45);
 }
 .status.disabled {
   color: var(--muted);
@@ -493,7 +479,7 @@ button.primary:hover {
   background: var(--primary-dark);
 }
 button.primary:disabled {
-  background: #cbd5e1;
+  background: var(--border-strong);
   cursor: default;
 }
 
@@ -557,7 +543,7 @@ button.primary:disabled {
   width: 34px;
   height: 18px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--border-strong);
   transition: background 0.15s;
 }
 .switch-track::after {
@@ -596,7 +582,7 @@ button.primary:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
-  color: #64748b;
+  color: var(--muted);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -640,7 +626,7 @@ body {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface-card);
 }
 .section-heading {
@@ -761,7 +747,7 @@ body {
   color: var(--text);
   background: var(--primary-light);
   border-color: var(--border-focus);
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: Consolas, "Malgun Gothic", monospace;
   font-size: 13px;
   font-weight: 700;
   cursor: grab;
@@ -774,7 +760,7 @@ body {
 #status.none {
   color: var(--danger-text);
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: rgba(249, 112, 102, 0.45);
 }
 #outlinerStatus.outliner-disabled {
   color: var(--muted);
@@ -885,9 +871,9 @@ body {
   margin-left: auto;
   padding: 1px 5px;
   border-radius: 3px;
-  background: #64748b;
-  color: #fff;
-  font-family: "Consolas", "Courier New", monospace;
+  background: var(--border-strong);
+  color: var(--text-strong);
+  font-family: Consolas, "Malgun Gothic", monospace;
   font-size: 10px;
   line-height: 16px;
   white-space: nowrap;
@@ -922,7 +908,7 @@ button.primary {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 23, 42, 0.62);
+  background: rgba(0, 0, 0, 0.62);
 }
 .settings-modal {
   display: flex;
@@ -932,7 +918,7 @@ button.primary {
   max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface-card);
 }
 .settings-modal[data-page="group"] { height: 620px; }
@@ -940,7 +926,7 @@ button.primary {
 .settings-modal[data-page="catalog"] { height: 720px; }
 .settings-modal-header {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
@@ -950,8 +936,8 @@ button.primary {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1097,9 +1083,9 @@ body.modal-open > .top-settings {
               <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
-                  <h2 id="settingsModalTitle">TAG Applier 설정</h2>
+                  <h2 id="settingsModalTitle">SeoulSpace Tag Helper 설정</h2>
                 </div>
-                <iframe id="settingsFrame" class="settings-frame" title="TAG Applier 설정"></iframe>
+                <iframe id="settingsFrame" class="settings-frame" title="SeoulSpace Tag Helper 설정"></iframe>
                 <div class="settings-modal-footer">
                   <button id="settingsModalSave" class="save-button" type="button">저장</button>
                   <button id="settingsModalDone" type="button">닫기</button>
@@ -1265,7 +1251,7 @@ body.modal-open > .top-settings {
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
-                  el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "SeoulSpace Tag Helper 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }
 
@@ -1485,14 +1471,12 @@ body.modal-open > .top-settings {
                   setOptions(el("division"), settings.available_divisions || [], settings.division || "");
                 }
 
-                function resolvedTheme(theme) {
-                  if (theme === "dark" || theme === "light") return theme;
-                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                function resolvedTheme(_theme) {
+                  return "dark";
                 }
 
-                function applyTheme(settings) {
-                  const theme = settings && settings.theme ? settings.theme : "system";
-                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                function applyTheme(_settings) {
+                  document.body.classList.add("theme-dark");
                 }
 
                 function renderCategoryDetail(detail) {
