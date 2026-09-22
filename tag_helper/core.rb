@@ -152,7 +152,7 @@ module TagApplier
     def register_menu
       return if @menu_registered
 
-      SeoulSpacePluginsMenu.add_group do |menu|
+      SeoulSpacePluginsMenu.register(:tag, order: 10) do |menu|
         menu.add_item(apply_tag_command)
       end
       @menu_registered = true
@@ -172,7 +172,7 @@ module TagApplier
       return @apply_tag_command if @apply_tag_command
 
       command = ::UI::Command.new('SeoulSpace Tag Helper') { app.show_apply_dialog }
-      command.menu_text = 'SeoulSpace Tag Helper'
+      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
       command.tooltip = 'SeoulSpace Tag Helper'
       command.status_bar_text = '선택한 그룹 또는 컴포넌트에 Tag를 적용합니다.'
 
