@@ -435,7 +435,7 @@ select:focus, input:focus {
 .theme-dark .remarks { color: var(--text); }
 .remarks:empty::before {
   content: "비고 없음";
-  color: #cbd5e1;
+  color: var(--muted);
 }
 
 /* ── Status ── */
