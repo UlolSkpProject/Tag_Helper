@@ -107,30 +107,22 @@ module TagApplier
             <meta charset="utf-8">
             <style>
               :root {
-                --border: #b8c2ce;
-                --border-focus: #6366f1;
-                --text: #0f172a;
-                --muted: #64748b;
-                --primary: #6366f1;
-                --primary-dark: #4f46e5;
-                --primary-light: #eef2ff;
-                --surface: #f8fafc;
-                --surface-card: #ffffff;
-                --success: #10b981;
-                --radius: 6px;
-              }
-              body.theme-dark {
                 color-scheme: dark;
-                --border: #30363d;
-                --border-focus: #58a6ff;
-                --text: #c9d1d9;
-                --muted: #8b949e;
-                --primary: #58a6ff;
-                --primary-dark: #1f6feb;
-                --primary-light: #0d419d;
-                --surface: #0d1117;
-                --surface-card: #161b22;
-                --success: #3fb950;
+                --border: #373633;
+                --border-focus: #8ab4f8;
+                --text: #d8d6d0;
+                --text-strong: #e8e6e0;
+                --muted: #85827b;
+                --primary: #8ab4f8;
+                --primary-dark: #6f9fe8;
+                --primary-light: rgba(138, 180, 248, 0.12);
+                --surface: #1c1c1b;
+                --surface-card: #242422;
+                --surface-raised: #2b2a28;
+                --success: #3ebc71;
+                --warning: #f0c36a;
+                --danger: #f97066;
+                --radius: 7px;
               }
               * { box-sizing: border-box; }
               body {
@@ -842,14 +834,7 @@ module TagApplier
             </style>
           </head>
           <body>
-            <div id="themeField" class="field">
-              <label>테마</label>
-              <input id="theme" type="hidden" value="light">
-              <div id="themeChoice" class="theme-choice" role="group" aria-label="테마">
-                <button type="button" data-theme="dark">다크</button>
-                <button type="button" data-theme="light">라이트</button>
-              </div>
-            </div>
+            <input id="theme" type="hidden" value="dark">
             <div id="groupNameSettings" class="group-name-settings">
               <section class="group-name-panel">
                 <h3>모델링</h3>
@@ -1113,13 +1098,12 @@ module TagApplier
                   return null;
                 }
 
-                function resolvedTheme(theme) {
-                  if (theme === "dark" || theme === "light") return theme;
-                  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                function resolvedTheme(_theme) {
+                  return "dark";
                 }
 
-                function applyTheme(theme) {
-                  document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
+                function applyTheme(_theme) {
+                  document.body.classList.add("theme-dark");
                 }
 
                 function syncThemeChoice(theme) {
@@ -1672,7 +1656,7 @@ module TagApplier
                 function init(payload) {
                   latestPayload = payload || {};
                   populateFloorFormatSelects();
-                  el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
+                  el("theme").value = "dark";
                   applyTheme(el("theme").value);
                   syncThemeChoice(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
@@ -1703,7 +1687,7 @@ module TagApplier
                   const floors = normalizeFloors(generatedFloors(groundCount, basementCount));
                   setDefaultFloorOptions(el("floor").value);
                   return {
-                    theme: el("theme").value,
+                    theme: "dark",
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
                     modeling_ground_floor_format: el("modelingGroundFloorFormat").value || "지상0층",
