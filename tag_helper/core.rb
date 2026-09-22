@@ -183,7 +183,7 @@ module TagApplier
       return @apply_tag_command if @apply_tag_command
 
       command = ::UI::Command.new('SeoulSpace Tag Helper') { app.show_apply_dialog }
-      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
+      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', 'Tag 적용')
       command.tooltip = 'SeoulSpace Tag Helper'
       command.status_bar_text = '선택한 그룹 또는 컴포넌트에 Tag를 적용합니다.'
 
