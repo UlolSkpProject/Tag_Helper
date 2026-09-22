@@ -35,17 +35,39 @@ module TagApplier
       @app.close_dialogs if @app && @app.respond_to?(:close_dialogs)
     end
 
-    def register_context_menu
-      return if @context_menu_registered
+    def apply_tag_command
+      @apply_tag_command ||= begin
+        command = ::UI::Command.new('Apply Tag') { app.show_apply_dialog }
+        command.tooltip = 'Apply Tag'
+        command.status_bar_text = '선택한 Group 또는 Component에 TAG를 적용합니다.'
+
+        icon_path = File.join(__dir__, 'icons', 'apply_tag.svg')
+        if File.file?(icon_path)
+          command.small_icon = icon_path
+          command.large_icon = icon_path
+        end
+
+        command
+      end
+    end
+
+    def register_ui
+      return if @ui_registered
+
+      command = apply_tag_command
 
       ::UI.add_context_menu_handler do |menu|
         next unless selected_group_or_component?
 
         submenu = menu.add_submenu('TAG Helper')
-        submenu.add_item('Apply Tag') { app.show_apply_dialog }
+        submenu.add_item(command)
       end
 
-      @context_menu_registered = true
+      @toolbar = ::UI::Toolbar.new('TAG Helper')
+      @toolbar.add_item(command)
+      @toolbar.restore
+
+      @ui_registered = true
     end
 
     def selected_group_or_component?
@@ -59,4 +81,4 @@ module TagApplier
 end
 
 TagApplier.reset_app!
-TagApplier.register_context_menu
+TagApplier.register_ui
