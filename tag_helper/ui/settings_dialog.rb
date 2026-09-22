@@ -812,7 +812,7 @@ module TagApplier
             </style>
           </head>
           <body>
-            <input id="theme" type="hidden" value="dark">
+            <input id="theme" type="hidden" value="system">
             <div id="groupNameSettings" class="group-name-settings">
               <section class="group-name-panel">
                 <h3>모델링</h3>
@@ -1665,7 +1665,7 @@ module TagApplier
                 function init(payload) {
                   latestPayload = payload || {};
                   populateFloorFormatSelects();
-                  el("theme").value = "dark";
+                  el("theme").value = ["system", "light", "dark"].includes(payload.theme) ? payload.theme : "system";
                   applyTheme();
                   el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
@@ -1695,7 +1695,7 @@ module TagApplier
                   const floors = normalizeFloors(generatedFloors(groundCount, basementCount));
                   setDefaultFloorOptions(el("floor").value);
                   return {
-                    theme: "dark",
+                    theme: el("theme").value || "system",
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
                     modeling_ground_floor_format: el("modelingGroundFloorFormat").value || "지상0층",
