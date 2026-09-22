@@ -42,13 +42,13 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier',
+            dialog_title: 'SeoulSpace Tag Helper',
             preferences_key: 'TagApplier.ApplyDialog',
             scrollable: false,
             resizable: false,
             width: WIDTH,
             height: INITIAL_HEIGHT,
-            style: ::UI::HtmlDialog::STYLE_UTILITY
+            style: ::UI::HtmlDialog::STYLE_DIALOG
           )
           dlg.set_html(html)
           register_callbacks(dlg)
@@ -311,12 +311,12 @@ select:focus, input:focus {
   border-radius: 999px;
 }
 .minor-list::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border: 2px solid var(--surface);
   border-radius: 999px;
 }
 .minor-list::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--muted);
 }
 .theme-dark .minor-list::-webkit-scrollbar-thumb {
   background: #484f58;
@@ -331,7 +331,7 @@ select:focus, input:focus {
   min-width: 0;
   padding: 0 32px 0 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--surface-card);
   color: var(--text);
   font: inherit;
@@ -417,7 +417,7 @@ select:focus, input:focus {
   color: var(--muted);
   white-space: nowrap;
   font-size: 12px;
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: Consolas, "Malgun Gothic", monospace;
 }
 .facility-code input { text-align: center; }
 
@@ -428,7 +428,7 @@ select:focus, input:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
-  color: #475569;
+  color: var(--text);
   line-height: 1.5;
   font-size: 12px;
 }
@@ -453,7 +453,7 @@ select:focus, input:focus {
 .status.none {
   color: var(--danger-text);
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: rgba(249, 112, 102, 0.45);
 }
 .status.disabled {
   color: var(--muted);
@@ -478,7 +478,7 @@ button.primary:hover {
   background: var(--primary-dark);
 }
 button.primary:disabled {
-  background: #cbd5e1;
+  background: var(--border-strong);
   cursor: default;
 }
 
@@ -542,7 +542,7 @@ button.primary:disabled {
   width: 34px;
   height: 18px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--border-strong);
   transition: background 0.15s;
 }
 .switch-track::after {
@@ -581,7 +581,7 @@ button.primary:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
-  color: #64748b;
+  color: var(--muted);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -625,7 +625,7 @@ body {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface-card);
 }
 .section-heading {
@@ -746,7 +746,7 @@ body {
   color: var(--text);
   background: var(--primary-light);
   border-color: var(--border-focus);
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: Consolas, "Malgun Gothic", monospace;
   font-size: 13px;
   font-weight: 700;
   cursor: grab;
@@ -759,7 +759,7 @@ body {
 #status.none {
   color: var(--danger-text);
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: rgba(249, 112, 102, 0.45);
 }
 #outlinerStatus.outliner-disabled {
   color: var(--muted);
@@ -872,7 +872,7 @@ body {
   border-radius: 3px;
   background: #64748b;
   color: #fff;
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: Consolas, "Malgun Gothic", monospace;
   font-size: 10px;
   line-height: 16px;
   white-space: nowrap;
@@ -907,7 +907,7 @@ button.primary {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 23, 42, 0.62);
+  background: rgba(0, 0, 0, 0.62);
 }
 .settings-modal {
   display: flex;
@@ -917,7 +917,7 @@ button.primary {
   max-height: calc(100vh - 32px);
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface-card);
 }
 .settings-modal[data-page="group"] { height: 620px; }
