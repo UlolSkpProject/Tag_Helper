@@ -925,7 +925,7 @@ button.primary {
 .settings-modal[data-page="catalog"] { height: 720px; }
 .settings-modal-header {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
@@ -935,8 +935,8 @@ button.primary {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1112,9 +1112,9 @@ body.modal-open > .top-settings {
               <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
-                  <h2 id="settingsModalTitle">TAG Applier 설정</h2>
+                  <h2 id="settingsModalTitle">SeoulSpace Tag Helper 설정</h2>
                 </div>
-                <iframe id="settingsFrame" class="settings-frame" title="TAG Applier 설정"></iframe>
+                <iframe id="settingsFrame" class="settings-frame" title="SeoulSpace Tag Helper 설정"></iframe>
                 <div class="settings-modal-footer">
                   <button id="settingsModalSave" class="save-button" type="button">저장</button>
                   <button id="settingsModalDone" type="button">닫기</button>
@@ -1280,7 +1280,7 @@ body.modal-open > .top-settings {
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
-                  el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "SeoulSpace Tag Helper 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }
 
