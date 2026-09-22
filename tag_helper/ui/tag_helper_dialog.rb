@@ -72,9 +72,8 @@ module TagApplier
           result = @app.set_division(JSON.parse(json))
           execute("window.TagApplier.divisionResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('openSettings') do
-          puts '[SeoulSpace Tag Helper] open settings requested'
-          @app.show_settings_dialog
+        dlg.add_action_callback('settingsReady') do
+          execute("window.TagApplier.settingsInit(#{JSON.generate(@app.settings_payload)})")
         end
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
@@ -252,10 +251,9 @@ select, input {
   -webkit-appearance: none;
 }
 select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 12 16 19 23 12'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
-  background-size: 12px 12px;
   padding-right: 28px;
 }
 select:focus, input:focus {
@@ -403,10 +401,9 @@ select:focus, input:focus {
 /* ── Search ── */
 .panel-search {
   margin-bottom: 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='14' cy='14' r='8'%3E%3C/circle%3E%3Cline x1='20' y1='20' x2='27' y2='27'%3E%3C/line%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: 10px center;
-  background-size: 13px 13px;
   padding-left: 30px !important;
 }
 
@@ -1024,9 +1021,7 @@ body.modal-open > .top-settings {
   user-select: none;
 }
 
-                /* SeoulSpace UI: fixed dark rendering, functional markup/JS unchanged. */
-  #themeField { display: none !important; }
-</style>
+              </style>
           </head>
           <body>
             <button id="settings" class="icon-button top-settings" type="button" title="설정" aria-label="설정">⚙</button>
@@ -1050,25 +1045,55 @@ body.modal-open > .top-settings {
                     <select id="minorCategory"></select>
                   </div>
                 </div>
-              </div>
-              <button id="apply" class="primary" type="button">적용</button>
-            </div>
+                <div class="minor-browser">
+                  <input id="minorSearch" class="panel-search" type="search" autocomplete="off" placeholder="중분류 검색">
+                  <div id="minorList" class="minor-list" aria-label="중분류 선택 목록"></div>
+                </div>
+              </section>
 
-            <div class="content">
-              <div class="panel minor-panel">
-                <div class="panel-title">중분류</div>
-                <input id="minorSearch" class="panel-search" type="search" autocomplete="off">
-                <div id="minorList" class="minor-list"></div>
-              </div>
-              <div class="panel candidate-wrap">
-                <div>
-                  <label class="panel-title" for="candidate">Tag 후보</label>
+              <section class="workflow-section attributes-section">
+                <div class="section-heading compact">
+                  <span class="step-number">2</span>
+                  <div><h2>추가 속성</h2><p>선택한 분류에 필요한 항목만 표시됩니다.</p></div>
+                </div>
+                <div id="attributeEmpty" class="attribute-empty">추가로 지정할 속성이 없습니다.</div>
+                <div id="attributeControls" class="attribute-controls">
+                  <div id="floorControl" class="control floor-cell" hidden>
+                    <label id="floorLabel">층</label>
+                    <div id="singleFloorWrap"><select id="floor" aria-label="층"></select></div>
+                    <div id="rangeFloorWrap" class="floor-range" hidden>
+                      <select id="fromFloor" aria-label="시작 층"></select>
+                      <span class="separator" aria-hidden="true">→</span>
+                      <select id="toFloor" aria-label="종료 층"></select>
+                    </div>
+                  </div>
+                  <div id="facilityCodeWrap" class="facility-code" hidden>
+                    <label class="panel-title" for="facilityCodeSuffix">시설구분 번호</label>
+                    <div class="facility-input">
+                      <div id="facilityCodePrefix" class="prefix">RM_</div>
+                      <input id="facilityCodeSuffix" type="number" min="0" max="99" step="1" aria-label="시설구분 번호">
+                    </div>
+                  </div>
+                  <div id="remarksWrap" class="remarks-wrap" hidden>
+                    <div class="panel-title">참고</div>
+                    <div id="remarks" class="remarks"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="workflow-section result-section">
+                <div class="section-heading compact">
+                  <span class="step-number">3</span>
+                  <div><h2>결과</h2><p>생성될 TAG와 Outliner 경로를 확인하세요.</p></div>
+                </div>
+                <div id="candidateControl" class="candidate-control" hidden>
+                  <label class="panel-title" for="candidate">Tag 선택</label>
                   <select id="candidate"></select>
                 </div>
                 <div class="preview-grid">
                   <div class="preview-block">
                     <div class="status-header">
-                      <div class="status-label">TAG Preview</div>
+                      <div class="status-label">Tag Preview</div>
                     </div>
                     <div id="status" class="status status-value" draggable="true" data-allow-drag="true" title="TAG를 드래그하여 복사"></div>
                   </div>
@@ -1090,7 +1115,7 @@ body.modal-open > .top-settings {
                 </div>
                 <div class="result-actions">
                   <div id="message" class="message"></div>
-                  <button id="apply" class="primary" type="button">TAG 적용</button>
+                  <button id="apply" class="primary" type="button">Tag 적용</button>
                 </div>
               </section>
             </main>
@@ -1099,9 +1124,9 @@ body.modal-open > .top-settings {
               <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
-                  <h2 id="settingsModalTitle">TAG Applier 설정</h2>
+                  <h2 id="settingsModalTitle">SeoulSpace Tag Helper 설정</h2>
                 </div>
-                <iframe id="settingsFrame" class="settings-frame" title="TAG Applier 설정"></iframe>
+                <iframe id="settingsFrame" class="settings-frame" title="SeoulSpace Tag Helper 설정"></iframe>
                 <div class="settings-modal-footer">
                   <button id="settingsModalSave" class="save-button" type="button">저장</button>
                   <button id="settingsModalDone" type="button">닫기</button>
@@ -1267,7 +1292,7 @@ body.modal-open > .top-settings {
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
-                  el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "TAG Applier 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }
 
