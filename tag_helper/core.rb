@@ -82,12 +82,12 @@ module TagApplier
       @context_menu_registered = true
     end
 
-    # Public Ruby API. Recolors only catalog-backed TAG Helper tags.
+    # Public Ruby API. Recolors only catalog-backed Tag Helper tags.
     def recolor_all_tags
       app.recolor_all_tags
     end
 
-    # Public Ruby API. Moves catalog-backed TAG Helper tags into their expected folders.
+    # Public Ruby API. Moves catalog-backed Tag Helper tags into their expected folders.
     def organize_all_tag_folders
       app.organize_all_tag_folders
     end
