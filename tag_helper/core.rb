@@ -76,7 +76,7 @@ module TagApplier
         next unless selected_group_or_component?
 
         submenu = menu.add_submenu('SeoulSpace Tag Helper')
-        submenu.add_item(apply_tag_command)
+        submenu.add_item('Tag 적용') { app.show_apply_dialog }
       end
 
       @context_menu_registered = true
