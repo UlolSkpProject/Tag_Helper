@@ -1098,20 +1098,8 @@ module TagApplier
                   return null;
                 }
 
-                function resolvedTheme(_theme) {
-                  return "dark";
-                }
-
-                function applyTheme(_theme) {
+                function applyTheme() {
                   document.body.classList.add("theme-dark");
-                }
-
-                function syncThemeChoice(theme) {
-                  document.querySelectorAll("[data-theme]").forEach((button) => {
-                    const selected = button.dataset.theme === theme;
-                    button.classList.toggle("selected", selected);
-                    button.setAttribute("aria-pressed", String(selected));
-                  });
                 }
 
                 function defaultFloorName(prefix, index) {
@@ -1657,8 +1645,7 @@ module TagApplier
                   latestPayload = payload || {};
                   populateFloorFormatSelects();
                   el("theme").value = "dark";
-                  applyTheme(el("theme").value);
-                  syncThemeChoice(el("theme").value);
+                  applyTheme();
                   el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
                   el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
@@ -1796,13 +1783,6 @@ module TagApplier
                     el(`${scope}FloorSuffix`).addEventListener("input", renderFloorFormatExamples);
                   });
                   el("movementFloorOrder").addEventListener("change", renderMovementFloorOrderExample);
-                  document.querySelectorAll("[data-theme]").forEach((button) => {
-                    button.addEventListener("click", () => {
-                      el("theme").value = button.dataset.theme;
-                      applyTheme(el("theme").value);
-                      syncThemeChoice(el("theme").value);
-                    });
-                  });
                   el("normalizeExistingTags").addEventListener("click", () => {
                     const sketchup = bridge();
                     if (sketchup) sketchup.normalizeExistingTags();
