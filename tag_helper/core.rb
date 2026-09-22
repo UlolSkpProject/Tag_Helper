@@ -2,6 +2,7 @@
 
 require 'sketchup.rb'
 require 'json'
+require_relative 'seoul_space_toolbar'
 
 unless defined?(SeoulSpacePluginsMenu)
   module SeoulSpacePluginsMenu
@@ -17,7 +18,7 @@ unless defined?(SeoulSpacePluginsMenu)
 
     def self.menu
       @menu ||= ::UI.menu('Extensions').add_submenu(
-        text('SeoulSpace Plugins', '서울시 공간구축사업 Plugins')
+        text('SeoulSpace Plugins', 'SeoulSpace 플러그인')
       )
     end
 
@@ -74,8 +75,8 @@ module TagApplier
       ::UI.add_context_menu_handler do |menu|
         next unless selected_group_or_component?
 
-        submenu = menu.add_submenu('TAG Helper')
-        submenu.add_item('Apply Tag') { app.show_apply_dialog }
+        submenu = menu.add_submenu('SeoulSpace Tag Helper')
+        submenu.add_item(apply_tag_command)
       end
 
       @context_menu_registered = true
@@ -104,23 +105,19 @@ module TagApplier
       return if @toolbar_registered
 
       command = apply_tag_command
-
-      toolbar = ::UI::Toolbar.new('TAG Helper')
-      toolbar.add_item(command)
-      toolbar.restore
+      SeoulSpaceToolbar.register(:tag, order: 10, items: [command])
 
       @toolbar_command = command
-      @toolbar = toolbar
       @toolbar_registered = true
     end
 
     def apply_tag_command
       return @apply_tag_command if @apply_tag_command
 
-      command = ::UI::Command.new('TAG Helper') { app.show_apply_dialog }
-      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
-      command.tooltip = 'TAG Helper'
-      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 TAG를 적용합니다.'
+      command = ::UI::Command.new('SeoulSpace Tag Helper') { app.show_apply_dialog }
+      command.menu_text = 'SeoulSpace Tag Helper'
+      command.tooltip = 'SeoulSpace Tag Helper'
+      command.status_bar_text = '선택한 그룹 또는 컴포넌트에 Tag를 적용합니다.'
 
       icon_path = File.join(__dir__, 'ui', 'assets', 'tag_helper.svg')
       if File.file?(icon_path)
