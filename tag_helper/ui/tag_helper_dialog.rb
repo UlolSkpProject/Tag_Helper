@@ -48,7 +48,7 @@ module TagApplier
             resizable: false,
             width: WIDTH,
             height: INITIAL_HEIGHT,
-            style: ::UI::HtmlDialog::STYLE_DIALOG
+            style: ::UI::HtmlDialog::STYLE_UTILITY
           )
           dlg.set_html(html)
           register_callbacks(dlg)
