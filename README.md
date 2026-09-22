@@ -1,7 +1,7 @@
-# TAG Helper
+# SeoulSpace Tag Helper
 SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기반 Tag를 적용하는 Ruby Extension입니다.
 
-사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 TAG 후보를 적용합니다.
+사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 Tag 후보를 적용합니다.
 
 작성자: DKIM
 
@@ -9,10 +9,10 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 ## 주요 기능
 
-- SketchUp `HtmlDialog` 기반 Apply Tag UI
-- SketchUp `TAG Helper` 툴바 버튼에서 실행
+- SketchUp `HtmlDialog` 기반 Tag 적용 UI
+- SketchUp `SeoulSpace Tag Helper` 툴바 버튼에서 실행
 - 우클릭 컨텍스트 메뉴에서 실행
-- 객체코드표 기반 TAG 후보 자동 계산
+- 객체코드표 기반 Tag 후보 자동 계산
 - 분류별 단일 층/층 범위 선택
 - 경계구역 시설구분 번호 직접 입력 및 증감
 - 비고 표시
@@ -25,13 +25,13 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 ## 실행
 
-SketchUp의 `TAG Helper` 툴바에서 버튼을 누르면 Apply Tag 창이 열립니다.
-툴바가 보이지 않으면 `보기 > 도구 모음 > TAG Helper`에서 표시합니다.
+SketchUp의 `SeoulSpace` 공용 툴바에서 버튼을 누르면 Tag 적용 창이 열립니다.
+툴바가 보이지 않으면 `보기 > 도구 모음 > SeoulSpace`에서 표시합니다.
 
 SketchUp에서 Group 또는 Component Instance를 선택한 뒤 우클릭합니다.
 
 ```text
-TAG Helper > Apply Tag
+SeoulSpace Tag Helper > Tag 적용
 ```
 
 `Extensions > SeoulSpace Plugins > Tag Helper`에서도 실행할 수 있으며, 툴바와 같은 아이콘을 표시합니다.
@@ -39,7 +39,7 @@ TAG Helper > Apply Tag
 ## 파일 구조
 
 ```text
-TagMagician/
+Tag_Helper/
   tag_helper.rb
   README.md
 
@@ -85,7 +85,7 @@ TagMagician/
 이 저장소는 SketchUp 개발 폴더 아래에 배치하는 구조를 기준으로 합니다.
 
 ```text
-C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
+C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\Tag_Helper
 ```
 
 `tag_helper.rb`가 Extension entry point입니다.
@@ -95,9 +95,9 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 ```ruby
 {
   id:    :tag_helper,
-  name:  "TAG Applier",
-  root:  "#{DEV_ROOT}/TagMagician/tag_helper",
-  entry: "#{DEV_ROOT}/TagMagician/tag_helper.rb"
+  name:  "SeoulSpace Tag Helper",
+  root:  "#{DEV_ROOT}/Tag_Helper/tag_helper",
+  entry: "#{DEV_ROOT}/Tag_Helper/tag_helper.rb"
 }
 ```
 
@@ -106,23 +106,23 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 SketchUp Ruby Console에서 다음처럼 로드할 수 있습니다.
 
 ```ruby
-load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper.rb'
+load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/Tag_Helper/tag_helper.rb'
 ```
 
 ## 사용 방법
 
 1. SketchUp에서 Group 또는 Component Instance를 선택합니다.
-2. 우클릭 후 `TAG Applier > Apply Tag`를 선택합니다.
-3. Apply Tag 창의 `분류` 영역에서 `구분`, `대분류`, `중분류`를 선택합니다.
+2. 우클릭 후 `SeoulSpace Tag Helper > Tag 적용`를 선택합니다.
+3. Tag 적용 창의 `분류` 영역에서 `구분`, `대분류`, `중분류`를 선택합니다.
 4. 표시되는 경우 `추가 속성` 영역에서 층 범위나 시설구분 번호를 지정합니다.
-5. `결과` 영역에서 TAG와 Outliner Preview를 확인합니다.
+5. `결과` 영역에서 Tag와 Outliner Preview를 확인합니다.
 6. `TAG 적용`을 누릅니다.
 
 선택된 모든 Entity에 동일한 Tag가 적용됩니다.
 
-## TAG 생성 규칙
+## Tag 생성 규칙
 
-TAG 이름은 다음 형식으로 생성됩니다.
+Tag 이름은 다음 형식으로 생성됩니다.
 
 ```text
 층prefix_구분코드_구조코드_시설구분
@@ -138,12 +138,12 @@ F01F01_IP_RM_17
 B01B07_IP_RM_05
 ```
 
-TAG 색상은 분류 코드에 따라 결정되며 무작위로 생성되지 않습니다. 같은 분류는 같은 색상 계열을
+Tag 색상은 분류 코드에 따라 결정되며 무작위로 생성되지 않습니다. 같은 분류는 같은 색상 계열을
 사용하고, 층이 달라질 때는 채도만 조금씩 달라집니다.
 
 ### Ruby 공개 API
 
-현재 모델의 태그 중 TAG Helper 명명 규칙과 현재 객체코드표에 모두 일치하는 태그만 찾아
+현재 모델의 태그 중 SeoulSpace Tag Helper 명명 규칙과 현재 객체코드표에 모두 일치하는 태그만 찾아
 색상을 다시 지정할 수 있습니다. UI에는 이 기능을 노출하지 않습니다.
 
 ```ruby
@@ -153,8 +153,8 @@ TagApplier.recolor_all_tags
 결과에는 탐색 수(`scanned`), 정책 일치 수(`matched`), 변경 수(`updated`), 유지 수(`unchanged`),
 실패 수(`failed`)가 포함됩니다.
 
-현재 `구분`과 객체코드표를 기준으로 TAG Helper 규칙에 맞는 전체 태그를 태그 폴더에 다시
-배치할 수도 있습니다. Settings의 `TAG 관리 > TAG 폴더 일괄 정리` 또는 Ruby API를 사용합니다.
+현재 `구분`과 객체코드표를 기준으로 SeoulSpace Tag Helper 규칙에 맞는 전체 태그를 태그 폴더에 다시
+배치할 수도 있습니다. Settings의 `Tag 관리 > Tag 폴더 일괄 정리` 또는 Ruby API를 사용합니다.
 
 ```ruby
 TagApplier.organize_all_tag_folders
@@ -186,7 +186,7 @@ Apply 화면은 모든 분류에 층 입력을 표시합니다. `floor_scope`가
 ## 분류 데이터
 
 번들된 기본 분류 데이터는 없습니다. 새 설치에서는 구분과 분류가 모두 빈 상태이며,
-Settings Modal의 `TAG 관리`에서 XLSX 파일을 가져와야 Apply 화면에 항목이 표시됩니다.
+Settings Modal의 `Tag 관리`에서 XLSX 파일을 가져와야 Apply 화면에 항목이 표시됩니다.
 
 가져온 분류는 확장 폴더가 아닌 사용자 데이터 파일에 저장합니다.
 
@@ -201,7 +201,7 @@ IndoorGML은 확장 로드 시 특수 타입 매핑만 캐시하므로 코드표
 
 ### Excel 객체코드 관리
 
-Settings Modal의 `TAG 관리`에서 다음 작업을 할 수 있습니다.
+Settings Modal의 `Tag 관리`에서 다음 작업을 할 수 있습니다.
 
 - `빈 템플릿`: Extension 전용 XLSX 열과 작성 안내를 내보냅니다.
 - `현재 목록 내보내기`: 현재 등록된 분류 목록을 내보냅니다.
@@ -232,8 +232,8 @@ flat JSON이며, 가져오기 결과는 `%APPDATA%/SketchUp/SketchUp 2026/Sketch
 
 ## Settings
 
-Apply Tag 창 우상단의 톱니바퀴 버튼으로 Settings Modal을 엽니다.
-Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각각 전용 화면으로 이동하며,
+Tag 적용 창 우상단의 톱니바퀴 버튼으로 Settings Modal을 엽니다.
+Modal 첫 화면의 `그룹명 설정`, `층 설정`, `Tag 관리` 버튼은 각각 전용 화면으로 이동하며,
 상단 뒤로가기 버튼으로 기본 설정 화면에 돌아옵니다.
 
 설정 가능한 항목:
@@ -242,7 +242,7 @@ Modal 첫 화면의 `그룹명 설정`, `층 설정`, `TAG 관리` 버튼은 각
 - 구분: XLSX에서 가져온 구분
 - 그룹명 설정: 모델링/RM 최상위 그룹 이름과 각각의 지상층·지하층 이름 형식
 - 분류 관리: XLSX 가져오기, 현재 목록 내보내기, 기존 항목 수정/삭제
-- TAG 폴더 일괄 정리: 현재 구분과 객체코드표에 맞는 전체 태그를 해당 태그 폴더로 이동
+- Tag 폴더 일괄 정리: 현재 구분과 객체코드표에 맞는 전체 태그를 해당 태그 폴더로 이동
 - 지상층 수
 - 지하층 수
 - 기본 층
@@ -276,25 +276,25 @@ XLSX로 가져온 분류는 `%APPDATA%/SketchUp/SketchUp 2026/SketchUp/SeoulSpac
 Apply UI의 비고 영역에는 `fire_poi`가 켜진 항목에 대해 `소방 POI 조사대상` 문구를 표시합니다.
 
 Outliner Preview는 적용될 그룹 경로를 Tree 형태로 표시합니다. 실제 Solid로 배치되는
-노드에만 작은 `(Solid)` 표기가 붙고, TAG가 적용되는 노드 우측에는 실제 TAG 이름이
+노드에만 작은 `(Solid)` 표기가 붙고, Tag가 적용되는 노드 우측에는 실제 Tag 이름이
 컬러 배지로 표시됩니다. 자동 정리가 꺼져 있으면 경로 대신
 `Outliner 자동 정리 사용하지 않음`을 표시합니다.
 
-Outliner 자동 정리 시 같은 TAG의 솔리드가 하나뿐이면 별도 컨테이너를
-만들지 않고 솔리드 자체에 TAG를 적용합니다. 두 번째 솔리드가 추가되거나
-여러 솔리드를 동시에 적용하면 TAG 컨테이너를 만들고, 컨테이너에 TAG를
+Outliner 자동 정리 시 같은 Tag의 솔리드가 하나뿐이면 별도 컨테이너를
+만들지 않고 솔리드 자체에 Tag를 적용합니다. 두 번째 솔리드가 추가되거나
+여러 솔리드를 동시에 적용하면 Tag 컨테이너를 만들고, 컨테이너에 Tag를
 적용한 뒤 내부 솔리드는 Untagged로 유지합니다. 기존 컨테이너에 선택한
 솔리드 하나만 남아 있으면 컨테이너를 제거하고 단일 솔리드 구조로 되돌립니다.
 
 ```text
-단일: 모델링/지상 1층/계단(TAG)
-복수: 모델링/지상 1층/계단(TAG)/솔리드(Untagged)
+단일: 모델링/지상 1층/계단(Tag)
+복수: 모델링/지상 1층/계단(Tag)/솔리드(Untagged)
 
-단일: 모델링/지상 1층/소방POI/소화전(TAG)
-복수: 모델링/지상 1층/소방POI/소화전(TAG)/솔리드(Untagged)
+단일: 모델링/지상 1층/소방POI/소화전(Tag)
+복수: 모델링/지상 1층/소방POI/소화전(Tag)/솔리드(Untagged)
 ```
 
-같은 중분류라도 시설구분 등으로 TAG가 다르면 서로 독립된 직접 솔리드
+같은 중분류라도 시설구분 등으로 Tag가 다르면 서로 독립된 직접 솔리드
 또는 컨테이너로 분리합니다.
 
 경계구역은 시설구분 번호를 수정할 수 있습니다.
@@ -340,4 +340,4 @@ Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
 
 SketchUp에서 이미 등록된 메뉴 항목은 같은 세션 안에서 즉시 제거되지 않을 수 있습니다.
 
-TAG Helper는 툴바, 우클릭 컨텍스트 메뉴, `Extensions > SeoulSpace Plugins` 메뉴에 등록합니다. Extensions 메뉴 항목은 툴바와 같은 아이콘을 사용합니다.
+SeoulSpace Tag Helper는 툴바, 우클릭 컨텍스트 메뉴, `Extensions > SeoulSpace Plugins > SeoulSpace Tag Helper` 메뉴에 등록합니다. Extensions 메뉴 항목은 툴바와 같은 아이콘을 사용합니다.
