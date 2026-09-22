@@ -28,7 +28,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier Settings',
+            dialog_title: 'SeoulSpace Tag Helper 설정',
             preferences_key: 'TagApplier.SettingsDialog',
             scrollable: true,
             resizable: true,
@@ -913,7 +913,7 @@ module TagApplier
                 <span>층 목록, 기본 층과 층 범위 순서를 설정합니다.</span>
               </button>
               <button id="openCatalogSettings" class="settings-navigation-button" type="button">
-                <strong>TAG 관리</strong>
+                <strong>Tag 관리</strong>
                 <span>Excel에서 분류를 가져오고 현재 목록을 관리합니다.</span>
               </button>
             </div>
@@ -926,7 +926,7 @@ module TagApplier
                 <div class="spreadsheet-panel">
                   <div class="spreadsheet-heading">
                     <div>
-                      <strong>Excel로 TAG 관리</strong>
+                      <strong>Excel로 Tag 관리</strong>
                       <span>Excel 파일의 내용으로 현재 분류 목록 전체를 교체합니다.</span>
                     </div>
                     <span id="catalogDataMode" class="catalog-data-mode">등록된 분류 0개</span>
@@ -948,7 +948,7 @@ module TagApplier
             </div>
             <div class="section-divider"></div>
             <div id="movementFloorOrderField" class="field">
-              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
+              <label for="movementFloorOrder">층 범위 Tag 층 순서</label>
               <div class="floor-order-control">
                 <select id="movementFloorOrder">
                   <option value="ascending">오름차순</option>
@@ -987,11 +987,11 @@ module TagApplier
               </div>
             </div>
             <div id="normalizeExistingTagsField" class="field">
-              <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
+              <button id="normalizeExistingTags" class="secondary" type="button">기존 Tag 일괄 수정</button>
             </div>
             <div id="organizeTagFoldersField" class="field">
-              <button id="organizeTagFolders" class="secondary" type="button">TAG 폴더 일괄 정리</button>
-              <div class="hint">현재 구분과 객체코드표에 맞는 전체 TAG를 올바른 태그 폴더로 이동합니다.</div>
+              <button id="organizeTagFolders" class="secondary" type="button">Tag 폴더 일괄 정리</button>
+              <div class="hint">현재 구분과 객체코드표에 맞는 전체 Tag를 올바른 태그 폴더로 이동합니다.</div>
             </div>
             <div class="actions">
               <button id="save" type="button">저장</button>
@@ -1017,7 +1017,7 @@ module TagApplier
                     <div>
                       <label for="modalMajorCategoryCode">대분류 코드</label>
                       <input id="modalMajorCategoryCode" type="text" placeholder="예: FF, IP, MV">
-                      <div class="hint">TAG 이름의 첫 코드: F01F01_FF_FC_01</div>
+                      <div class="hint">Tag 이름의 첫 코드: F01F01_FF_FC_01</div>
                     </div>
                     <div>
                       <label for="modalMinorCategoryName">중분류</label>
@@ -1289,8 +1289,8 @@ module TagApplier
                   sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
 
                   const guide = XLSX.utils.aoa_to_sheet([
-                    ["TAG Applier 객체코드표", "Extension 전용 XLSX 형식 v1"],
-                    ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
+                    ["SeoulSpace Tag Helper 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 Tag 관리 > Excel 가져오기를 사용하세요."],
                     ["가져오기 방식", "현재 등록된 목록을 모두 삭제하고 객체코드 시트의 내용으로 전체 교체합니다. 헤더만 있으면 목록을 비웁니다."],
                     ["형식 확인", "첫 번째 시트의 1행이 다음 9개 열과 순서까지 같아야 합니다: 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고"],
                     ["층 방식", "single: 단일층 / span: 시작층과 종료층"],
@@ -1304,7 +1304,7 @@ module TagApplier
                   const workbook = XLSX.utils.book_new();
                   XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
                   XLSX.utils.book_append_sheet(workbook, guide, "안내");
-                  workbook.Props = { Title: "TAG Applier 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  workbook.Props = { Title: "SeoulSpace Tag Helper 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
                   return workbook;
                 }
 
@@ -1768,7 +1768,7 @@ module TagApplier
                 function showSettingsPage(page) {
                   const manager = page === "catalog" ? el("catalogManager") : (page === "floor" ? el("floorManager") : null);
                   const toggle = page === "catalog" ? el("catalogToggle") : (page === "floor" ? el("floorToggle") : null);
-                  const titles = { group: "그룹명 설정", floor: "층 설정", catalog: "TAG 관리" };
+                  const titles = { group: "그룹명 설정", floor: "층 설정", catalog: "Tag 관리" };
                   document.body.classList.remove("settings-page-group", "settings-page-catalog", "settings-page-floor");
                   document.body.classList.add("settings-page-open", `settings-page-${page}`);
                   if (manager && toggle) {
@@ -1827,10 +1827,10 @@ module TagApplier
                     if (sketchup) sketchup.organizeTagFolders();
                   });
                   el("exportCatalogTemplate").addEventListener("click", () => {
-                    requestWorkbookSave("TAG_Applier_빈_템플릿.xlsx", []);
+                    requestWorkbookSave("SeoulSpace_Tag_Helper_빈_템플릿.xlsx", []);
                   });
                   el("exportCatalogWorkbook").addEventListener("click", () => {
-                    requestWorkbookSave("TAG_Applier_객체코드표.xlsx", effectiveCatalogCategories());
+                    requestWorkbookSave("SeoulSpace_Tag_Helper_객체코드표.xlsx", effectiveCatalogCategories());
                   });
                   el("importCatalogWorkbook").addEventListener("click", () => {
                     el("catalogWorkbookInput").value = "";
