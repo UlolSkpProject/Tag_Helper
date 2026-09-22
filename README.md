@@ -10,7 +10,7 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 ## 주요 기능
 
 - SketchUp `HtmlDialog` 기반 Tag 적용 UI
-- SketchUp `SeoulSpace Tag Helper` 툴바 버튼에서 실행
+- SketchUp `SeoulSpace` 공용 툴바 버튼에서 실행
 - 우클릭 컨텍스트 메뉴에서 실행
 - 객체코드표 기반 Tag 후보 자동 계산
 - 분류별 단일 층/층 범위 선택
@@ -34,7 +34,7 @@ SketchUp에서 Group 또는 Component Instance를 선택한 뒤 우클릭합니�
 SeoulSpace Tag Helper > Tag 적용
 ```
 
-`Extensions > SeoulSpace Plugins > Tag Helper`에서도 실행할 수 있으며, 툴바와 같은 아이콘을 표시합니다.
+`Extensions > SeoulSpace Plugins > SeoulSpace Tag Helper`에서도 실행할 수 있으며, 툴바와 같은 아이콘을 표시합니다.
 
 ## 파일 구조
 
@@ -46,6 +46,7 @@ Tag_Helper/
   tag_helper/
     core.rb
     app.rb
+    seoul_space_toolbar.rb
 
     repository/
       tag_catalog_repository.rb
@@ -96,7 +97,7 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\Tag_Helper
 {
   id:    :tag_helper,
   name:  "SeoulSpace Tag Helper",
-  root:  "#{DEV_ROOT}/Tag_Helper/tag_helper",
+  root:  "#{DEV_ROOT}/Tag_Helper",
   entry: "#{DEV_ROOT}/Tag_Helper/tag_helper.rb"
 }
 ```
@@ -116,7 +117,7 @@ load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/Tag_Helper/tag_helper.
 3. Tag 적용 창의 `분류` 영역에서 `구분`, `대분류`, `중분류`를 선택합니다.
 4. 표시되는 경우 `추가 속성` 영역에서 층 범위나 시설구분 번호를 지정합니다.
 5. `결과` 영역에서 Tag와 Outliner Preview를 확인합니다.
-6. `TAG 적용`을 누릅니다.
+6. `Tag 적용`을 누릅니다.
 
 선택된 모든 Entity에 동일한 Tag가 적용됩니다.
 
