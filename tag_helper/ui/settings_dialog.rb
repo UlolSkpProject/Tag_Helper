@@ -28,7 +28,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier Settings',
+            dialog_title: 'SeoulSpace Tag Helper 설정',
             preferences_key: 'TagApplier.SettingsDialog',
             scrollable: true,
             resizable: true,
@@ -936,7 +936,42 @@ module TagApplier
                     <button id="exportCatalogWorkbook" class="secondary" type="button">현재 목록 내보내기</button>
                     <button id="importCatalogWorkbook" type="button">Excel 가져오기</button>
                   </div>
-                  <input id="catalogWorkbookInput" type="file" accept=".xlsx,.xlsm" hidden>
+                  <div>
+                    <label for="majorCategoryCode">대분류 코드</label>
+                    <input id="majorCategoryCode" type="text" placeholder="예: FF, IP, MV">
+                    <div class="hint">Tag 이름의 첫 코드: F01F01_FF_FC_01</div>
+                  </div>
+                  <div>
+                    <label for="minorCategoryName">중분류</label>
+                    <input id="minorCategoryName" type="text" placeholder="예: 소화전">
+                    <div class="hint">Apply 화면의 중분류 버튼/후보 이름</div>
+                  </div>
+                  <div>
+                    <label for="minorCategoryCode">중분류 코드</label>
+                    <input id="minorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
+                    <div class="hint">Tag 이름의 두 번째 코드 또는 시설구분 코드</div>
+                  </div>
+                  <div class="boolean-options">
+                    <div class="boolean-options-title">옵션</div>
+                    <label class="checkbox-row">
+                      <input id="editableFacilitySuffix" type="checkbox">
+                      <span class="check-box"></span>
+                      <span>시설구분 번호 편집</span>
+                    </label>
+                    <label class="checkbox-row">
+                      <input id="firePoiTarget" type="checkbox">
+                      <span class="check-box"></span>
+                      <span>소방 POI 조사대상</span>
+                    </label>
+                  </div>
+                  <div class="wide">
+                    <label for="categoryRemarks">비고</label>
+                    <input id="categoryRemarks" type="text" placeholder="여러 비고는 쉼표로 구분">
+                  </div>
+                </div>
+                <div class="catalog-actions">
+                  <button id="clearCategoryForm" class="secondary" type="button">새 항목</button>
+                  <button id="saveUserCategory" type="button">분류 저장</button>
                 </div>
                 <div class="catalog-filter">
                   <select id="catalogFilterDivision"></select>
@@ -986,8 +1021,16 @@ module TagApplier
                 </div>
               </div>
             </div>
-            <div id="normalizeExistingTagsField" class="field">
-              <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
+            <div class="field">
+              <label for="movementFloorOrder">층 범위 Tag 층 순서</label>
+              <select id="movementFloorOrder">
+                <option value="ascending">오름차순: 아래 층 먼저</option>
+                <option value="descending">내림차순: 위 층 먼저</option>
+                <option value="none">없음: 작성 순서 유지</option>
+              </select>
+            </div>
+            <div class="field">
+              <button id="normalizeExistingTags" class="secondary" type="button">기존 Tag 일괄 수정</button>
             </div>
             <div id="organizeTagFoldersField" class="field">
               <button id="organizeTagFolders" class="secondary" type="button">TAG 폴더 일괄 정리</button>
@@ -1017,7 +1060,7 @@ module TagApplier
                     <div>
                       <label for="modalMajorCategoryCode">대분류 코드</label>
                       <input id="modalMajorCategoryCode" type="text" placeholder="예: FF, IP, MV">
-                      <div class="hint">TAG 이름의 첫 코드: F01F01_FF_FC_01</div>
+                      <div class="hint">Tag 이름의 첫 코드: F01F01_FF_FC_01</div>
                     </div>
                     <div>
                       <label for="modalMinorCategoryName">중분류</label>

@@ -42,7 +42,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier',
+            dialog_title: 'SeoulSpace Tag Helper',
             preferences_key: 'TagApplier.ApplyDialog',
             scrollable: false,
             resizable: false,
@@ -72,8 +72,9 @@ module TagApplier
           result = @app.set_division(JSON.parse(json))
           execute("window.TagApplier.divisionResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('settingsReady') do
-          execute("window.TagApplier.settingsInit(#{JSON.generate(@app.settings_payload)})")
+        dlg.add_action_callback('openSettings') do
+          puts '[SeoulSpace Tag Helper] open settings requested'
+          @app.show_settings_dialog
         end
         dlg.add_action_callback('saveSettings') do |_context, json|
           result = @app.save_settings(JSON.parse(json))
@@ -1045,49 +1046,19 @@ body.modal-open > .top-settings {
                     <select id="minorCategory"></select>
                   </div>
                 </div>
-                <div class="minor-browser">
-                  <input id="minorSearch" class="panel-search" type="search" autocomplete="off" placeholder="중분류 검색">
-                  <div id="minorList" class="minor-list" aria-label="중분류 선택 목록"></div>
-                </div>
-              </section>
+              </div>
+              <button id="apply" class="primary" type="button">적용</button>
+            </div>
 
-              <section class="workflow-section attributes-section">
-                <div class="section-heading compact">
-                  <span class="step-number">2</span>
-                  <div><h2>추가 속성</h2><p>선택한 분류에 필요한 항목만 표시됩니다.</p></div>
-                </div>
-                <div id="attributeEmpty" class="attribute-empty">추가로 지정할 속성이 없습니다.</div>
-                <div id="attributeControls" class="attribute-controls">
-                  <div id="floorControl" class="control floor-cell" hidden>
-                    <label id="floorLabel">층</label>
-                    <div id="singleFloorWrap"><select id="floor" aria-label="층"></select></div>
-                    <div id="rangeFloorWrap" class="floor-range" hidden>
-                      <select id="fromFloor" aria-label="시작 층"></select>
-                      <span class="separator" aria-hidden="true">→</span>
-                      <select id="toFloor" aria-label="종료 층"></select>
-                    </div>
-                  </div>
-                  <div id="facilityCodeWrap" class="facility-code" hidden>
-                    <label class="panel-title" for="facilityCodeSuffix">시설구분 번호</label>
-                    <div class="facility-input">
-                      <div id="facilityCodePrefix" class="prefix">RM_</div>
-                      <input id="facilityCodeSuffix" type="number" min="0" max="99" step="1" aria-label="시설구분 번호">
-                    </div>
-                  </div>
-                  <div id="remarksWrap" class="remarks-wrap" hidden>
-                    <div class="panel-title">참고</div>
-                    <div id="remarks" class="remarks"></div>
-                  </div>
-                </div>
-              </section>
-
-              <section class="workflow-section result-section">
-                <div class="section-heading compact">
-                  <span class="step-number">3</span>
-                  <div><h2>결과</h2><p>생성될 TAG와 Outliner 경로를 확인하세요.</p></div>
-                </div>
-                <div id="candidateControl" class="candidate-control" hidden>
-                  <label class="panel-title" for="candidate">TAG 선택</label>
+            <div class="content">
+              <div class="panel minor-panel">
+                <div class="panel-title">중분류</div>
+                <input id="minorSearch" class="panel-search" type="search" autocomplete="off">
+                <div id="minorList" class="minor-list"></div>
+              </div>
+              <div class="panel candidate-wrap">
+                <div>
+                  <label class="panel-title" for="candidate">Tag 후보</label>
                   <select id="candidate"></select>
                 </div>
                 <div class="preview-grid">

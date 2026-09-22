@@ -1,7 +1,7 @@
-# TAG Helper
+# SeoulSpace Tag Helper
 SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기반 Tag를 적용하는 Ruby Extension입니다.
 
-사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 TAG 후보를 적용합니다.
+사용자는 객체를 선택한 뒤 `구분`, `대분류`, `중분류`, `층`을 선택하고, 확장이 계산한 Tag 후보를 적용합니다.
 
 작성자: DKIM
 
@@ -12,7 +12,7 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 - SketchUp `HtmlDialog` 기반 Apply Tag UI
 - SketchUp `TAG Helper` 툴바 버튼에서 실행
 - 우클릭 컨텍스트 메뉴에서 실행
-- 객체코드표 기반 TAG 후보 자동 계산
+- 객체코드표 기반 Tag 후보 자동 계산
 - 분류별 단일 층/층 범위 선택
 - 경계구역 시설구분 번호 직접 입력 및 증감
 - 비고 표시
@@ -39,7 +39,7 @@ TAG Helper > Apply Tag
 ## 파일 구조
 
 ```text
-TagMagician/
+Tag_Helper/
   tag_helper.rb
   README.md
 
@@ -85,7 +85,7 @@ TagMagician/
 이 저장소는 SketchUp 개발 폴더 아래에 배치하는 구조를 기준으로 합니다.
 
 ```text
-C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
+C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\Tag_Helper
 ```
 
 `tag_helper.rb`가 Extension entry point입니다.
@@ -95,9 +95,9 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 ```ruby
 {
   id:    :tag_helper,
-  name:  "TAG Applier",
-  root:  "#{DEV_ROOT}/TagMagician/tag_helper",
-  entry: "#{DEV_ROOT}/TagMagician/tag_helper.rb"
+  name:  "SeoulSpace Tag Helper",
+  root:  "#{DEV_ROOT}/Tag_Helper/tag_helper",
+  entry: "#{DEV_ROOT}/Tag_Helper/tag_helper.rb"
 }
 ```
 
@@ -106,7 +106,7 @@ C:\ProgramData\SketchUp\SketchUp 2026\SketchUp\Devs\TagMagician
 SketchUp Ruby Console에서 다음처럼 로드할 수 있습니다.
 
 ```ruby
-load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper.rb'
+load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/Tag_Helper/tag_helper.rb'
 ```
 
 ## 사용 방법
@@ -120,9 +120,9 @@ load 'C:/ProgramData/SketchUp/SketchUp 2026/SketchUp/Devs/TagMagician/tag_helper
 
 선택된 모든 Entity에 동일한 Tag가 적용됩니다.
 
-## TAG 생성 규칙
+## Tag 생성 규칙
 
-TAG 이름은 다음 형식으로 생성됩니다.
+Tag 이름은 다음 형식으로 생성됩니다.
 
 ```text
 층prefix_구분코드_구조코드_시설구분
@@ -287,14 +287,14 @@ Outliner 자동 정리 시 같은 TAG의 솔리드가 하나뿐이면 별도 컨
 솔리드 하나만 남아 있으면 컨테이너를 제거하고 단일 솔리드 구조로 되돌립니다.
 
 ```text
-단일: 모델링/지상 1층/계단(TAG)
-복수: 모델링/지상 1층/계단(TAG)/솔리드(Untagged)
+단일: 모델링/지상 1층/계단(Tag)
+복수: 모델링/지상 1층/계단(Tag)/솔리드(Untagged)
 
-단일: 모델링/지상 1층/소방POI/소화전(TAG)
-복수: 모델링/지상 1층/소방POI/소화전(TAG)/솔리드(Untagged)
+단일: 모델링/지상 1층/소방POI/소화전(Tag)
+복수: 모델링/지상 1층/소방POI/소화전(Tag)/솔리드(Untagged)
 ```
 
-같은 중분류라도 시설구분 등으로 TAG가 다르면 서로 독립된 직접 솔리드
+같은 중분류라도 시설구분 등으로 Tag가 다르면 서로 독립된 직접 솔리드
 또는 컨테이너로 분리합니다.
 
 경계구역은 시설구분 번호를 수정할 수 있습니다.
