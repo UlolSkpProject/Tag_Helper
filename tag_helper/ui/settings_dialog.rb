@@ -24,7 +24,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier Settings',
+            dialog_title: 'SeoulSpace Tag Helper 설정',
             preferences_key: 'TagApplier.SettingsDialog',
             scrollable: true,
             resizable: true,
