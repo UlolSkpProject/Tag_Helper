@@ -166,10 +166,9 @@ module TagApplier
                 -webkit-appearance: none;
               }
               select {
-                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 12 16 19 23 12'%3E%3C/polyline%3E%3C/svg%3E");
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
                 background-repeat: no-repeat;
                 background-position: right 10px center;
-                background-size: 12px 12px;
                 padding-right: 28px;
               }
               select:focus, input:focus {
@@ -840,7 +839,6 @@ module TagApplier
               }
               .floor-format-fields .field { margin-bottom: 0; }
               body.embedded-settings > .actions { display: none; }
-              /* SeoulSpace UI: theme selector kept for compatibility but hidden; rendering stays dark. */
               #themeField { display: none !important; }
             </style>
           </head>
@@ -940,42 +938,7 @@ module TagApplier
                     <button id="exportCatalogWorkbook" class="secondary" type="button">현재 목록 내보내기</button>
                     <button id="importCatalogWorkbook" type="button">Excel 가져오기</button>
                   </div>
-                  <div>
-                    <label for="majorCategoryCode">대분류 코드</label>
-                    <input id="majorCategoryCode" type="text" placeholder="예: FF, IP, MV">
-                    <div class="hint">Tag 이름의 첫 코드: F01F01_FF_FC_01</div>
-                  </div>
-                  <div>
-                    <label for="minorCategoryName">중분류</label>
-                    <input id="minorCategoryName" type="text" placeholder="예: 소화전">
-                    <div class="hint">Apply 화면의 중분류 버튼/후보 이름</div>
-                  </div>
-                  <div>
-                    <label for="minorCategoryCode">중분류 코드</label>
-                    <input id="minorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
-                    <div class="hint">Tag 이름의 두 번째 코드 또는 시설구분 코드</div>
-                  </div>
-                  <div class="boolean-options">
-                    <div class="boolean-options-title">옵션</div>
-                    <label class="checkbox-row">
-                      <input id="editableFacilitySuffix" type="checkbox">
-                      <span class="check-box"></span>
-                      <span>시설구분 번호 편집</span>
-                    </label>
-                    <label class="checkbox-row">
-                      <input id="firePoiTarget" type="checkbox">
-                      <span class="check-box"></span>
-                      <span>소방 POI 조사대상</span>
-                    </label>
-                  </div>
-                  <div class="wide">
-                    <label for="categoryRemarks">비고</label>
-                    <input id="categoryRemarks" type="text" placeholder="여러 비고는 쉼표로 구분">
-                  </div>
-                </div>
-                <div class="catalog-actions">
-                  <button id="clearCategoryForm" class="secondary" type="button">새 항목</button>
-                  <button id="saveUserCategory" type="button">분류 저장</button>
+                  <input id="catalogWorkbookInput" type="file" accept=".xlsx,.xlsm" hidden>
                 </div>
                 <div class="catalog-filter">
                   <select id="catalogFilterDivision"></select>
@@ -1025,16 +988,8 @@ module TagApplier
                 </div>
               </div>
             </div>
-            <div class="field">
-              <label for="movementFloorOrder">층 범위 Tag 층 순서</label>
-              <select id="movementFloorOrder">
-                <option value="ascending">오름차순: 아래 층 먼저</option>
-                <option value="descending">내림차순: 위 층 먼저</option>
-                <option value="none">없음: 작성 순서 유지</option>
-              </select>
-            </div>
-            <div class="field">
-              <button id="normalizeExistingTags" class="secondary" type="button">기존 Tag 일괄 수정</button>
+            <div id="normalizeExistingTagsField" class="field">
+              <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
             </div>
             <div id="organizeTagFoldersField" class="field">
               <button id="organizeTagFolders" class="secondary" type="button">TAG 폴더 일괄 정리</button>
@@ -1064,7 +1019,7 @@ module TagApplier
                     <div>
                       <label for="modalMajorCategoryCode">대분류 코드</label>
                       <input id="modalMajorCategoryCode" type="text" placeholder="예: FF, IP, MV">
-                      <div class="hint">Tag 이름의 첫 코드: F01F01_FF_FC_01</div>
+                      <div class="hint">TAG 이름의 첫 코드: F01F01_FF_FC_01</div>
                     </div>
                     <div>
                       <label for="modalMinorCategoryName">중분류</label>
@@ -1336,7 +1291,7 @@ module TagApplier
                   sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
 
                   const guide = XLSX.utils.aoa_to_sheet([
-                    ["TAG Applier 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["SeoulSpace Tag Helper 객체코드표", "Extension 전용 XLSX 형식 v1"],
                     ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
                     ["가져오기 방식", "현재 등록된 목록을 모두 삭제하고 객체코드 시트의 내용으로 전체 교체합니다. 헤더만 있으면 목록을 비웁니다."],
                     ["형식 확인", "첫 번째 시트의 1행이 다음 9개 열과 순서까지 같아야 합니다: 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고"],
@@ -1351,7 +1306,7 @@ module TagApplier
                   const workbook = XLSX.utils.book_new();
                   XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
                   XLSX.utils.book_append_sheet(workbook, guide, "안내");
-                  workbook.Props = { Title: "TAG Applier 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  workbook.Props = { Title: "SeoulSpace Tag Helper 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
                   return workbook;
                 }
 
