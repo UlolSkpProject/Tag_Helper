@@ -585,7 +585,7 @@ button.primary:disabled {
               </div>
               <div class="panel candidate-wrap">
                 <div>
-                  <label class="panel-title" for="candidate">TAG 후보</label>
+                  <label class="panel-title" for="candidate">Tag 후보</label>
                   <select id="candidate"></select>
                 </div>
                 <div id="facilityCodeWrap" class="facility-code" hidden>
