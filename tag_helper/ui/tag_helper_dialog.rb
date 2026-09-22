@@ -42,7 +42,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'SeoulSpace Tag Helper',
+            dialog_title: 'TAG Applier',
             preferences_key: 'TagApplier.ApplyDialog',
             scrollable: false,
             resizable: false,
@@ -1084,18 +1084,18 @@ body.modal-open > .top-settings {
               <section class="workflow-section result-section">
                 <div class="section-heading compact">
                   <span class="step-number">3</span>
-                  <div><h2>결과</h2><p>생성될 Tag와 Outliner 경로를 확인하세요.</p></div>
+                  <div><h2>결과</h2><p>생성될 TAG와 Outliner 경로를 확인하세요.</p></div>
                 </div>
                 <div id="candidateControl" class="candidate-control" hidden>
-                  <label class="panel-title" for="candidate">Tag 선택</label>
+                  <label class="panel-title" for="candidate">TAG 선택</label>
                   <select id="candidate"></select>
                 </div>
                 <div class="preview-grid">
                   <div class="preview-block">
                     <div class="status-header">
-                      <div class="status-label">Tag Preview</div>
+                      <div class="status-label">TAG Preview</div>
                     </div>
-                    <div id="status" class="status status-value" draggable="true" data-allow-drag="true" title="Tag를 드래그하여 복사"></div>
+                    <div id="status" class="status status-value" draggable="true" data-allow-drag="true" title="TAG를 드래그하여 복사"></div>
                   </div>
                   <div class="preview-block">
                     <div class="status-header">
@@ -1115,7 +1115,7 @@ body.modal-open > .top-settings {
                 </div>
                 <div class="result-actions">
                   <div id="message" class="message"></div>
-                  <button id="apply" class="primary" type="button">Tag 적용</button>
+                  <button id="apply" class="primary" type="button">TAG 적용</button>
                 </div>
               </section>
             </main>
@@ -1124,9 +1124,9 @@ body.modal-open > .top-settings {
               <section id="settingsModalPanel" class="settings-modal" data-page="home" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
                 <div class="settings-modal-header">
                   <button id="settingsModalBack" class="settings-modal-back" type="button" aria-label="설정 메뉴로 돌아가기" hidden></button>
-                  <h2 id="settingsModalTitle">SeoulSpace Tag Helper 설정</h2>
+                  <h2 id="settingsModalTitle">TAG Applier 설정</h2>
                 </div>
-                <iframe id="settingsFrame" class="settings-frame" title="SeoulSpace Tag Helper 설정"></iframe>
+                <iframe id="settingsFrame" class="settings-frame" title="TAG Applier 설정"></iframe>
                 <div class="settings-modal-footer">
                   <button id="settingsModalSave" class="save-button" type="button">저장</button>
                   <button id="settingsModalDone" type="button">닫기</button>
@@ -1292,7 +1292,7 @@ body.modal-open > .top-settings {
                 function settingsPageChanged(page, title) {
                   activeSettingsPage = page || null;
                   el("settingsModalPanel").dataset.page = activeSettingsPage || "home";
-                  el("settingsModalTitle").textContent = activeSettingsPage ? `SeoulSpace Tag Helper · ${title || "설정"}` : "SeoulSpace Tag Helper 설정";
+                  el("settingsModalTitle").textContent = activeSettingsPage ? `TAG Applier · ${title || "설정"}` : "TAG Applier 설정";
                   el("settingsModalBack").hidden = !activeSettingsPage;
                 }
 
