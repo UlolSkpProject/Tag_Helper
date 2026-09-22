@@ -14,7 +14,7 @@ module TagApplier
         ground_count: 1,
         basement_count: 8,
         floors: Domain::FloorCatalog::DEFAULT_FLOORS,
-        theme: 'dark',
+        theme: 'system',
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
         root_group_name: '모델링',
         rm_root_group_name: 'RM',
@@ -28,7 +28,7 @@ module TagApplier
         rm_floor_suffix: ' RM',
         outliner_auto_organize: true
       }.freeze
-      THEMES = %w[dark].freeze
+      THEMES = %w[system light dark].freeze
       MOVEMENT_FLOOR_ORDERS = [
         Domain::FloorSelection::ORDER_ASCENDING,
         Domain::FloorSelection::ORDER_DESCENDING
