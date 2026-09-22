@@ -34,7 +34,7 @@ SketchUp에서 Group 또는 Component Instance를 선택한 뒤 우클릭합니�
 TAG Helper > Apply Tag
 ```
 
-현재 `Extensions` 메뉴에는 TAG Applier 항목을 등록하지 않습니다.
+`Extensions > SeoulSpace Plugins > Tag Helper`에서도 실행할 수 있으며, 툴바와 같은 아이콘을 표시합니다.
 
 ## 파일 구조
 
@@ -340,4 +340,4 @@ Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
 
 SketchUp에서 이미 등록된 메뉴 항목은 같은 세션 안에서 즉시 제거되지 않을 수 있습니다.
 
-현재 코드 기준으로 TAG Helper는 툴바와 우클릭 컨텍스트 메뉴에 등록하며, `Extensions` 메뉴에는 등록하지 않습니다.
+TAG Helper는 툴바, 우클릭 컨텍스트 메뉴, `Extensions > SeoulSpace Plugins` 메뉴에 등록합니다. Extensions 메뉴 항목은 툴바와 같은 아이콘을 사용합니다.

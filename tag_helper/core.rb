@@ -94,9 +94,8 @@ module TagApplier
     def register_menu
       return if @menu_registered
 
-      label = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
       SeoulSpacePluginsMenu.add_group do |menu|
-        menu.add_item(label) { app.show_apply_dialog }
+        menu.add_item(apply_tag_command)
       end
       @menu_registered = true
     end
@@ -104,7 +103,22 @@ module TagApplier
     def register_toolbar
       return if @toolbar_registered
 
+      command = apply_tag_command
+
+      toolbar = ::UI::Toolbar.new('TAG Helper')
+      toolbar.add_item(command)
+      toolbar.restore
+
+      @toolbar_command = command
+      @toolbar = toolbar
+      @toolbar_registered = true
+    end
+
+    def apply_tag_command
+      return @apply_tag_command if @apply_tag_command
+
       command = ::UI::Command.new('TAG Helper') { app.show_apply_dialog }
+      command.menu_text = SeoulSpacePluginsMenu.text('Tag Helper', '태그 도우미')
       command.tooltip = 'TAG Helper'
       command.status_bar_text = '선택한 그룹 또는 컴포넌트에 TAG를 적용합니다.'
 
@@ -114,13 +128,7 @@ module TagApplier
         command.large_icon = icon_path
       end
 
-      toolbar = ::UI::Toolbar.new('TAG Helper')
-      toolbar.add_item(command)
-      toolbar.restore
-
-      @toolbar_command = command
-      @toolbar = toolbar
-      @toolbar_registered = true
+      @apply_tag_command = command
     end
 
     def selected_group_or_component?
