@@ -870,8 +870,8 @@ body {
   margin-left: auto;
   padding: 1px 5px;
   border-radius: 3px;
-  background: #64748b;
-  color: #fff;
+  background: var(--border-strong);
+  color: var(--text-strong);
   font-family: Consolas, "Malgun Gothic", monospace;
   font-size: 10px;
   line-height: 16px;
