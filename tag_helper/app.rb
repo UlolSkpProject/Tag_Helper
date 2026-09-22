@@ -78,11 +78,11 @@ module TagApplier
     end
 
     def save_settings(payload)
-      puts "[TAG Applier] save_settings input: #{payload.inspect}"
+      puts "[SeoulSpace Tag Helper] save_settings input: #{payload.inspect}"
       @settings_store.save_settings(payload)
       reload
       payload = apply_payload(use_last_selection: false)
-      puts "[TAG Applier] save_settings result floors: #{payload[:floors].inspect}"
+      puts "[SeoulSpace Tag Helper] save_settings result floors: #{payload[:floors].inspect}"
       refresh_apply_dialog(payload)
       { ok: true, payload: payload }
     rescue StandardError => e
@@ -98,7 +98,7 @@ module TagApplier
       )
       {
         ok: true,
-        message: "TAG #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
+        message: "Tag #{result[:updated]}개 수정, #{result[:skipped]}개 건너뜀",
         result: result
       }
     rescue StandardError => e
@@ -109,7 +109,7 @@ module TagApplier
       result = @recolor_service.recolor_all
       {
         ok: result[:failed].zero?,
-        message: "TAG #{result[:updated]}개 색상 변경, #{result[:unchanged]}개 유지",
+        message: "Tag #{result[:updated]}개 색상 변경, #{result[:unchanged]}개 유지",
         result: result
       }
     rescue StandardError => e
@@ -122,7 +122,7 @@ module TagApplier
         @catalog,
         current_division
       ).organize_all
-      message = "TAG 폴더 #{result[:updated]}개 정리, #{result[:unchanged]}개 이미 정상"
+      message = "Tag 폴더 #{result[:updated]}개 정리, #{result[:unchanged]}개 이미 정상"
       message += ", #{result[:ambiguous]}개 판별 불가" if result[:ambiguous].positive?
       message += ", #{result[:failed]}개 실패" if result[:failed].positive?
       {
@@ -206,7 +206,7 @@ module TagApplier
       raise 'Excel 파일이 너무 큽니다.' if bytes.bytesize > 20 * 1024 * 1024
 
       filename = File.basename(hash[:filename].to_s.strip)
-      filename = 'TAG_Applier_객체코드표.xlsx' if filename.empty?
+      filename = 'SeoulSpace_Tag_Helper_객체코드표.xlsx' if filename.empty?
       filename = "#{filename}.xlsx" unless filename.downcase.end_with?('.xlsx')
       path = if defined?(::UI) && ::UI.respond_to?(:savepanel)
                ::UI.savepanel('Excel 파일 저장', nil, filename)
@@ -266,12 +266,12 @@ module TagApplier
                 result.candidates.find { |candidate| candidate.name == selected_tag_name }
               end
 
-      return { ok: false, message: '적용할 TAG를 선택하세요.' } unless entry
+      return { ok: false, message: '적용할 Tag를 선택하세요.' } unless entry
 
       organize_outliner = hash.key?(:outliner_auto_organize) ? truthy?(hash[:outliner_auto_organize]) : @settings_store.settings[:outliner_auto_organize]
       @apply_service.apply(entry, organize_outliner: organize_outliner)
       @settings_store.save_last_selection(selection_from_query_hash(hash))
-      { ok: true, message: "TAG 적용 완료: #{entry.name}" }
+      { ok: true, message: "Tag 적용 완료: #{entry.name}" }
     rescue StandardError => e
       { ok: false, message: e.message }
     end
