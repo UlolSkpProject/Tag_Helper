@@ -5,7 +5,7 @@ SketchUp에서 선택한 Group 또는 Component Instance에 객체코드표 기�
 
 작성자: DKIM
 
-버전: 1.0.12
+버전: 1.0.13
 
 ## 주요 기능
 
