@@ -3,6 +3,10 @@
 module TagApplier
   module UI
     class SettingsDialog
+      def self.embedded_html
+        allocate.send(:html)
+      end
+
       def initialize(app)
         @app = app
       end
@@ -24,7 +28,7 @@ module TagApplier
       def dialog
         @dialog ||= begin
           dlg = ::UI::HtmlDialog.new(
-            dialog_title: 'TAG Applier Settings',
+            dialog_title: 'SeoulSpace Tag Helper 설정',
             preferences_key: 'TagApplier.SettingsDialog',
             scrollable: true,
             resizable: true,
@@ -48,13 +52,9 @@ module TagApplier
           result = @app.normalize_existing_tags
           execute("window.TagApplierSettings.normalizeResult(#{JSON.generate(result)})")
         end
-        dlg.add_action_callback('saveUserDivision') do |_context, json|
-          result = @app.save_user_division(JSON.parse(json))
-          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
-        end
-        dlg.add_action_callback('deleteUserDivision') do |_context, json|
-          result = @app.delete_user_division(JSON.parse(json))
-          execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
+        dlg.add_action_callback('organizeTagFolders') do
+          result = @app.organize_all_tag_folders
+          execute("window.TagApplierSettings.organizeFoldersResult(#{JSON.generate(result)})")
         end
         dlg.add_action_callback('saveUserCategory') do |_context, json|
           result = @app.save_user_category(JSON.parse(json))
@@ -63,6 +63,18 @@ module TagApplier
         dlg.add_action_callback('deleteUserCategory') do |_context, json|
           result = @app.delete_user_category(JSON.parse(json))
           execute("window.TagApplierSettings.catalogResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('previewCatalogImport') do |_context, json|
+          result = @app.preview_catalog_import(JSON.parse(json))
+          execute("window.TagApplierSettings.importPreviewResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('applyCatalogImport') do |_context, json|
+          result = @app.apply_catalog_import(JSON.parse(json))
+          execute("window.TagApplierSettings.importApplyResult(#{JSON.generate(result)})")
+        end
+        dlg.add_action_callback('saveCatalogWorkbook') do |_context, json|
+          result = @app.save_catalog_workbook(JSON.parse(json))
+          execute("window.TagApplierSettings.workbookSaveResult(#{JSON.generate(result)})")
         end
       end
 
@@ -95,30 +107,31 @@ module TagApplier
             <meta charset="utf-8">
             <style>
               :root {
-                --border: #e2e8f0;
-                --border-focus: #6366f1;
-                --text: #0f172a;
-                --muted: #64748b;
-                --primary: #6366f1;
-                --primary-dark: #4f46e5;
-                --primary-light: #eef2ff;
-                --surface: #f8fafc;
-                --surface-card: #ffffff;
-                --success: #10b981;
+                color-scheme: dark;
+                --border: #373633;
+                --border-focus: #8ab4f8;
+                --text: #d8d6d0;
+                --muted: #85827b;
+                --primary: #8ab4f8;
+                --primary-dark: #6f9fe8;
+                --primary-light: rgba(138, 180, 248, 0.12);
+                --surface: #1c1c1b;
+                --surface-card: #242422;
+                --success: #3ebc71;
                 --radius: 6px;
               }
               body.theme-dark {
                 color-scheme: dark;
-                --border: #30363d;
-                --border-focus: #58a6ff;
-                --text: #c9d1d9;
-                --muted: #8b949e;
-                --primary: #58a6ff;
-                --primary-dark: #1f6feb;
-                --primary-light: #0d419d;
-                --surface: #0d1117;
-                --surface-card: #161b22;
-                --success: #3fb950;
+                --border: #373633;
+                --border-focus: #8ab4f8;
+                --text: #d8d6d0;
+                --muted: #85827b;
+                --primary: #8ab4f8;
+                --primary-dark: #6f9fe8;
+                --primary-light: rgba(138, 180, 248, 0.12);
+                --surface: #1c1c1b;
+                --surface-card: #242422;
+                --success: #3ebc71;
               }
               * { box-sizing: border-box; }
               body {
@@ -148,7 +161,7 @@ module TagApplier
                 font: inherit;
                 background: var(--surface-card);
                 color: var(--text);
-                transition: border-color 0.15s, box-shadow 0.15s;
+                transition: border-color 0.15s;
                 appearance: none;
                 -webkit-appearance: none;
               }
@@ -162,7 +175,6 @@ module TagApplier
               select:focus, input:focus {
                 outline: none;
                 border-color: var(--border-focus);
-                box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
               }
               .counts {
                 display: grid;
@@ -189,13 +201,11 @@ module TagApplier
                 border: 0;
                 background: transparent;
                 color: var(--text);
-                box-shadow: none;
                 text-align: left;
                 cursor: pointer;
               }
               .section-toggle:hover {
                 background: transparent;
-                box-shadow: none;
                 transform: none;
               }
               .section-arrow {
@@ -236,20 +246,6 @@ module TagApplier
                 margin: 14px 0;
                 background: var(--border);
               }
-              .catalog-toolbar {
-                display: grid;
-                grid-template-columns: 1fr auto 1fr auto;
-                gap: 8px;
-                align-items: end;
-                margin-bottom: 10px;
-              }
-              .catalog-form {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-                margin-bottom: 10px;
-              }
-              .catalog-form .wide { grid-column: 1 / -1; }
               .boolean-options {
                 grid-column: 1 / -1;
                 display: flex;
@@ -297,7 +293,6 @@ module TagApplier
                 border: 1px solid var(--border);
                 border-radius: 4px;
                 background: var(--surface-card);
-                box-shadow: inset 0 0 0 2px var(--surface-card);
               }
               .checkbox-row input:checked + .check-box {
                 background: var(--primary);
@@ -319,21 +314,52 @@ module TagApplier
                 gap: 8px;
                 margin-bottom: 8px;
               }
-              #catalogBody > .catalog-toolbar,
-              #catalogBody > .catalog-form,
-              #catalogBody > .catalog-actions {
-                display: none;
+              .spreadsheet-panel {
+                margin-bottom: 12px;
+                padding: 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
               }
-              .catalog-footer {
+              .spreadsheet-heading {
                 display: flex;
-                justify-content: flex-end;
-                margin-top: 10px;
-              }
-              .catalog-actions {
-                display: flex;
-                justify-content: flex-end;
-                gap: 8px;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
                 margin-bottom: 10px;
+              }
+              .spreadsheet-heading strong {
+                display: block;
+                margin-bottom: 3px;
+                font-size: 13px;
+              }
+              .spreadsheet-heading span {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
+              .catalog-data-mode {
+                flex: 0 0 auto;
+                padding: 4px 7px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                color: var(--muted);
+                background: var(--surface);
+                font-size: 9px;
+                font-weight: 700;
+                white-space: nowrap;
+              }
+              .spreadsheet-actions {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+              }
+              .spreadsheet-actions button {
+                width: 100%;
+                min-width: 0;
+                min-height: 34px;
+                padding: 7px 8px;
+                font-size: 11px;
               }
               .catalog-list {
                 max-height: 220px;
@@ -368,13 +394,11 @@ module TagApplier
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
-                box-shadow: none;
                 cursor: pointer;
               }
               .catalog-group-title:hover {
                 background: var(--primary-light);
                 color: var(--primary);
-                box-shadow: none;
                 transform: none;
               }
               .catalog-group-arrow {
@@ -424,23 +448,19 @@ module TagApplier
                 border-radius: var(--radius);
                 background: var(--surface-card);
                 color: var(--text);
-                box-shadow: none;
                 font-size: 14px;
                 line-height: 1;
               }
               .catalog-icon-button:hover {
                 background: var(--primary-light);
                 color: var(--primary);
-                box-shadow: none;
                 transform: none;
               }
               .catalog-icon-button.danger {
                 color: #b91c1c;
                 border-color: #fecaca;
               }
-              .catalog-buttons button,
-              .catalog-toolbar button,
-              .catalog-actions button {
+              .catalog-buttons button {
                 width: auto;
                 min-width: 0;
                 min-height: 30px;
@@ -454,14 +474,88 @@ module TagApplier
               }
               .floor-preview {
                 min-height: 34px;
-                padding: 8px 12px;
-                border: 1px solid var(--border);
-                border-radius: var(--radius);
-                background: var(--surface-card);
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 8px 10px;
+                border: 0;
+                border-left: 3px solid var(--border-focus);
+                border-radius: 2px;
+                background: var(--surface);
                 color: var(--muted);
                 line-height: 1.6;
                 font-size: 12px;
                 font-family: "Consolas", "Courier New", monospace;
+                cursor: default;
+                user-select: text;
+              }
+              .floor-preview::before {
+                flex: 0 0 auto;
+                content: "자동 생성";
+                color: var(--muted);
+                font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+              }
+              .floor-order-control {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+              }
+              .floor-order-control select {
+                width: 210px;
+                flex: 0 0 210px;
+              }
+              .floor-order-example {
+                min-width: 0;
+                color: var(--muted);
+                font-size: 11px;
+                white-space: nowrap;
+              }
+              .floor-order-example code {
+                margin-left: 5px;
+                color: var(--text);
+                font-size: 11px;
+              }
+              .floor-format-example {
+                min-height: 18px;
+                margin-top: 5px;
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.5;
+              }
+              .suffix-control {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+                align-items: center;
+                gap: 10px;
+                margin-top: 12px;
+              }
+              .suffix-check {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                color: var(--text);
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+              }
+              .suffix-check input {
+                width: 15px;
+                height: 15px;
+                min-height: 0;
+                margin: 0;
+                padding: 0;
+                appearance: auto;
+                -webkit-appearance: checkbox;
+                accent-color: var(--primary);
+              }
+              .suffix-input:disabled {
+                opacity: 0.5;
+                background: var(--surface);
+                cursor: not-allowed;
               }
               .actions {
                 display: flex;
@@ -479,26 +573,20 @@ module TagApplier
                 font-size: 13px;
                 cursor: pointer;
                 letter-spacing: 0.02em;
-                box-shadow: 0 2px 8px rgba(99,102,241,0.3);
-                transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+                transition: background 0.15s;
               }
               button:hover {
                 background: var(--primary-dark);
-                box-shadow: 0 4px 12px rgba(99,102,241,0.4);
-                transform: translateY(-1px);
               }
-              button:active { transform: translateY(0); }
               button.secondary {
                 width: 100%;
                 min-width: 0;
                 background: var(--surface-card);
                 color: var(--primary);
                 border: 1px solid var(--primary);
-                box-shadow: none;
               }
               button.secondary:hover {
                 background: var(--primary-light);
-                box-shadow: none;
               }
               .modal-backdrop {
                 position: fixed;
@@ -518,7 +606,6 @@ module TagApplier
                 background: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 12px;
-                box-shadow: 0 20px 60px rgba(0,0,0,0.45);
               }
               .modal-header {
                 display: flex;
@@ -567,6 +654,73 @@ module TagApplier
                 width: auto;
                 min-width: 90px;
               }
+              .import-preview-modal {
+                width: min(780px, calc(100vw - 28px));
+              }
+              .import-preview-meta {
+                color: var(--muted);
+                font-size: 11px;
+              }
+              .import-summary {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+                margin-bottom: 12px;
+              }
+              .import-summary-item {
+                padding: 8px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-card);
+              }
+              .import-summary-item span {
+                display: block;
+                color: var(--muted);
+                font-size: 10px;
+              }
+              .import-summary-item strong { font-size: 16px; }
+              .import-preview-list {
+                max-height: calc(100vh - 330px);
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-card);
+              }
+              .import-preview-row {
+                display: grid;
+                grid-template-columns: 48px 58px minmax(120px, 0.9fr) minmax(180px, 1.35fr);
+                gap: 8px;
+                align-items: start;
+                padding: 8px;
+                border-bottom: 1px solid var(--border);
+                font-size: 11px;
+              }
+              .import-preview-row:last-child { border-bottom: 0; }
+              .import-preview-row.has-error { background: rgba(239, 68, 68, 0.07); }
+              .import-status {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 22px;
+                padding: 0 6px;
+                border-radius: 999px;
+                background: var(--primary-light);
+                color: var(--primary);
+                font-size: 10px;
+                font-weight: 700;
+              }
+              .import-status.error { background: #fee2e2; color: #b91c1c; }
+              .import-status.unchanged { background: var(--surface); color: var(--muted); }
+              .import-row-title { font-weight: 700; }
+              .import-row-code { color: var(--muted); }
+              .import-row-messages div { margin-bottom: 3px; color: #b91c1c; }
+              .import-row-messages .warning { color: #b45309; }
+              .import-preview-note {
+                margin-top: 10px;
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
               .message {
                 margin-top: 10px;
                 color: var(--success);
@@ -574,24 +728,197 @@ module TagApplier
                 font-weight: 500;
               }
               .message:empty { display: none; }
+              .settings-navigation {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                margin: 4px 0 16px;
+                padding-top: 14px;
+                border-top: 1px solid var(--border);
+              }
+              .settings-navigation-button {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 8px;
+                width: 100%;
+                min-height: 104px;
+                padding: 14px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                color: var(--text);
+                background: var(--surface-card);
+                cursor: pointer;
+                text-align: left;
+              }
+              .settings-navigation-button:hover {
+                border-color: var(--primary);
+                background: var(--primary-light);
+              }
+              .settings-navigation-button strong { font-size: 14px; }
+              .settings-navigation-button span {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.45;
+              }
+              .settings-navigation-button::after {
+                position: absolute;
+                right: 14px;
+                bottom: 10px;
+                color: var(--muted);
+                content: "›";
+                font-size: 22px;
+                text-align: right;
+              }
+              .theme-choice {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 4px;
+                padding: 4px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .theme-choice button {
+                min-height: 34px;
+                border: 0;
+                border-radius: 6px;
+                color: var(--muted);
+                background: transparent;
+                cursor: pointer;
+                font-weight: 700;
+              }
+              .theme-choice button.selected {
+                color: #fff;
+                background: var(--primary);
+              }
+              #groupNameSettings,
+              #catalogManager,
+              #floorManager,
+              #movementFloorOrderField,
+              #normalizeExistingTagsField,
+              #organizeTagFoldersField,
+              .section-divider { display: none; }
+              body.settings-page-open > .field,
+              body.settings-page-open > .settings-navigation,
+              body.settings-page-open > .section-divider {
+                display: none;
+              }
+              body.settings-page-catalog > #catalogManager,
+              body.settings-page-catalog > #normalizeExistingTagsField,
+              body.settings-page-catalog > #organizeTagFoldersField,
+              body.settings-page-group > #groupNameSettings,
+              body.settings-page-floor > #floorManager,
+              body.settings-page-floor > #movementFloorOrderField {
+                display: block;
+              }
+              body.settings-page-open .section-toggle { display: none; }
+              body.settings-page-open .section-manager {
+                margin-bottom: 12px;
+                padding-top: 0;
+                border-top: 0;
+              }
+              .group-name-settings { gap: 12px; }
+              .group-name-panel {
+                padding: 14px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .group-name-panel h3 {
+                margin: 0 0 12px;
+                font-size: 14px;
+              }
+              .group-name-panel .field:last-child { margin-bottom: 0; }
+              .group-name-panel + .group-name-panel { margin-top: 12px; }
+              .floor-format-fields {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+              }
+              .floor-format-fields .field { margin-bottom: 0; }
+              body.embedded-settings > .actions { display: none; }
+              #themeField { display: none !important; }
             </style>
           </head>
           <body>
-            <div class="field">
-              <label for="theme">테마</label>
-              <select id="theme">
-                <option value="system">시스템</option>
-                <option value="light">라이트</option>
-                <option value="dark">다크</option>
-              </select>
+            <div id="themeField" class="field">
+              <label>테마</label>
+              <input id="theme" type="hidden" value="light">
+              <div id="themeChoice" class="theme-choice" role="group" aria-label="테마">
+                <button type="button" data-theme="dark">다크</button>
+                <button type="button" data-theme="light">라이트</button>
+              </div>
             </div>
-            <div class="field">
-              <label for="rootGroupName">Modeling Group Name</label>
-              <input id="rootGroupName" type="text" autocomplete="off">
+            <div id="groupNameSettings" class="group-name-settings">
+              <section class="group-name-panel">
+                <h3>모델링</h3>
+                <div class="field">
+                  <label for="rootGroupName">그룹 이름</label>
+                  <input id="rootGroupName" type="text" autocomplete="off">
+                </div>
+                <div class="floor-format-fields">
+                  <div class="field">
+                    <label for="modelingGroundFloorFormat">지상층 이름 형식</label>
+                    <select id="modelingGroundFloorFormat" data-floor-format="ground"></select>
+                    <div id="modelingGroundFloorFormatExample" class="floor-format-example"></div>
+                  </div>
+                  <div class="field">
+                    <label for="modelingBasementFloorFormat">지하층 이름 형식</label>
+                    <select id="modelingBasementFloorFormat" data-floor-format="basement"></select>
+                    <div id="modelingBasementFloorFormatExample" class="floor-format-example"></div>
+                  </div>
+                </div>
+                <div class="suffix-control">
+                  <label class="suffix-check" for="modelingFloorSuffixEnabled">
+                    <input id="modelingFloorSuffixEnabled" type="checkbox">
+                    <span>접미사 사용</span>
+                  </label>
+                  <input id="modelingFloorSuffix" class="suffix-input" type="text" maxlength="24" autocomplete="off" placeholder="예:  MD">
+                </div>
+              </section>
+              <section class="group-name-panel">
+                <h3>RM</h3>
+                <div class="field">
+                  <label for="rmRootGroupName">그룹 이름</label>
+                  <input id="rmRootGroupName" type="text" autocomplete="off">
+                </div>
+                <div class="floor-format-fields">
+                  <div class="field">
+                    <label for="rmGroundFloorFormat">지상층 이름 형식</label>
+                    <select id="rmGroundFloorFormat" data-floor-format="ground"></select>
+                    <div id="rmGroundFloorFormatExample" class="floor-format-example"></div>
+                  </div>
+                  <div class="field">
+                    <label for="rmBasementFloorFormat">지하층 이름 형식</label>
+                    <select id="rmBasementFloorFormat" data-floor-format="basement"></select>
+                    <div id="rmBasementFloorFormatExample" class="floor-format-example"></div>
+                  </div>
+                </div>
+                <div class="suffix-control">
+                  <label class="suffix-check" for="rmFloorSuffixEnabled">
+                    <input id="rmFloorSuffixEnabled" type="checkbox">
+                    <span>접미사 사용</span>
+                  </label>
+                  <input id="rmFloorSuffix" class="suffix-input" type="text" maxlength="24" autocomplete="off" placeholder="예:  RM">
+                </div>
+              </section>
             </div>
-            <div class="field">
-              <label for="rmRootGroupName">RM Group Name</label>
-              <input id="rmRootGroupName" type="text" autocomplete="off">
+            <div class="settings-navigation" aria-label="상세 설정">
+              <button id="openGroupSettings" class="settings-navigation-button" type="button">
+                <strong>그룹명 설정</strong>
+                <span>모델링·RM 그룹과 각각의 층 이름을 설정합니다.</span>
+              </button>
+              <button id="openFloorSettings" class="settings-navigation-button" type="button">
+                <strong>층 설정</strong>
+                <span>층 목록, 기본 층과 층 범위 순서를 설정합니다.</span>
+              </button>
+              <button id="openCatalogSettings" class="settings-navigation-button" type="button">
+                <strong>TAG 관리</strong>
+                <span>Excel에서 분류를 가져오고 현재 목록을 관리합니다.</span>
+              </button>
             </div>
             <div id="catalogManager" class="field section-manager collapsed">
               <button id="catalogToggle" class="section-toggle" type="button" aria-expanded="false">
@@ -599,58 +926,20 @@ module TagApplier
                 <span class="section-title">분류 관리</span>
               </button>
               <div id="catalogBody" class="section-body">
-                <div class="catalog-toolbar">
-                  <input id="userDivisionName" type="text" placeholder="새 구분">
-                  <button id="addUserDivision" class="secondary" type="button">구분 추가</button>
-                  <select id="deleteUserDivisionSelect"></select>
-                  <button id="deleteUserDivision" class="secondary" type="button">구분 삭제</button>
-                </div>
-                <div class="catalog-form">
-                  <div>
-                    <label for="categoryDivision">구분</label>
-                    <select id="categoryDivision"></select>
+                <div class="spreadsheet-panel">
+                  <div class="spreadsheet-heading">
+                    <div>
+                      <strong>Excel로 TAG 관리</strong>
+                      <span>Excel 파일의 내용으로 현재 분류 목록 전체를 교체합니다.</span>
+                    </div>
+                    <span id="catalogDataMode" class="catalog-data-mode">등록된 분류 0개</span>
                   </div>
-                  <div>
-                    <label for="majorCategoryName">대분류</label>
-                    <input id="majorCategoryName" type="text" placeholder="예: 방재시설">
-                    <div class="hint">Apply 화면의 대분류 목록에 표시되는 이름</div>
+                  <div class="spreadsheet-actions">
+                    <button id="exportCatalogTemplate" class="secondary" type="button">빈 템플릿</button>
+                    <button id="exportCatalogWorkbook" class="secondary" type="button">현재 목록 내보내기</button>
+                    <button id="importCatalogWorkbook" type="button">Excel 가져오기</button>
                   </div>
-                  <div>
-                    <label for="majorCategoryCode">대분류 코드</label>
-                    <input id="majorCategoryCode" type="text" placeholder="예: FF, IP, MV">
-                    <div class="hint">TAG 이름의 첫 코드: F01F01_FF_FC_01</div>
-                  </div>
-                  <div>
-                    <label for="minorCategoryName">중분류</label>
-                    <input id="minorCategoryName" type="text" placeholder="예: 소화전">
-                    <div class="hint">Apply 화면의 중분류 버튼/후보 이름</div>
-                  </div>
-                  <div>
-                    <label for="minorCategoryCode">중분류 코드</label>
-                    <input id="minorCategoryCode" type="text" placeholder="예: FC_01, RM_01, WL">
-                    <div class="hint">TAG 이름의 두 번째 코드 또는 시설구분 코드</div>
-                  </div>
-                  <div class="boolean-options">
-                    <div class="boolean-options-title">옵션</div>
-                    <label class="checkbox-row">
-                      <input id="editableFacilitySuffix" type="checkbox">
-                      <span class="check-box"></span>
-                      <span>시설구분 번호 편집</span>
-                    </label>
-                    <label class="checkbox-row">
-                      <input id="firePoiTarget" type="checkbox">
-                      <span class="check-box"></span>
-                      <span>소방 POI 조사대상</span>
-                    </label>
-                  </div>
-                  <div class="wide">
-                    <label for="categoryRemarks">비고</label>
-                    <input id="categoryRemarks" type="text" placeholder="여러 비고는 쉼표로 구분">
-                  </div>
-                </div>
-                <div class="catalog-actions">
-                  <button id="clearCategoryForm" class="secondary" type="button">새 항목</button>
-                  <button id="saveUserCategory" type="button">분류 저장</button>
+                  <input id="catalogWorkbookInput" type="file" accept=".xlsx,.xlsm" hidden>
                 </div>
                 <div class="catalog-filter">
                   <select id="catalogFilterDivision"></select>
@@ -658,12 +947,19 @@ module TagApplier
                   <input id="catalogFilterText" type="search" placeholder="검색: 중분류, 코드, 비고">
                 </div>
                 <div id="catalogList" class="catalog-list"></div>
-                <div class="catalog-footer">
-                  <button id="addCategory" type="button">추가</button>
-                </div>
               </div>
             </div>
             <div class="section-divider"></div>
+            <div id="movementFloorOrderField" class="field">
+              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
+              <div class="floor-order-control">
+                <select id="movementFloorOrder">
+                  <option value="ascending">오름차순</option>
+                  <option value="descending">내림차순</option>
+                </select>
+                <div class="floor-order-example">예시 <code id="movementFloorOrderExample">F01F02_MV_RC_02</code></div>
+              </div>
+            </div>
             <div id="floorManager" class="field section-manager after-divider collapsed">
               <button id="floorToggle" class="section-toggle" type="button" aria-expanded="false">
                 <span class="section-arrow"></span>
@@ -693,19 +989,15 @@ module TagApplier
                 </div>
               </div>
             </div>
-            <div class="field">
-              <label for="movementFloorOrder">층 범위 TAG 층 순서</label>
-              <select id="movementFloorOrder">
-                <option value="ascending">오름차순: 아래 층 먼저</option>
-                <option value="descending">내림차순: 위 층 먼저</option>
-                <option value="none">없음: 작성 순서 유지</option>
-              </select>
-            </div>
-            <div class="field">
+            <div id="normalizeExistingTagsField" class="field">
               <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
             </div>
+            <div id="organizeTagFoldersField" class="field">
+              <button id="organizeTagFolders" class="secondary" type="button">TAG 폴더 일괄 정리</button>
+              <div class="hint">현재 구분과 객체코드표에 맞는 전체 TAG를 올바른 태그 폴더로 이동합니다.</div>
+            </div>
             <div class="actions">
-              <button id="save" type="button">Save</button>
+              <button id="save" type="button">저장</button>
             </div>
             <div id="message" class="message"></div>
 
@@ -771,6 +1063,30 @@ module TagApplier
               </div>
             </div>
 
+            <div id="importPreviewModal" class="modal-backdrop hidden">
+              <div class="modal import-preview-modal">
+                <div class="modal-header">
+                  <div class="modal-icon">↥</div>
+                  <div>
+                    <div class="modal-title">Excel 가져오기 미리보기</div>
+                    <div id="importPreviewMeta" class="import-preview-meta"></div>
+                  </div>
+                </div>
+                <div class="modal-body">
+                  <div id="importSummary" class="import-summary"></div>
+                  <div id="importPreviewList" class="import-preview-list"></div>
+                  <div id="importPreviewNote" class="import-preview-note"></div>
+                </div>
+                <div class="modal-footer">
+                  <button id="cancelImportPreview" class="secondary" type="button">취소</button>
+                  <button id="applyCatalogImport" type="button" disabled>전체 교체</button>
+                </div>
+              </div>
+            </div>
+
+            <script>
+              #{File.read(File.join(__dir__, 'vendor', 'xlsx.full.min.js'), encoding: 'UTF-8')}
+            </script>
             <script>
               #{File.read(File.join(__dir__, 'external_file_drop_guard.js'), encoding: 'UTF-8')}
 
@@ -779,8 +1095,25 @@ module TagApplier
               window.TagApplierSettings = (() => {
                 const el = (id) => document.getElementById(id);
                 let latestPayload = {};
-                let catalogAdmin = { categories: [], user_divisions: [] };
+                let catalogAdmin = { categories: [] };
                 const catalogGroupCollapsed = { base: false, user: false };
+                let pendingImportToken = null;
+                const catalogColumns = [
+                  { key: "division", label: "구분", width: 16 },
+                  { key: "major_category", label: "대분류", width: 20 },
+                  { key: "major_code", label: "대분류 코드", width: 14 },
+                  { key: "minor_category", label: "중분류", width: 28 },
+                  { key: "minor_code", label: "중분류 코드", width: 16 },
+                  { key: "floor_scope", label: "층 방식", width: 12 },
+                  { key: "editable_facility_code_suffix", label: "시설번호 편집", width: 14 },
+                  { key: "fire_poi", label: "소방 POI", width: 12 },
+                  { key: "remarks", label: "비고", width: 42 }
+                ];
+                function bridge() {
+                  if (window.sketchup) return window.sketchup;
+                  if (window.parent && window.parent !== window && window.parent.sketchup) return window.parent.sketchup;
+                  return null;
+                }
 
                 function resolvedTheme(theme) {
                   if (theme === "dark" || theme === "light") return theme;
@@ -791,8 +1124,76 @@ module TagApplier
                   document.body.classList.toggle("theme-dark", resolvedTheme(theme) === "dark");
                 }
 
+                function syncThemeChoice(theme) {
+                  document.querySelectorAll("[data-theme]").forEach((button) => {
+                    const selected = button.dataset.theme === theme;
+                    button.classList.toggle("selected", selected);
+                    button.setAttribute("aria-pressed", String(selected));
+                  });
+                }
+
                 function defaultFloorName(prefix, index) {
                   return prefix + String(index).padStart(2, "0");
+                }
+
+                function populateFloorFormatSelects() {
+                  const formats = {
+                    ground: ["지상0층", "지상00층", "F0", "F00", "0F", "00F"],
+                    basement: ["지하0층", "지하00층", "B0", "B00", "0B", "00B"]
+                  };
+                  document.querySelectorAll("[data-floor-format]").forEach((select) => {
+                    if (select.options.length > 0) return;
+                    formats[select.dataset.floorFormat].forEach((format) => {
+                      const option = document.createElement("option");
+                      option.value = format;
+                      option.textContent = format;
+                      select.appendChild(option);
+                    });
+                  });
+                }
+
+                function setFloorFormatValue(id, value, fallback) {
+                  const select = el(id);
+                  const nextValue = Array.from(select.options).some((option) => option.value === value) ? value : fallback;
+                  select.value = nextValue;
+                }
+
+                function formattedFloorName(format, index) {
+                  const value = String(format || "").trim();
+                  if (value.includes("{n}")) return value.replace("{n}", String(index));
+                  const match = value.match(/\d+/);
+                  if (!match) return "";
+                  return value.replace(/\d+/, String(index).padStart(match[0].length, "0"));
+                }
+
+                function renderFloorFormatExample(inputId, exampleId) {
+                  const preview = el(exampleId);
+                  const scope = inputId.startsWith("modeling") ? "modeling" : "rm";
+                  const suffix = el(`${scope}FloorSuffixEnabled`).checked ? el(`${scope}FloorSuffix`).value : "";
+                  const first = formattedFloorName(el(inputId).value, 1) + suffix;
+                  const second = formattedFloorName(el(inputId).value, 2) + suffix;
+                  preview.textContent = `예시 · ${first}  /  ${second}`;
+                }
+
+                function renderFloorFormatExamples() {
+                  [
+                    ["modelingGroundFloorFormat", "modelingGroundFloorFormatExample"],
+                    ["modelingBasementFloorFormat", "modelingBasementFloorFormatExample"],
+                    ["rmGroundFloorFormat", "rmGroundFloorFormatExample"],
+                    ["rmBasementFloorFormat", "rmBasementFloorFormatExample"]
+                  ].forEach(([inputId, exampleId]) => renderFloorFormatExample(inputId, exampleId));
+                }
+
+                function syncFloorSuffixControl(scope) {
+                  const enabled = el(`${scope}FloorSuffixEnabled`).checked;
+                  el(`${scope}FloorSuffix`).disabled = !enabled;
+                  renderFloorFormatExamples();
+                }
+
+                function renderMovementFloorOrderExample() {
+                  el("movementFloorOrderExample").textContent = el("movementFloorOrder").value === "descending"
+                    ? "F02F01_MV_RC_02"
+                    : "F01F02_MV_RC_02";
                 }
 
                 function generatedFloors(groundCount = countValue("groundCount", 1), basementCount = countValue("basementCount", 0)) {
@@ -859,16 +1260,111 @@ module TagApplier
                 }
 
                 function categoryKey(category) {
-                  return [category.division, category.major_code, category.minor_category].map((value) => String(value || "").trim()).join("\\u0000");
+                  return [category.division, category.major_category, category.minor_category].map((value) => String(value || "").trim()).join("\\u0000");
+                }
+
+                function effectiveCatalogCategories() {
+                  const merged = new Map();
+                  (catalogAdmin.categories || []).forEach((category) => merged.set(categoryKey(category), category));
+                  return Array.from(merged.values());
+                }
+
+                function workbookRows(categories) {
+                  return categories.map((category) => ({
+                    division: category.division || "",
+                    major_category: category.major_category || "",
+                    major_code: category.major_code || "",
+                    minor_category: category.minor_category || "",
+                    minor_code: category.minor_code || "",
+                    floor_scope: category.floor_scope === "span" ? "span" : "single",
+                    editable_facility_code_suffix: category.editable_facility_code_suffix === true ? "TRUE" : "FALSE",
+                    fire_poi: category.fire_poi === true ? "TRUE" : "FALSE",
+                    remarks: Array.isArray(category.remarks) ? category.remarks.join(" | ") : String(category.remarks || "")
+                  }));
+                }
+
+                function buildCatalogWorkbook(categories) {
+                  const rows = workbookRows(categories);
+                  const data = [catalogColumns.map((column) => column.label)];
+                  rows.forEach((row) => data.push(catalogColumns.map((column) => row[column.key])));
+                  const sheet = XLSX.utils.aoa_to_sheet(data);
+                  sheet["!cols"] = catalogColumns.map((column) => ({ wch: column.width }));
+                  sheet["!autofilter"] = { ref: `A1:I${Math.max(1, data.length)}` };
+
+                  const guide = XLSX.utils.aoa_to_sheet([
+                    ["SeoulSpace Tag Helper 객체코드표", "Extension 전용 XLSX 형식 v1"],
+                    ["사용 방법", "객체코드 시트에 전체 분류 목록을 작성한 뒤 TAG 관리 > Excel 가져오기를 사용하세요."],
+                    ["가져오기 방식", "현재 등록된 목록을 모두 삭제하고 객체코드 시트의 내용으로 전체 교체합니다. 헤더만 있으면 목록을 비웁니다."],
+                    ["형식 확인", "첫 번째 시트의 1행이 다음 9개 열과 순서까지 같아야 합니다: 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고"],
+                    ["층 방식", "single: 단일층 / span: 시작층과 종료층"],
+                    ["옵션 값", "시설번호 편집과 소방 POI는 TRUE 또는 FALSE"],
+                    ["코드 규칙", "영문 대문자, 숫자, 밑줄(_)만 사용"],
+                    ["비고", "여러 비고는 | 또는 줄바꿈으로 구분"],
+                    ["예시", "지하철 | 이동시설 | MV | 에스컬레이터 | FC_03 | span | FALSE | FALSE"]
+                  ]);
+                  guide["!cols"] = [{ wch: 16 }, { wch: 92 }];
+
+                  const workbook = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(workbook, sheet, "객체코드");
+                  XLSX.utils.book_append_sheet(workbook, guide, "안내");
+                  workbook.Props = { Title: "SeoulSpace Tag Helper 객체코드표", Subject: "Extension 전용 객체코드 데이터" };
+                  return workbook;
+                }
+
+                function requestWorkbookSave(filename, categories) {
+                  try {
+                    const base64 = XLSX.write(buildCatalogWorkbook(categories), { bookType: "xlsx", type: "base64", compression: true });
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.saveCatalogWorkbook(JSON.stringify({ filename, base64 }));
+                  } catch (error) {
+                    el("message").textContent = `Excel 생성 실패: ${error.message || error}`;
+                  }
+                }
+
+                function templateRowsFromSheet(sheet) {
+                  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+                  const expectedHeaders = catalogColumns.map((column) => column.label);
+                  const header = matrix[0] || [];
+                  const validHeader = expectedHeaders.every((label, index) => String(header[index] || "").trim() === label)
+                    && header.slice(expectedHeaders.length).every((value) => String(value || "").trim() === "");
+                  if (!validHeader) throw new Error("1행 형식이 올바르지 않습니다. 구분, 대분류, 대분류 코드, 중분류, 중분류 코드, 층 방식, 시설번호 편집, 소방 POI, 비고 순서인지 확인하세요.");
+
+                  return matrix.slice(1).map((row, index) => {
+                    const item = { source_row: index + 2 };
+                    catalogColumns.forEach((column, columnIndex) => {
+                      item[column.key] = row[columnIndex] || "";
+                    });
+                    return item;
+                  }).filter((row) => [row.division, row.major_category, row.major_code, row.minor_category, row.minor_code].some((value) => String(value || "").trim()));
+                }
+
+                async function readWorkbook(file) {
+                  if (!file) return null;
+                  const bytes = await file.arrayBuffer();
+                  return XLSX.read(bytes, { type: "array", cellDates: false });
+                }
+
+                async function previewTemplateWorkbook(file) {
+                  try {
+                    const workbook = await readWorkbook(file);
+                    const sheetName = workbook.SheetNames[0];
+                    if (!sheetName) throw new Error("Excel 파일에 시트가 없습니다.");
+                    const rows = templateRowsFromSheet(workbook.Sheets[sheetName]);
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.previewCatalogImport(JSON.stringify({
+                      source: "template",
+                      filename: file.name,
+                      rows
+                    }));
+                  } catch (error) {
+                    el("message").textContent = `Excel 읽기 실패: ${error.message || error}`;
+                  }
                 }
 
                 function renderCatalog(payload) {
                   latestPayload = payload || latestPayload || {};
-                  catalogAdmin = latestPayload.catalog_admin || { categories: [], user_divisions: [] };
-                  const divisions = latestPayload.available_divisions || ["지하철", "공공시설건물"];
-                  setSelectOptions(el("categoryDivision"), divisions, el("categoryDivision").value || latestPayload.division || divisions[0]);
-                  setSelectOptions(el("deleteUserDivisionSelect"), catalogAdmin.user_divisions || [], "");
-                  el("deleteUserDivision").disabled = (catalogAdmin.user_divisions || []).length === 0;
+                  catalogAdmin = latestPayload.catalog_admin || { categories: [] };
+                  el("catalogDataMode").textContent = `등록된 분류 ${(catalogAdmin.categories || []).length}개`;
                   renderCatalogFilters();
                   renderCatalogList();
                 }
@@ -883,12 +1379,12 @@ module TagApplier
 
                   const selectedDivision = el("catalogFilterDivision").value;
                   const majorSource = selectedDivision ? categories.filter((category) => category.division === selectedDivision) : categories;
-                  const majors = ["", ...Array.from(new Set(majorSource.map((category) => category.major_code || "").filter(Boolean)))];
+                  const majors = ["", ...Array.from(new Set(majorSource.map((category) => category.major_category || "").filter(Boolean)))];
                   setSelectOptions(el("catalogFilterMajor"), majors, currentMajor);
                   el("catalogFilterMajor").options[0].textContent = "전체 대분류";
                   Array.from(el("catalogFilterMajor").options).forEach((option) => {
                     if (!option.value) return;
-                    const category = majorSource.find((item) => item.major_code === option.value);
+                    const category = majorSource.find((item) => item.major_category === option.value);
                     if (category) option.textContent = `${category.major_category || ""} (${category.major_code || ""})`;
                   });
                 }
@@ -899,7 +1395,7 @@ module TagApplier
                   const keyword = el("catalogFilterText").value.trim().toLowerCase();
                   return (catalogAdmin.categories || []).filter((category) => {
                     if (selectedDivision && category.division !== selectedDivision) return false;
-                    if (selectedMajor && category.major_code !== selectedMajor) return false;
+                    if (selectedMajor && category.major_category !== selectedMajor) return false;
                     if (!keyword) return true;
                     return [
                       category.division,
@@ -907,7 +1403,7 @@ module TagApplier
                       category.major_code,
                       category.minor_category,
                       category.minor_code,
-                      category.floor_scope === "span" ? "층 범위" : "단일층",
+                      category.floor_scope_explicit === true ? (category.floor_scope === "span" ? "층 범위" : "단일층") : "",
                       category.source,
                       category.fire_poi ? "소방 POI 조사대상" : "",
                       ...(category.remarks || [])
@@ -919,11 +1415,7 @@ module TagApplier
                   const list = el("catalogList");
                   list.innerHTML = "";
                   const categories = filteredCatalogCategories();
-                  const baseCategories = categories.filter((category) => category.source === "base");
-                  const userCategories = categories.filter((category) => category.source !== "base");
-
-                  appendCatalogGroup(list, "기본 분류", baseCategories);
-                  appendCatalogGroup(list, "사용자 추가 분류", userCategories);
+                  appendCatalogGroup(list, "등록된 분류", categories);
                 }
 
                 function appendCatalogGroup(list, title, groupKey, categories) {
@@ -967,14 +1459,15 @@ module TagApplier
 
                     const source = document.createElement("div");
                     source.className = "catalog-source";
-                    source.textContent = category.source === "base" ? "base" : "user";
+                    source.textContent = "xlsx";
 
                     const major = document.createElement("div");
                     major.textContent = `${category.division || ""} / ${category.major_category || ""} (${category.major_code || ""})`;
 
                     const minor = document.createElement("div");
-                    const floorScope = category.floor_scope === "span" ? "층 범위" : "단일층";
-                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""}) · ${floorScope}${category.fire_poi ? " · 소방 POI" : ""}`;
+                    const floorScope = category.floor_scope_explicit === true ? (category.floor_scope === "span" ? "층 범위" : "단일층") : "";
+                    const floorSuffix = floorScope ? " · " + floorScope : "";
+                    minor.textContent = `${category.minor_category || ""} (${category.minor_code || ""})${floorSuffix}${category.fire_poi ? " · 소방 POI" : ""}`;
 
                     const buttons = document.createElement("div");
                     buttons.className = "catalog-buttons";
@@ -1033,10 +1526,6 @@ module TagApplier
                   openCategoryModal("분류 수정", category);
                 }
 
-                function addCategory() {
-                  openCategoryModal("분류 추가", {});
-                }
-
                 function fillCategoryForm(category) {
                   setSelectOptions(el("modalCategoryDivision"), latestPayload.available_divisions || [], category.division || latestPayload.division || "");
                   el("modalMajorCategoryName").value = category.major_category || "";
@@ -1065,7 +1554,8 @@ module TagApplier
 
                 function deleteCategory(category) {
                   if (!category.editable) return;
-                  if (window.sketchup) window.sketchup.deleteUserCategory(JSON.stringify(category));
+                  const sketchup = bridge();
+                  if (sketchup) sketchup.deleteUserCategory(JSON.stringify(category));
                 }
 
                 function catalogResult(result) {
@@ -1077,13 +1567,130 @@ module TagApplier
                   el("message").textContent = "분류 저장 완료";
                 }
 
+                function summaryItem(label, count) {
+                  const item = document.createElement("div");
+                  const name = document.createElement("span");
+                  const value = document.createElement("strong");
+                  item.className = "import-summary-item";
+                  name.textContent = label;
+                  value.textContent = String(count || 0);
+                  item.appendChild(name);
+                  item.appendChild(value);
+                  return item;
+                }
+
+                function renderImportPreview(preview) {
+                  pendingImportToken = preview.token || null;
+                  el("importPreviewMeta").textContent = `Extension 전용 형식 · ${preview.filename || "선택한 파일"}`;
+                  const summary = preview.summary || {};
+                  const summaryBox = el("importSummary");
+                  summaryBox.innerHTML = "";
+                  summaryBox.appendChild(summaryItem("가져올 분류", summary.ready));
+                  summaryBox.appendChild(summaryItem("오류", summary.error));
+
+                  const list = el("importPreviewList");
+                  list.innerHTML = "";
+                  const labels = { ready: "정상", error: "오류" };
+                  (preview.rows || []).forEach((row) => {
+                    const item = document.createElement("div");
+                    const rowNumber = document.createElement("div");
+                    const status = document.createElement("span");
+                    const category = document.createElement("div");
+                    const messages = document.createElement("div");
+                    item.className = `import-preview-row${row.status === "error" ? " has-error" : ""}`;
+                    rowNumber.textContent = row.row ? `${row.row}행` : "기존";
+                    status.className = `import-status ${row.status || ""}`;
+                    status.textContent = labels[row.status] || row.status || "";
+
+                    const title = document.createElement("div");
+                    const code = document.createElement("div");
+                    title.className = "import-row-title";
+                    code.className = "import-row-code";
+                    title.textContent = `${row.division || "-"} / ${row.major_category || "-"} / ${row.minor_category || "-"}`;
+                    code.textContent = `${row.major_code || "-"} / ${row.minor_code || "-"}`;
+                    category.appendChild(title);
+                    category.appendChild(code);
+
+                    messages.className = "import-row-messages";
+                    (row.errors || []).forEach((text) => {
+                      const message = document.createElement("div");
+                      message.textContent = text;
+                      messages.appendChild(message);
+                    });
+                    (row.warnings || []).forEach((text) => {
+                      const message = document.createElement("div");
+                      message.className = "warning";
+                      message.textContent = text;
+                      messages.appendChild(message);
+                    });
+
+                    item.appendChild(rowNumber);
+                    item.appendChild(status);
+                    item.appendChild(category);
+                    item.appendChild(messages);
+                    list.appendChild(item);
+                  });
+                  if ((preview.rows || []).length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "catalog-empty";
+                    empty.textContent = "데이터 행이 없습니다. 적용하면 현재 분류 목록을 모두 비웁니다.";
+                    list.appendChild(empty);
+                  }
+                  el("importPreviewNote").textContent = "현재 등록된 분류는 모두 삭제되고 이 XLSX의 내용으로 전체 교체됩니다.";
+                  el("applyCatalogImport").textContent = (preview.rows || []).length === 0 ? "전체 비우기" : "전체 교체";
+                  el("applyCatalogImport").disabled = preview.can_apply !== true || !pendingImportToken;
+                  el("importPreviewModal").classList.remove("hidden");
+                }
+
+                function closeImportPreview() {
+                  pendingImportToken = null;
+                  el("importPreviewModal").classList.add("hidden");
+                }
+
+                function importPreviewResult(result) {
+                  if (!result || !result.ok) {
+                    el("message").textContent = (result && result.message) || "가져오기 미리보기 생성 실패";
+                    return;
+                  }
+                  renderImportPreview(result.preview || {});
+                }
+
+                function importApplyResult(result) {
+                  if (!result || !result.ok) {
+                    el("message").textContent = (result && result.message) || "Excel 전체 교체 실패";
+                    return;
+                  }
+                  closeImportPreview();
+                  init(result.payload || latestPayload);
+                  showSettingsPage("catalog");
+                  el("message").textContent = result.message || "Excel 전체 교체 완료";
+                }
+
+                function workbookSaveResult(result) {
+                  if (!result || result.canceled) return;
+                  el("message").textContent = result.message || (result.ok ? "Excel 저장 완료" : "Excel 저장 실패");
+                }
+
                 function init(payload) {
                   latestPayload = payload || {};
-                  el("theme").value = payload.theme || "system";
+                  populateFloorFormatSelects();
+                  el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
                   applyTheme(el("theme").value);
-                  el("movementFloorOrder").value = payload.movement_floor_order || "ascending";
+                  syncThemeChoice(el("theme").value);
+                  el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
                   el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
+                  setFloorFormatValue("modelingGroundFloorFormat", payload.modeling_ground_floor_format, "지상0층");
+                  setFloorFormatValue("modelingBasementFloorFormat", payload.modeling_basement_floor_format, "지하0층");
+                  setFloorFormatValue("rmGroundFloorFormat", payload.rm_ground_floor_format, "지상0층");
+                  setFloorFormatValue("rmBasementFloorFormat", payload.rm_basement_floor_format, "지하0층");
+                  el("modelingFloorSuffixEnabled").checked = payload.modeling_floor_suffix_enabled === true;
+                  el("modelingFloorSuffix").value = payload.modeling_floor_suffix === undefined ? "" : payload.modeling_floor_suffix;
+                  el("rmFloorSuffixEnabled").checked = payload.rm_floor_suffix_enabled !== false;
+                  el("rmFloorSuffix").value = payload.rm_floor_suffix === undefined ? " RM" : payload.rm_floor_suffix;
+                  syncFloorSuffixControl("modeling");
+                  syncFloorSuffixControl("rm");
+                  renderMovementFloorOrderExample();
                   renderCatalog(payload);
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
                   el("groundCount").value = payload.ground_count === undefined ? 1 : payload.ground_count;
@@ -1101,11 +1708,29 @@ module TagApplier
                     theme: el("theme").value,
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
+                    modeling_ground_floor_format: el("modelingGroundFloorFormat").value || "지상0층",
+                    modeling_basement_floor_format: el("modelingBasementFloorFormat").value || "지하0층",
+                    modeling_floor_suffix_enabled: el("modelingFloorSuffixEnabled").checked,
+                    modeling_floor_suffix: el("modelingFloorSuffix").value,
+                    rm_ground_floor_format: el("rmGroundFloorFormat").value || "지상0층",
+                    rm_basement_floor_format: el("rmBasementFloorFormat").value || "지하0층",
+                    rm_floor_suffix_enabled: el("rmFloorSuffixEnabled").checked,
+                    rm_floor_suffix: el("rmFloorSuffix").value,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
                     movement_floor_order: el("movementFloorOrder").value
                   };
+                }
+
+                function saveSettings() {
+                  const payload = readPayload();
+                  if (payload.ground_count === 0 && payload.basement_count === 0) {
+                    el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
+                    return;
+                  }
+                  const sketchup = bridge();
+                  if (sketchup) sketchup.saveSettings(JSON.stringify(payload));
                 }
 
                 function saveResult(result) {
@@ -1122,13 +1747,47 @@ module TagApplier
                   el("message").textContent = result.message || "";
                 }
 
+                function organizeFoldersResult(result) {
+                  el("message").textContent = result.message || "";
+                }
+
                 function toggleSection(managerId, toggleId) {
                   const manager = el(managerId);
                   const expanded = manager.classList.toggle("collapsed") === false;
                   el(toggleId).setAttribute("aria-expanded", String(expanded));
                 }
 
+                function notifySettingsPage(page, title) {
+                  if (window.parent === window || !window.parent.TagApplier || !window.parent.TagApplier.settingsPageChanged) return;
+                  window.parent.TagApplier.settingsPageChanged(page, title);
+                }
+
+                function showSettingsHome() {
+                  document.body.classList.remove("settings-page-open", "settings-page-group", "settings-page-catalog", "settings-page-floor");
+                  window.scrollTo(0, 0);
+                  notifySettingsPage(null, "설정");
+                }
+
+                function showSettingsPage(page) {
+                  const manager = page === "catalog" ? el("catalogManager") : (page === "floor" ? el("floorManager") : null);
+                  const toggle = page === "catalog" ? el("catalogToggle") : (page === "floor" ? el("floorToggle") : null);
+                  const titles = { group: "그룹명 설정", floor: "층 설정", catalog: "TAG 관리" };
+                  document.body.classList.remove("settings-page-group", "settings-page-catalog", "settings-page-floor");
+                  document.body.classList.add("settings-page-open", `settings-page-${page}`);
+                  if (manager && toggle) {
+                    manager.classList.remove("collapsed");
+                    toggle.setAttribute("aria-expanded", "true");
+                  }
+                  window.scrollTo(0, 0);
+                  notifySettingsPage(page, titles[page] || "설정");
+                }
+
                 document.addEventListener("DOMContentLoaded", () => {
+                  document.body.classList.toggle("embedded-settings", window.parent !== window);
+                  populateFloorFormatSelects();
+                  el("openGroupSettings").addEventListener("click", () => showSettingsPage("group"));
+                  el("openCatalogSettings").addEventListener("click", () => showSettingsPage("catalog"));
+                  el("openFloorSettings").addEventListener("click", () => showSettingsPage("floor"));
                   el("catalogToggle").addEventListener("click", () => toggleSection("catalogManager", "catalogToggle"));
                   el("floorToggle").addEventListener("click", () => toggleSection("floorManager", "floorToggle"));
                   el("catalogFilterDivision").addEventListener("change", () => {
@@ -1142,26 +1801,79 @@ module TagApplier
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
-                  el("theme").addEventListener("change", () => applyTheme(el("theme").value));
+                  [
+                    ["modelingGroundFloorFormat", "modelingGroundFloorFormatExample"],
+                    ["modelingBasementFloorFormat", "modelingBasementFloorFormatExample"],
+                    ["rmGroundFloorFormat", "rmGroundFloorFormatExample"],
+                    ["rmBasementFloorFormat", "rmBasementFloorFormatExample"]
+                  ].forEach(([inputId, exampleId]) => {
+                    el(inputId).addEventListener("change", () => renderFloorFormatExample(inputId, exampleId));
+                  });
+                  ["modeling", "rm"].forEach((scope) => {
+                    el(`${scope}FloorSuffixEnabled`).addEventListener("change", () => syncFloorSuffixControl(scope));
+                    el(`${scope}FloorSuffix`).addEventListener("input", renderFloorFormatExamples);
+                  });
+                  el("movementFloorOrder").addEventListener("change", renderMovementFloorOrderExample);
+                  document.querySelectorAll("[data-theme]").forEach((button) => {
+                    button.addEventListener("click", () => {
+                      el("theme").value = button.dataset.theme;
+                      applyTheme(el("theme").value);
+                      syncThemeChoice(el("theme").value);
+                    });
+                  });
                   el("normalizeExistingTags").addEventListener("click", () => {
-                    if (window.sketchup) window.sketchup.normalizeExistingTags();
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.normalizeExistingTags();
                   });
-                  el("addUserDivision").addEventListener("click", () => {
-                    const division = el("userDivisionName").value.trim();
-                    if (!division) {
-                      el("message").textContent = "추가할 구분 이름을 입력하세요.";
-                      return;
+                  el("organizeTagFolders").addEventListener("click", () => {
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.organizeTagFolders();
+                  });
+                  el("exportCatalogTemplate").addEventListener("click", () => {
+                    requestWorkbookSave("TAG_Applier_빈_템플릿.xlsx", []);
+                  });
+                  el("exportCatalogWorkbook").addEventListener("click", () => {
+                    requestWorkbookSave("TAG_Applier_객체코드표.xlsx", effectiveCatalogCategories());
+                  });
+                  el("importCatalogWorkbook").addEventListener("click", () => {
+                    el("catalogWorkbookInput").value = "";
+                    el("catalogWorkbookInput").click();
+                  });
+                  el("catalogWorkbookInput").addEventListener("change", (event) => previewTemplateWorkbook(event.target.files[0]));
+                  el("importPreviewList").addEventListener("wheel", (event) => {
+                    if (!event.deltaY) return;
+                    event.preventDefault();
+                    const deltaUnit = event.deltaMode === WheelEvent.DOM_DELTA_LINE
+                      ? 16
+                      : (event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? event.currentTarget.clientHeight : 1);
+                    event.currentTarget.scrollTop += event.deltaY * deltaUnit * 0.6;
+                  }, { passive: false });
+                  el("cancelImportPreview").addEventListener("click", closeImportPreview);
+                  el("importPreviewModal").addEventListener("click", (event) => {
+                    if (event.target === el("importPreviewModal")) closeImportPreview();
+                  });
+                  el("applyCatalogImport").addEventListener("click", () => {
+                    const sketchup = bridge();
+                    if (pendingImportToken && sketchup) {
+                      el("applyCatalogImport").disabled = true;
+                      sketchup.applyCatalogImport(JSON.stringify({ token: pendingImportToken }));
                     }
-                    if (window.sketchup) window.sketchup.saveUserDivision(JSON.stringify({ division }));
                   });
-                  el("deleteUserDivision").addEventListener("click", () => {
-                    const division = el("deleteUserDivisionSelect").value;
-                    if (division && window.sketchup) window.sketchup.deleteUserDivision(JSON.stringify({ division }));
-                  });
-                  el("addCategory").addEventListener("click", addCategory);
                   el("cancelCategoryModal").addEventListener("click", closeCategoryModal);
                   el("categoryModal").addEventListener("click", (event) => {
                     if (event.target === el("categoryModal")) closeCategoryModal();
+                  });
+                  document.addEventListener("keydown", (event) => {
+                    if (event.key !== "Escape") return;
+                    if (!el("importPreviewModal").classList.contains("hidden")) {
+                      closeImportPreview();
+                    } else if (!el("categoryModal").classList.contains("hidden")) {
+                      closeCategoryModal();
+                    } else if (document.body.classList.contains("settings-page-open")) {
+                      showSettingsHome();
+                    } else if (window.parent !== window && window.parent.TagApplier && window.parent.TagApplier.closeSettingsModal) {
+                      window.parent.TagApplier.closeSettingsModal();
+                    }
                   });
                   el("saveCategoryModal").addEventListener("click", () => {
                     const payload = readCategoryPayload();
@@ -1170,20 +1882,29 @@ module TagApplier
                       return;
                     }
                     closeCategoryModal();
-                    if (window.sketchup) window.sketchup.saveUserCategory(JSON.stringify(payload));
+                    const sketchup = bridge();
+                    if (sketchup) sketchup.saveUserCategory(JSON.stringify(payload));
                   });
-                  el("save").addEventListener("click", () => {
-                    const payload = readPayload();
-                    if (payload.ground_count === 0 && payload.basement_count === 0) {
-                      el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
-                      return;
-                    }
-                    if (window.sketchup) window.sketchup.saveSettings(JSON.stringify(payload));
-                  });
-                  if (window.sketchup) window.sketchup.ready();
+                  el("save").addEventListener("click", saveSettings);
+                  const sketchup = bridge();
+                  if (sketchup) {
+                    if (window.parent !== window && sketchup.settingsReady) sketchup.settingsReady();
+                    else if (sketchup.ready) sketchup.ready();
+                  }
                 });
 
-                return { init, saveResult, normalizeResult, catalogResult };
+                return {
+                  init,
+                  saveResult,
+                  normalizeResult,
+                  organizeFoldersResult,
+                  catalogResult,
+                  importPreviewResult,
+                  importApplyResult,
+                  workbookSaveResult,
+                  showSettingsHome,
+                  saveSettings
+                };
               })();
             </script>
           </body>

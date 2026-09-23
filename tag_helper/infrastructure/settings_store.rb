@@ -7,7 +7,7 @@ module TagApplier
       SETTINGS_KEY = 'settings_v2'.freeze
 
       DEFAULTS = {
-        division: '지하철',
+        division: '',
         floor: 'F01',
         from_floor: 'F01',
         to_floor: 'F01',
@@ -18,18 +18,28 @@ module TagApplier
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
         root_group_name: '모델링',
         rm_root_group_name: 'RM',
-        outliner_auto_organize: true,
-        rule_file: 'subway.json'
+        modeling_ground_floor_format: '지상0층',
+        modeling_basement_floor_format: '지하0층',
+        modeling_floor_suffix_enabled: false,
+        modeling_floor_suffix: '',
+        rm_ground_floor_format: '지상0층',
+        rm_basement_floor_format: '지하0층',
+        rm_floor_suffix_enabled: true,
+        rm_floor_suffix: ' RM',
+        outliner_auto_organize: true
       }.freeze
-      DIVISIONS = Repository::TagCatalogRepository::DIVISION_RULE_FILES.keys.freeze
       THEMES = %w[system light dark].freeze
       MOVEMENT_FLOOR_ORDERS = [
         Domain::FloorSelection::ORDER_ASCENDING,
-        Domain::FloorSelection::ORDER_DESCENDING,
-        Domain::FloorSelection::ORDER_NONE
+        Domain::FloorSelection::ORDER_DESCENDING
       ].freeze
+      GROUND_FLOOR_FORMATS = %w[지상0층 지상00층 F0 F00 0F 00F].freeze
+      BASEMENT_FLOOR_FORMATS = %w[지하0층 지하00층 B0 B00 0B 00B].freeze
 
-      LAST_KEYS = %i[division major_code major_category minor_category floor from_floor to_floor].freeze
+      LAST_KEYS = %i[
+        division major_code major_category minor_category floor from_floor to_floor
+        facility_code_suffix
+      ].freeze
 
       def settings
         saved = @settings_snapshot || saved_settings
@@ -37,11 +47,8 @@ module TagApplier
         basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
         floors = generate_floors(ground_count, basement_count)
 
-        rule_file = normalize_rule_file(saved[:rule_file] || read_string('rule_file', DEFAULTS[:rule_file]))
         stored_division = saved[:division] || read_string('default_division', '')
-        division = normalize_division(
-          stored_division.to_s.empty? ? Repository::TagCatalogRepository::DIVISION_RULE_FILES.key(File.basename(rule_file.to_s)) : stored_division
-        )
+        division = normalize_division(stored_division)
 
         {
           division: division,
@@ -61,19 +68,22 @@ module TagApplier
           rm_root_group_name: normalize_rm_root_group_name(
             saved[:rm_root_group_name] || read_string('rm_root_group_name', DEFAULTS[:rm_root_group_name])
           ),
+          modeling_ground_floor_format: floor_name_format(saved, :modeling_ground_floor_format),
+          modeling_basement_floor_format: floor_name_format(saved, :modeling_basement_floor_format),
+          modeling_floor_suffix_enabled: setting_boolean(saved, :modeling_floor_suffix_enabled),
+          modeling_floor_suffix: floor_suffix(saved, :modeling_floor_suffix),
+          rm_ground_floor_format: floor_name_format(saved, :rm_ground_floor_format),
+          rm_basement_floor_format: floor_name_format(saved, :rm_basement_floor_format),
+          rm_floor_suffix_enabled: setting_boolean(saved, :rm_floor_suffix_enabled),
+          rm_floor_suffix: floor_suffix(saved, :rm_floor_suffix),
           outliner_auto_organize: normalize_boolean(
             saved.key?(:outliner_auto_organize) ? saved[:outliner_auto_organize] : read('outliner_auto_organize', DEFAULTS[:outliner_auto_organize])
-          ),
-          rule_file: rule_file
+          )
         }
       end
 
       def save_settings(payload)
         hash = symbolize_keys(payload)
-        if hash.key?(:division)
-          synced_rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[hash[:division].to_s]
-          hash[:rule_file] = synced_rule_file if synced_rule_file
-        end
         ground_count = normalize_count(hash[:ground_count], DEFAULTS[:ground_count])
         basement_count = normalize_count(hash[:basement_count], DEFAULTS[:basement_count])
         raise '지상층과 지하층 수가 모두 0일 수 없습니다.' if ground_count.zero? && basement_count.zero?
@@ -89,8 +99,31 @@ module TagApplier
           movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
           root_group_name: normalize_root_group_name(hash.fetch(:root_group_name, settings[:root_group_name])),
           rm_root_group_name: normalize_rm_root_group_name(hash.fetch(:rm_root_group_name, settings[:rm_root_group_name])),
-          outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize])),
-          rule_file: normalize_rule_file(hash.fetch(:rule_file, settings[:rule_file]))
+          modeling_ground_floor_format: normalize_floor_name_format(
+            hash.fetch(:modeling_ground_floor_format, settings[:modeling_ground_floor_format]),
+            DEFAULTS[:modeling_ground_floor_format],
+            GROUND_FLOOR_FORMATS
+          ),
+          modeling_basement_floor_format: normalize_floor_name_format(
+            hash.fetch(:modeling_basement_floor_format, settings[:modeling_basement_floor_format]),
+            DEFAULTS[:modeling_basement_floor_format],
+            BASEMENT_FLOOR_FORMATS
+          ),
+          modeling_floor_suffix_enabled: normalize_boolean(hash.fetch(:modeling_floor_suffix_enabled, settings[:modeling_floor_suffix_enabled])),
+          modeling_floor_suffix: normalize_floor_suffix(hash.fetch(:modeling_floor_suffix, settings[:modeling_floor_suffix]), DEFAULTS[:modeling_floor_suffix]),
+          rm_ground_floor_format: normalize_floor_name_format(
+            hash.fetch(:rm_ground_floor_format, settings[:rm_ground_floor_format]),
+            DEFAULTS[:rm_ground_floor_format],
+            GROUND_FLOOR_FORMATS
+          ),
+          rm_basement_floor_format: normalize_floor_name_format(
+            hash.fetch(:rm_basement_floor_format, settings[:rm_basement_floor_format]),
+            DEFAULTS[:rm_basement_floor_format],
+            BASEMENT_FLOOR_FORMATS
+          ),
+          rm_floor_suffix_enabled: normalize_boolean(hash.fetch(:rm_floor_suffix_enabled, settings[:rm_floor_suffix_enabled])),
+          rm_floor_suffix: normalize_floor_suffix(hash.fetch(:rm_floor_suffix, settings[:rm_floor_suffix]), DEFAULTS[:rm_floor_suffix]),
+          outliner_auto_organize: normalize_boolean(hash.fetch(:outliner_auto_organize, settings[:outliner_auto_organize]))
         }
 
         @settings_snapshot = snapshot
@@ -99,14 +132,9 @@ module TagApplier
 
       def save_division(value)
         division = normalize_division(value)
-        rule_file = Repository::TagCatalogRepository::DIVISION_RULE_FILES[division] || settings[:rule_file]
-        snapshot = settings.merge(
-          division: division,
-          rule_file: normalize_rule_file(rule_file)
-        )
+        snapshot = settings.merge(division: division)
         @settings_snapshot = snapshot
         write('default_division', snapshot[:division])
-        write('rule_file', snapshot[:rule_file])
       end
 
       def floors
@@ -154,8 +182,15 @@ module TagApplier
         write('movement_floor_order', snapshot[:movement_floor_order])
         write('root_group_name', snapshot[:root_group_name])
         write('rm_root_group_name', snapshot[:rm_root_group_name])
+        write('modeling_ground_floor_format', snapshot[:modeling_ground_floor_format])
+        write('modeling_basement_floor_format', snapshot[:modeling_basement_floor_format])
+        write('modeling_floor_suffix_enabled', snapshot[:modeling_floor_suffix_enabled])
+        write('modeling_floor_suffix', snapshot[:modeling_floor_suffix])
+        write('rm_ground_floor_format', snapshot[:rm_ground_floor_format])
+        write('rm_basement_floor_format', snapshot[:rm_basement_floor_format])
+        write('rm_floor_suffix_enabled', snapshot[:rm_floor_suffix_enabled])
+        write('rm_floor_suffix', snapshot[:rm_floor_suffix])
         write('outliner_auto_organize', snapshot[:outliner_auto_organize])
-        write('rule_file', snapshot[:rule_file])
       end
 
       def normalize_floors(value)
@@ -186,7 +221,7 @@ module TagApplier
 
       def normalize_division(value)
         normalized = value.to_s.strip
-        normalized.empty? ? DEFAULTS[:division] : normalized
+        normalized
       end
 
       def normalize_theme(value)
@@ -199,11 +234,6 @@ module TagApplier
         MOVEMENT_FLOOR_ORDERS.include?(normalized) ? normalized : DEFAULTS[:movement_floor_order]
       end
 
-      def normalize_rule_file(value)
-        normalized = value.to_s.strip
-        normalized.end_with?('.json') ? normalized : DEFAULTS[:rule_file]
-      end
-
       def normalize_root_group_name(value)
         normalized = value.to_s.strip
         normalized.empty? ? DEFAULTS[:root_group_name] : normalized
@@ -212,6 +242,35 @@ module TagApplier
       def normalize_rm_root_group_name(value)
         normalized = value.to_s.strip
         normalized.empty? ? DEFAULTS[:rm_root_group_name] : normalized
+      end
+
+      def floor_name_format(saved, key)
+        normalize_floor_name_format(
+          saved[key] || read_string(key.to_s, DEFAULTS[key]),
+          DEFAULTS[key],
+          key.to_s.include?('_ground_') ? GROUND_FLOOR_FORMATS : BASEMENT_FLOOR_FORMATS
+        )
+      end
+
+      def normalize_floor_name_format(value, fallback, allowed)
+        normalized = value.to_s.strip.sub(/\s+RM\z/, '').gsub(/\s+/, '')
+        normalized = normalized.sub(/\d+/) { |digits| '0' * digits.length }
+        allowed.include?(normalized) ? normalized : fallback
+      end
+
+      def setting_boolean(saved, key)
+        value = saved.key?(key) ? saved[key] : read(key.to_s, DEFAULTS[key])
+        normalize_boolean(value)
+      end
+
+      def floor_suffix(saved, key)
+        value = saved.key?(key) ? saved[key] : read(key.to_s, DEFAULTS[key])
+        normalize_floor_suffix(value, DEFAULTS[key])
+      end
+
+      def normalize_floor_suffix(value, fallback)
+        suffix = value.nil? ? fallback.to_s : value.to_s
+        suffix.length <= 24 ? suffix : suffix[0, 24]
       end
 
       def normalize_boolean(value)

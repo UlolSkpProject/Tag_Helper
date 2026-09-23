@@ -1,15 +1,18 @@
 # encoding: UTF-8
 
 require 'fileutils'
+require 'json'
 
 module TagApplier
   module Infrastructure
     class UserCatalogStore
-      FILE_NAME = 'catalog_overrides.json'.freeze
-      VERSION = 1
+      FILE_NAME = 'tag_catalog.json'.freeze
+      VERSION = 3
+      SKETCHUP_DATA_DIR = ['SketchUp', 'SketchUp 2026', 'SketchUp', 'SeoulSpace'].freeze
 
       def initialize(path: nil)
         @path = path || default_path
+        @legacy_path = File.join(File.dirname(@path), 'TagHelper', 'catalog.json') unless path
       end
 
       def path
@@ -32,25 +35,6 @@ module TagApplier
         data['categories']
       end
 
-      def save_division(name)
-        value = utf8_string(name).strip
-        raise '구분 이름을 입력하세요.' if value.empty?
-
-        next_data = data
-        next_data['divisions'] = (Array(next_data['divisions']) + [value]).map(&:to_s).map(&:strip).reject(&:empty?).uniq
-        write_data(next_data)
-        next_data
-      end
-
-      def delete_division(name)
-        value = utf8_string(name).strip
-        next_data = data
-        next_data['divisions'] = Array(next_data['divisions']).reject { |division| division.to_s == value }
-        next_data['categories'] = Array(next_data['categories']).reject { |category| category['division'].to_s == value }
-        write_data(next_data)
-        next_data
-      end
-
       def save_category(raw)
         category = normalize_category(raw)
         next_data = data
@@ -60,10 +44,20 @@ module TagApplier
         next_data
       end
 
+      def replace_categories(raw_categories)
+        categories = Array(raw_categories).map { |category| normalize_category(category) }
+        next_data = empty_data
+        next_data['categories'] = categories
+        next_data['divisions'] = categories.map { |category| category['division'] }.reject(&:empty?).uniq
+        write_data(next_data)
+        next_data
+      end
+
       def delete_category(raw)
         key = category_key(raw)
         next_data = data
         next_data['categories'] = Array(next_data['categories']).reject { |item| category_key(item) == key }
+        next_data['divisions'] = next_data['categories'].map { |category| category['division'].to_s }.reject(&:empty?).uniq
         write_data(next_data)
         next_data
       end
@@ -73,14 +67,19 @@ module TagApplier
       def default_path
         base = ENV['APPDATA'].to_s.strip
         base = File.join(Dir.home, 'AppData', 'Roaming') if base.empty?
-        File.join(base, 'TAG Helper', FILE_NAME)
+        File.join(base, *SKETCHUP_DATA_DIR, FILE_NAME)
       end
 
       def ensure_file
         return if File.exist?(@path)
 
-        FileUtils.mkdir_p(File.dirname(@path))
-        write_data(empty_data)
+        # Keep the old catalog as a backup. An existing shared catalog always wins.
+        initial_data = if @legacy_path && File.file?(@legacy_path)
+                         JSON.parse(File.read(@legacy_path, encoding: 'bom|utf-8'))
+                       else
+                         empty_data
+                       end
+        write_data(initial_data)
       end
 
       def write_data(hash)
@@ -142,17 +141,17 @@ module TagApplier
         hash = stringify_keys(raw)
         [
           utf8_string(hash['division']).strip,
-          utf8_string(hash['major_code']).strip,
+          utf8_string(hash['major_category']).strip,
           utf8_string(hash['minor_category']).strip
         ].join("\u0000")
       end
 
-      def normalize_floor_scope(value, major_code)
+      def normalize_floor_scope(value, _major_code)
         normalized = value.to_s
         return Domain::TagCatalog::FLOOR_SCOPE_SPAN if normalized == Domain::TagCatalog::FLOOR_SCOPE_SPAN
         return Domain::TagCatalog::FLOOR_SCOPE_SINGLE unless normalized.empty?
 
-        major_code.to_s == 'MV' ? Domain::TagCatalog::FLOOR_SCOPE_SPAN : Domain::TagCatalog::FLOOR_SCOPE_SINGLE
+        ''
       end
 
       def stringify_keys(raw)

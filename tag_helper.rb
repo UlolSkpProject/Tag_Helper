@@ -13,8 +13,8 @@ module TagApplier
     EXTENSION_DESCRIPTION
   ].each { |const_name| remove_const(const_name) if const_defined?(const_name, false) }
 
-  EXTENSION_NAME = 'TAG Helper'.freeze
-  EXTENSION_VERSION = '1.0.4'.freeze
+  EXTENSION_NAME = 'SeoulSpace Tag Helper'.freeze
+  EXTENSION_VERSION = '1.0.12'.freeze
   EXTENSION_CREATOR = 'DKIM'.freeze
   EXTENSION_COPYRIGHT = 'Copyright 2026 DKIM. All rights reserved.'.freeze
   EXTENSION_DESCRIPTION = '객체코드표 기반 SketchUp Tag 적용 도구입니다. 선택한 Group 또는 Component Instance에 구분, 대분류, 중분류, 층 조건으로 계산한 Tag를 적용합니다.'.freeze
