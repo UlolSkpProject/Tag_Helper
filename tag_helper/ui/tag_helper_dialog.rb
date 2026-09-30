@@ -1541,7 +1541,10 @@ body.modal-open > .top-settings {
 
                 function syncDivision(settings) {
                   settings = settings || {};
-                  setOptions(el("division"), settings.available_divisions || [], settings.division || "");
+                  const divisions = [{ value: "", label: "건축물 구분 선택" }].concat(
+                    (settings.available_divisions || []).map((division) => ({ value: division, label: division }))
+                  );
+                  setOptions(el("division"), divisions, settings.division || "");
                 }
 
                 function resolvedTheme(theme) {

@@ -2,6 +2,7 @@
 
 require 'base64'
 require 'securerandom'
+require_relative 'domain/model_building_type'
 
 module TagApplier
   class App
@@ -33,11 +34,13 @@ module TagApplier
     end
 
     def show_apply_dialog
+      select_division_from_model_filename
       @apply_dialog ||= UI::TagHelperDialog.new(self)
       @apply_dialog.show
     end
 
     def show_settings_dialog
+      select_division_from_model_filename
       @settings_dialog ||= UI::SettingsDialog.new(self)
       @settings_dialog.show
     end
@@ -278,10 +281,25 @@ module TagApplier
 
     private
 
+    def select_division_from_model_filename
+      divisions = @repository.available_divisions
+      model = Sketchup.active_model if defined?(Sketchup) && Sketchup.respond_to?(:active_model)
+      candidates = case Domain::ModelBuildingType.from_model(model)
+                   when 'subway' then ['지하철']
+                   when 'public' then ['공공시설건물', '공공기관']
+                   else []
+                   end
+      division = candidates.find { |candidate| divisions.include?(candidate) }.to_s
+      @settings_store.save_division(division) if division != current_division
+    end
+
     def current_division
       divisions = @repository.available_divisions
       stored = @settings_store.settings[:division].to_s
-      divisions.include?(stored) ? stored : divisions.first.to_s
+      return stored if divisions.include?(stored)
+      return '' if stored.empty?
+
+      divisions.first.to_s
     end
 
     def root_group_name
