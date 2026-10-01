@@ -4,24 +4,22 @@ require 'sketchup.rb'
 require 'extensions.rb'
 
 module TagApplier
-  %i[
-    EXTENSION
-    EXTENSION_NAME
-    EXTENSION_VERSION
-    EXTENSION_CREATOR
-    EXTENSION_COPYRIGHT
-    EXTENSION_DESCRIPTION
-  ].each { |const_name| remove_const(const_name) if const_defined?(const_name, false) }
+  set_constant = lambda do |name, value|
+    remove_const(name) if const_defined?(name, false)
+    const_set(name, value)
+  end
 
-  EXTENSION_NAME = 'Tag Helper'.freeze
-  EXTENSION_VERSION = '1.0.13'.freeze
-  EXTENSION_CREATOR = 'DKIM'.freeze
-  EXTENSION_COPYRIGHT = 'Copyright 2026 DKIM. All rights reserved.'.freeze
-  EXTENSION_DESCRIPTION = '객체코드표 기반 Tag 적용 및 Outliner 정리 도구'.freeze
-
-  EXTENSION = SketchupExtension.new(
-    EXTENSION_NAME,
-    File.join(__dir__, 'tag_helper', 'core')
+  set_constant.call(:EXTENSION_NAME, 'Tag Helper'.freeze)
+  set_constant.call(:EXTENSION_VERSION, '1.0.13'.freeze)
+  set_constant.call(:EXTENSION_CREATOR, 'DKIM'.freeze)
+  set_constant.call(:EXTENSION_COPYRIGHT, 'Copyright 2026 DKIM. All rights reserved.'.freeze)
+  set_constant.call(:EXTENSION_DESCRIPTION, '객체코드표 기반 Tag 적용 및 Outliner 정리 도구'.freeze)
+  set_constant.call(
+    :EXTENSION,
+    SketchupExtension.new(
+      EXTENSION_NAME,
+      File.join(__dir__, 'tag_helper', 'core')
+    )
   )
   EXTENSION.description = EXTENSION_DESCRIPTION
   EXTENSION.version = EXTENSION_VERSION
