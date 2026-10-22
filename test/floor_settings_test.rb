@@ -68,6 +68,7 @@ class FloorSettingsTest < Minitest::Test
       rm_roof: { values: ['RF RM', '옥상 RM'], selected: 'RF RM' }
     }
     store.save_settings(ground_count: 3, basement_count: 1, lobby_enabled: true, roof_enabled: true, floor_names: custom)
+    store.instance_variable_set(:@settings_snapshot, nil)
     values = store.settings
     modeling = formatter(values, :modeling)
     rm = formatter(values, :rm)
@@ -87,6 +88,7 @@ class FloorSettingsTest < Minitest::Test
   def test_saved_special_names_survive_store_recreation
     store = MemoryStore.new
     store.save_settings(ground_count: 2, basement_count: 1, lobby_enabled: true, roof_enabled: true)
+    store.instance_variable_set(:@settings_snapshot, nil)
     settings = store.settings
     assert_equal 'LB', settings[:floor_names][:modeling_lobby][:values].first
     assert_equal 'RF', settings[:floor_names][:modeling_roof][:values].first
