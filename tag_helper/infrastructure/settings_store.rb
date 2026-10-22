@@ -239,7 +239,10 @@ module TagApplier
         legacy = saved.dup
         %i[modeling_ground modeling_basement rm_ground rm_basement].each do |key|
           format_key = "#{key}_floor_format".to_sym
-          legacy[format_key] ||= floor_name_format(saved, format_key)
+          next if legacy.key?(format_key)
+
+          stored_format = read(format_key.to_s, nil)
+          legacy[format_key] = floor_name_format(saved, format_key) unless stored_format.nil?
         end
         %i[modeling rm].each do |scope|
           enabled_key = "#{scope}_floor_suffix_enabled".to_sym
@@ -257,8 +260,8 @@ module TagApplier
         defaults = {
           modeling_ground: '1F',
           modeling_basement: 'B1',
-          rm_ground: '1F RM',
-          rm_basement: 'B1 RM'
+          rm_ground: '1F',
+          rm_basement: 'B1'
         }
         defaults.each_key do |key|
           legacy_key = "#{key}_floor_format".to_sym
@@ -272,8 +275,8 @@ module TagApplier
         formats = {
           modeling_ground: ['1F', '01F', 'F01', '지상 1층'],
           modeling_basement: ['B1', '01B', 'B01', '지하 1층'],
-          rm_ground: ['1F RM', '01F RM', 'F01 RM', '지상 1층 RM'],
-          rm_basement: ['B1 RM', '01B RM', 'B01 RM', '지하 1층 RM']
+          rm_ground: ['1F', '01F', 'F01', '지상 1층', '1F RM', '01F RM', 'F01 RM', '지상 1층 RM'],
+          rm_basement: ['B1', '01B', 'B01', '지하 1층', 'B1 RM', '01B RM', 'B01 RM', '지하 1층 RM']
         }.merge(SPECIAL_FLOOR_NAMES)
         formats.each_with_object({}) do |(key, samples), result|
           fallback = defaults[key] || samples.first
