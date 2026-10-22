@@ -178,8 +178,13 @@ module TagApplier
               }
               .counts {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                align-items: end;
                 gap: 10px;
+              }
+              .counts > div { min-width: 0; }
+              @media (max-width: 470px) {
+                .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
               }
               .section-manager {
                 border-top: 1px solid var(--border);
