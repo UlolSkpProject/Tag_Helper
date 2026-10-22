@@ -236,7 +236,18 @@ module TagApplier
         raw = saved[:floor_names]
         raw = read('floor_names', nil) if raw.nil?
         raw = JSON.parse(raw) if raw.is_a?(String)
-        normalize_floor_names(raw, saved)
+        legacy = saved.dup
+        %i[modeling_ground modeling_basement rm_ground rm_basement].each do |key|
+          format_key = "#{key}_floor_format".to_sym
+          legacy[format_key] ||= floor_name_format(saved, format_key)
+        end
+        %i[modeling rm].each do |scope|
+          enabled_key = "#{scope}_floor_suffix_enabled".to_sym
+          suffix_key = "#{scope}_floor_suffix".to_sym
+          legacy[enabled_key] = setting_boolean(saved, enabled_key) unless saved.key?(enabled_key)
+          legacy[suffix_key] = floor_suffix(saved, suffix_key) unless saved.key?(suffix_key)
+        end
+        normalize_floor_names(raw, legacy)
       rescue JSON::ParserError, TypeError
         normalize_floor_names(nil, saved)
       end
