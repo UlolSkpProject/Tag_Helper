@@ -797,6 +797,7 @@ module TagApplier
               #groupNameSettings,
               #catalogManager,
               #floorManager,
+              #floorNameSettings,
               #movementFloorOrderField,
               #normalizeExistingTagsField,
               #organizeTagFoldersField,
@@ -811,6 +812,7 @@ module TagApplier
               body.settings-page-catalog > #organizeTagFoldersField,
               body.settings-page-group > #groupNameSettings,
               body.settings-page-floor > #floorManager,
+              body.settings-page-floor > #floorNameSettings,
               body.settings-page-floor > #movementFloorOrderField {
                 display: block;
               }
@@ -839,6 +841,62 @@ module TagApplier
                 gap: 10px;
               }
               .floor-format-fields .field { margin-bottom: 0; }
+              .floor-names-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                margin-top: 8px;
+              }
+              .floor-name-card {
+                min-width: 0;
+                padding: 10px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface-card);
+              }
+              .floor-name-card h4 { margin: 0 0 6px; font-size: 12px; }
+              .floor-name-row { margin: 8px 0; min-width: 0; }
+              .floor-name-row > label {
+                display: block;
+                margin-bottom: 5px;
+                color: var(--muted);
+                font-size: 11px;
+              }
+              .floor-name-select-line, .floor-name-add-line {
+                display: flex;
+                min-width: 0;
+                gap: 4px;
+                margin-top: 4px;
+              }
+              .floor-name-select-line select, .floor-name-add-line input {
+                min-width: 0;
+                width: 0;
+                flex: 1 1 auto;
+              }
+              .floor-name-select-line button, .floor-name-add-line button {
+                flex: 0 0 38px;
+                padding: 0 4px;
+                font-size: 10px;
+              }
+              .floor-name-settings {
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px solid var(--border);
+              }
+              .floor-name-settings h3 { margin: 0 0 8px; font-size: 13px; }
+              .floor-name-settings > h4 { margin: 16px 0 8px; font-size: 12px; }
+              .special-floor-name-section { margin-top: 10px; }
+              .special-floor-name-section > strong { font-size: 11px; }
+              .special-floor-name-section[hidden] { display: none; }
+              .counts input[type="checkbox"] {
+                width: 17px;
+                height: 17px;
+                min-height: 0;
+                padding: 0;
+                appearance: auto;
+                -webkit-appearance: checkbox;
+                accent-color: var(--primary);
+              }
               body.embedded-settings > .actions { display: none; }
               #themeField { display: none !important; }
             </style>
@@ -859,25 +917,6 @@ module TagApplier
                   <label for="rootGroupName">그룹 이름</label>
                   <input id="rootGroupName" type="text" autocomplete="off">
                 </div>
-                <div class="floor-format-fields">
-                  <div class="field">
-                    <label for="modelingGroundFloorFormat">지상층 이름 형식</label>
-                    <select id="modelingGroundFloorFormat" data-floor-format="ground"></select>
-                    <div id="modelingGroundFloorFormatExample" class="floor-format-example"></div>
-                  </div>
-                  <div class="field">
-                    <label for="modelingBasementFloorFormat">지하층 이름 형식</label>
-                    <select id="modelingBasementFloorFormat" data-floor-format="basement"></select>
-                    <div id="modelingBasementFloorFormatExample" class="floor-format-example"></div>
-                  </div>
-                </div>
-                <div class="suffix-control">
-                  <label class="suffix-check" for="modelingFloorSuffixEnabled">
-                    <input id="modelingFloorSuffixEnabled" type="checkbox">
-                    <span>접미사 사용</span>
-                  </label>
-                  <input id="modelingFloorSuffix" class="suffix-input" type="text" maxlength="24" autocomplete="off" placeholder="예:  MD">
-                </div>
               </section>
               <section class="group-name-panel">
                 <h3>RM</h3>
@@ -885,35 +924,16 @@ module TagApplier
                   <label for="rmRootGroupName">그룹 이름</label>
                   <input id="rmRootGroupName" type="text" autocomplete="off">
                 </div>
-                <div class="floor-format-fields">
-                  <div class="field">
-                    <label for="rmGroundFloorFormat">지상층 이름 형식</label>
-                    <select id="rmGroundFloorFormat" data-floor-format="ground"></select>
-                    <div id="rmGroundFloorFormatExample" class="floor-format-example"></div>
-                  </div>
-                  <div class="field">
-                    <label for="rmBasementFloorFormat">지하층 이름 형식</label>
-                    <select id="rmBasementFloorFormat" data-floor-format="basement"></select>
-                    <div id="rmBasementFloorFormatExample" class="floor-format-example"></div>
-                  </div>
-                </div>
-                <div class="suffix-control">
-                  <label class="suffix-check" for="rmFloorSuffixEnabled">
-                    <input id="rmFloorSuffixEnabled" type="checkbox">
-                    <span>접미사 사용</span>
-                  </label>
-                  <input id="rmFloorSuffix" class="suffix-input" type="text" maxlength="24" autocomplete="off" placeholder="예:  RM">
-                </div>
               </section>
             </div>
             <div class="settings-navigation" aria-label="상세 설정">
               <button id="openGroupSettings" class="settings-navigation-button" type="button">
                 <strong>그룹명 설정</strong>
-                <span>모델링·RM 그룹과 각각의 층 이름을 설정합니다.</span>
+                <span>모델링과 RM의 최상위 그룹 이름을 설정합니다.</span>
               </button>
               <button id="openFloorSettings" class="settings-navigation-button" type="button">
                 <strong>층 설정</strong>
-                <span>층 목록, 기본 층과 층 범위 순서를 설정합니다.</span>
+                <span>층 목록, TAG 순서와 모델링·RM 층 이름을 설정합니다.</span>
               </button>
               <button id="openCatalogSettings" class="settings-navigation-button" type="button">
                 <strong>TAG 관리</strong>
@@ -977,18 +997,39 @@ module TagApplier
                       <label for="basementCount">지하층</label>
                       <input id="basementCount" type="number" min="0" max="99" step="1">
                     </div>
+                    <div>
+                      <label for="lobbyEnabled">로비층 사용</label>
+                      <input id="lobbyEnabled" type="checkbox">
+                    </div>
+                    <div>
+                      <label for="roofEnabled">옥상층 사용</label>
+                      <input id="roofEnabled" type="checkbox">
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label>층 목록 미리보기</label>
-                  <div id="floorPreview" class="floor-preview"></div>
                 </div>
                 <div class="field">
                   <label for="floor">기본 층</label>
                   <select id="floor"></select>
                 </div>
+                <div class="field">
+                  <label>층 목록 미리보기</label>
+                  <div id="floorPreview" class="floor-preview"></div>
+                </div>
               </div>
             </div>
+            <section id="floorNameSettings" class="field floor-name-settings">
+              <h3>층 이름 설정</h3>
+              <div id="floorNamesGrid" class="floor-names-grid"></div>
+              <h4>특수층</h4>
+              <div id="lobbyNamesSection" class="special-floor-name-section">
+                <strong>로비층</strong>
+                <div id="lobbyNamesGrid" class="floor-names-grid"></div>
+              </div>
+              <div id="roofNamesSection" class="special-floor-name-section">
+                <strong>옥상층</strong>
+                <div id="roofNamesGrid" class="floor-names-grid"></div>
+              </div>
+            </section>
             <div id="normalizeExistingTagsField" class="field">
               <button id="normalizeExistingTags" class="secondary" type="button">기존 TAG 일괄 수정</button>
             </div>
@@ -1136,58 +1177,128 @@ module TagApplier
                   return prefix + String(index).padStart(2, "0");
                 }
 
-                function populateFloorFormatSelects() {
-                  const formats = {
-                    ground: ["지상0층", "지상00층", "F0", "F00", "0F", "00F"],
-                    basement: ["지하0층", "지하00층", "B0", "B00", "0B", "00B"]
-                  };
-                  document.querySelectorAll("[data-floor-format]").forEach((select) => {
-                    if (select.options.length > 0) return;
-                    formats[select.dataset.floorFormat].forEach((format) => {
-                      const option = document.createElement("option");
-                      option.value = format;
-                      option.textContent = format;
-                      select.appendChild(option);
+                const floorNameKeys = [
+                  { scope: "modeling", title: "모델링", fields: [
+                    ["modeling_ground", "지상층", "1F"], ["modeling_basement", "지하층", "B1"]
+                  ] },
+                  { scope: "rm", title: "RM", fields: [
+                    ["rm_ground", "지상층", "1F RM"], ["rm_basement", "지하층", "B1 RM"]
+                  ] }
+                ];
+                const specialNameKeys = {
+                  lobby: [["modeling_lobby", "모델링", "LB"], ["rm_lobby", "RM", "LB RM"]],
+                  roof: [["modeling_roof", "모델링", "RF"], ["rm_roof", "RM", "RF RM"]]
+                };
+
+                function floorNameRow(config) {
+                  const [key, label, example] = config;
+                  const row = document.createElement("div");
+                  row.className = "floor-name-row";
+                  row.dataset.floorNameKind = key;
+                  const name = document.createElement("label");
+                  name.textContent = label;
+                  const selectLine = document.createElement("div");
+                  selectLine.className = "floor-name-select-line";
+                  const select = document.createElement("select");
+                  const remove = document.createElement("button");
+                  remove.type = "button";
+                  remove.textContent = "삭제";
+                  remove.className = "floor-name-remove";
+                  selectLine.append(select, remove);
+                  const addLine = document.createElement("div");
+                  addLine.className = "floor-name-add-line";
+                  const input = document.createElement("input");
+                  input.type = "text";
+                  input.maxLength = 80;
+                  input.placeholder = "예: " + example;
+                  const add = document.createElement("button");
+                  add.type = "button";
+                  add.textContent = "추가";
+                  add.className = "floor-name-add";
+                  addLine.append(input, add);
+                  row.append(name, selectLine, addLine);
+                  return row;
+                }
+
+                function buildFloorNameFields() {
+                  const grid = el("floorNamesGrid");
+                  grid.innerHTML = "";
+                  floorNameKeys.forEach((config) => {
+                    const card = document.createElement("div");
+                    card.className = "floor-name-card";
+                    const title = document.createElement("h4");
+                    title.textContent = config.title;
+                    card.appendChild(title);
+                    config.fields.forEach((field) => card.appendChild(floorNameRow(field)));
+                    grid.appendChild(card);
+                  });
+                  ["lobby", "roof"].forEach((kind) => {
+                    const target = el(kind + "NamesGrid");
+                    target.innerHTML = "";
+                    specialNameKeys[kind].forEach((config) => {
+                      const card = document.createElement("div");
+                      card.className = "floor-name-card";
+                      card.appendChild(floorNameRow(config));
+                      target.appendChild(card);
                     });
                   });
                 }
 
-                function setFloorFormatValue(id, value, fallback) {
-                  const select = el(id);
-                  const nextValue = Array.from(select.options).some((option) => option.value === value) ? value : fallback;
-                  select.value = nextValue;
+                function renderFloorNames(names) {
+                  document.querySelectorAll(".floor-name-row").forEach((row) => {
+                    const key = row.dataset.floorNameKind;
+                    const item = names && names[key] || {};
+                    const select = row.querySelector("select");
+                    select.innerHTML = "";
+                    (item.values || []).forEach((value) => {
+                      const option = document.createElement("option");
+                      option.value = value;
+                      option.textContent = value;
+                      select.appendChild(option);
+                    });
+                    select.value = item.selected || "";
+                    row.querySelector(".floor-name-remove").disabled = select.options.length <= 1;
+                  });
                 }
 
-                function formattedFloorName(format, index) {
-                  const value = String(format || "").trim();
-                  if (value.includes("{n}")) return value.replace("{n}", String(index));
-                  const match = value.match(/\d+/);
-                  if (!match) return "";
-                  return value.replace(/\d+/, String(index).padStart(match[0].length, "0"));
+                function readFloorNames() {
+                  const result = {};
+                  document.querySelectorAll(".floor-name-row").forEach((row) => {
+                    const select = row.querySelector("select");
+                    result[row.dataset.floorNameKind] = {
+                      values: Array.from(select.options).map((option) => option.value),
+                      selected: select.value
+                    };
+                  });
+                  return result;
                 }
 
-                function renderFloorFormatExample(inputId, exampleId) {
-                  const preview = el(exampleId);
-                  const scope = inputId.startsWith("modeling") ? "modeling" : "rm";
-                  const suffix = el(`${scope}FloorSuffixEnabled`).checked ? el(`${scope}FloorSuffix`).value : "";
-                  const first = formattedFloorName(el(inputId).value, 1) + suffix;
-                  const second = formattedFloorName(el(inputId).value, 2) + suffix;
-                  preview.textContent = `예시 · ${first}  /  ${second}`;
+                function changeFloorName(row, action) {
+                  const select = row.querySelector("select");
+                  let values = Array.from(select.options).map((option) => option.value);
+                  if (action === "add") {
+                    const input = row.querySelector("input");
+                    const value = input.value.trim();
+                    const special = /_(lobby|roof)$/.test(row.dataset.floorNameKind);
+                    if (!value || (!special && !/[0-9]+/.test(value))) return;
+                    if (!values.includes(value)) values.push(value);
+                    renderFloorNames(Object.assign(readFloorNames(), {
+                      [row.dataset.floorNameKind]: { values, selected: value }
+                    }));
+                    input.value = "";
+                    input.focus();
+                  } else if (values.length > 1) {
+                    values = values.filter((value) => value !== select.value);
+                    renderFloorNames(Object.assign(readFloorNames(), {
+                      [row.dataset.floorNameKind]: { values, selected: values[0] }
+                    }));
+                  }
+                  rebuildFloors();
                 }
 
-                function renderFloorFormatExamples() {
-                  [
-                    ["modelingGroundFloorFormat", "modelingGroundFloorFormatExample"],
-                    ["modelingBasementFloorFormat", "modelingBasementFloorFormatExample"],
-                    ["rmGroundFloorFormat", "rmGroundFloorFormatExample"],
-                    ["rmBasementFloorFormat", "rmBasementFloorFormatExample"]
-                  ].forEach(([inputId, exampleId]) => renderFloorFormatExample(inputId, exampleId));
-                }
-
-                function syncFloorSuffixControl(scope) {
-                  const enabled = el(`${scope}FloorSuffixEnabled`).checked;
-                  el(`${scope}FloorSuffix`).disabled = !enabled;
-                  renderFloorFormatExamples();
+                function syncSpecialNameVisibility() {
+                  el("lobbyNamesSection").hidden = !el("lobbyEnabled").checked;
+                  el("roofNamesSection").hidden = !el("roofEnabled").checked;
                 }
 
                 function renderMovementFloorOrderExample() {
@@ -1198,9 +1309,30 @@ module TagApplier
 
                 function generatedFloors(groundCount = countValue("groundCount", 1), basementCount = countValue("basementCount", 0)) {
                   const floors = [];
-                  for (let i = groundCount; i >= 1; i -= 1) floors.push(defaultFloorName("F", i));
-                  for (let i = 1; i <= basementCount; i += 1) floors.push(defaultFloorName("B", i));
-                  return floors.length > 0 ? floors : ["F01"];
+                  for (let i = basementCount; i >= 1; i -= 1) floors.push(defaultFloorName("B", i));
+                  const lobby = el("lobbyEnabled").checked;
+                  if (lobby) floors.push("F01");
+                  for (let i = 1; i <= groundCount; i += 1) floors.push(defaultFloorName("F", i + (lobby ? 1 : 0)));
+                  if (el("roofEnabled").checked) floors.push(defaultFloorName("F", groundCount + (lobby ? 1 : 0) + 1));
+                  return floors;
+                }
+
+                function displayFloorName(code) {
+                  const match = code.match(/^([FB])([0-9]{2})$/);
+                  if (!match) return code;
+                  const number = Number(match[2]);
+                  const isLobby = el("lobbyEnabled").checked;
+                  const isRoof = el("roofEnabled").checked &&
+                    number === countValue("groundCount", 1) + (isLobby ? 1 : 0) + 1 && match[1] === "F";
+                  const kind = match[1] === "B" ? "basement"
+                    : isLobby && number === 1 ? "lobby"
+                    : isRoof ? "roof" : "ground";
+                  const scope = "modeling_" + kind;
+                  const row = document.querySelector('.floor-name-row[data-floor-name-kind="' + scope + '"]');
+                  const selected = row && row.querySelector("select").value || "";
+                  if (kind === "lobby" || kind === "roof") return selected || code;
+                  const physical = kind === "ground" ? number - (isLobby ? 1 : 0) : number;
+                  return selected.replace(/[0-9]+/, (digits) => String(physical).padStart(digits.length, "0")) || code;
                 }
 
                 function boundedCount(value) {
@@ -1222,7 +1354,7 @@ module TagApplier
                   floors.forEach((floor) => {
                     const option = document.createElement("option");
                     option.value = floor;
-                    option.textContent = floor;
+                    option.textContent = floor + " · " + displayFloorName(floor);
                     option.selected = floor === selected;
                     select.appendChild(option);
                   });
@@ -1230,7 +1362,7 @@ module TagApplier
                 }
 
                 function renderFloorInputs(floors, selectedFloor) {
-                  el("floorPreview").textContent = floors.join(", ");
+                  el("floorPreview").textContent = floors.map((code) => code + " · " + displayFloorName(code)).join(" → ");
                   setDefaultFloorOptions(selectedFloor);
                 }
 
@@ -1673,23 +1805,17 @@ module TagApplier
 
                 function init(payload) {
                   latestPayload = payload || {};
-                  populateFloorFormatSelects();
+                  buildFloorNameFields();
+                  renderFloorNames(payload.floor_names || {});
                   el("theme").value = payload.theme === "dark" || payload.theme === "light" ? payload.theme : resolvedTheme("system");
                   applyTheme(el("theme").value);
                   syncThemeChoice(el("theme").value);
                   el("movementFloorOrder").value = payload.movement_floor_order === "descending" ? "descending" : "ascending";
                   el("rootGroupName").value = payload.root_group_name || "모델링";
                   el("rmRootGroupName").value = payload.rm_root_group_name || "RM";
-                  setFloorFormatValue("modelingGroundFloorFormat", payload.modeling_ground_floor_format, "지상0층");
-                  setFloorFormatValue("modelingBasementFloorFormat", payload.modeling_basement_floor_format, "지하0층");
-                  setFloorFormatValue("rmGroundFloorFormat", payload.rm_ground_floor_format, "지상0층");
-                  setFloorFormatValue("rmBasementFloorFormat", payload.rm_basement_floor_format, "지하0층");
-                  el("modelingFloorSuffixEnabled").checked = payload.modeling_floor_suffix_enabled === true;
-                  el("modelingFloorSuffix").value = payload.modeling_floor_suffix === undefined ? "" : payload.modeling_floor_suffix;
-                  el("rmFloorSuffixEnabled").checked = payload.rm_floor_suffix_enabled !== false;
-                  el("rmFloorSuffix").value = payload.rm_floor_suffix === undefined ? " RM" : payload.rm_floor_suffix;
-                  syncFloorSuffixControl("modeling");
-                  syncFloorSuffixControl("rm");
+                  el("lobbyEnabled").checked = payload.lobby_enabled === true;
+                  el("roofEnabled").checked = payload.roof_enabled === true;
+                  syncSpecialNameVisibility();
                   renderMovementFloorOrderExample();
                   renderCatalog(payload);
                   if (payload.rule_error) el("message").textContent = payload.rule_error;
@@ -1708,14 +1834,9 @@ module TagApplier
                     theme: el("theme").value,
                     root_group_name: el("rootGroupName").value.trim() || "모델링",
                     rm_root_group_name: el("rmRootGroupName").value.trim() || "RM",
-                    modeling_ground_floor_format: el("modelingGroundFloorFormat").value || "지상0층",
-                    modeling_basement_floor_format: el("modelingBasementFloorFormat").value || "지하0층",
-                    modeling_floor_suffix_enabled: el("modelingFloorSuffixEnabled").checked,
-                    modeling_floor_suffix: el("modelingFloorSuffix").value,
-                    rm_ground_floor_format: el("rmGroundFloorFormat").value || "지상0층",
-                    rm_basement_floor_format: el("rmBasementFloorFormat").value || "지하0층",
-                    rm_floor_suffix_enabled: el("rmFloorSuffixEnabled").checked,
-                    rm_floor_suffix: el("rmFloorSuffix").value,
+                    floor_names: readFloorNames(),
+                    lobby_enabled: el("lobbyEnabled").checked,
+                    roof_enabled: el("roofEnabled").checked,
                     floor: floors.includes(el("floor").value) ? el("floor").value : floors[0],
                     ground_count: groundCount,
                     basement_count: basementCount,
@@ -1725,8 +1846,12 @@ module TagApplier
 
                 function saveSettings() {
                   const payload = readPayload();
-                  if (payload.ground_count === 0 && payload.basement_count === 0) {
-                    el("message").textContent = "지상층과 지하층 수가 모두 0일 수 없습니다.";
+                  if (payload.ground_count === 0 && payload.basement_count === 0 && !payload.lobby_enabled && !payload.roof_enabled) {
+                    el("message").textContent = "층을 최소 하나 이상 설정하세요.";
+                    return;
+                  }
+                  if (payload.ground_count + Number(payload.lobby_enabled) + Number(payload.roof_enabled) > 99) {
+                    el("message").textContent = "지상·로비·옥상층을 합쳐 최대 99층까지 설정할 수 있습니다.";
                     return;
                   }
                   const sketchup = bridge();
@@ -1784,7 +1909,7 @@ module TagApplier
 
                 document.addEventListener("DOMContentLoaded", () => {
                   document.body.classList.toggle("embedded-settings", window.parent !== window);
-                  populateFloorFormatSelects();
+                  buildFloorNameFields();
                   el("openGroupSettings").addEventListener("click", () => showSettingsPage("group"));
                   el("openCatalogSettings").addEventListener("click", () => showSettingsPage("catalog"));
                   el("openFloorSettings").addEventListener("click", () => showSettingsPage("floor"));
@@ -1801,18 +1926,27 @@ module TagApplier
                   el("groundCount").addEventListener("change", rebuildFloors);
                   el("basementCount").addEventListener("input", rebuildFloors);
                   el("basementCount").addEventListener("change", rebuildFloors);
-                  [
-                    ["modelingGroundFloorFormat", "modelingGroundFloorFormatExample"],
-                    ["modelingBasementFloorFormat", "modelingBasementFloorFormatExample"],
-                    ["rmGroundFloorFormat", "rmGroundFloorFormatExample"],
-                    ["rmBasementFloorFormat", "rmBasementFloorFormatExample"]
-                  ].forEach(([inputId, exampleId]) => {
-                    el(inputId).addEventListener("change", () => renderFloorFormatExample(inputId, exampleId));
+                  el("lobbyEnabled").addEventListener("change", () => {
+                    syncSpecialNameVisibility();
+                    rebuildFloors();
                   });
-                  ["modeling", "rm"].forEach((scope) => {
-                    el(`${scope}FloorSuffixEnabled`).addEventListener("change", () => syncFloorSuffixControl(scope));
-                    el(`${scope}FloorSuffix`).addEventListener("input", renderFloorFormatExamples);
+                  el("roofEnabled").addEventListener("change", () => {
+                    syncSpecialNameVisibility();
+                    rebuildFloors();
                   });
+                  el("floorNameSettings").addEventListener("click", (event) => {
+                    const row = event.target.closest(".floor-name-row");
+                    if (!row) return;
+                    if (event.target.classList.contains("floor-name-add")) changeFloorName(row, "add");
+                    if (event.target.classList.contains("floor-name-remove")) changeFloorName(row, "remove");
+                  });
+                  el("floorNameSettings").addEventListener("keydown", (event) => {
+                    if (event.key === "Enter" && event.target.closest(".floor-name-add-line")) {
+                      event.preventDefault();
+                      changeFloorName(event.target.closest(".floor-name-row"), "add");
+                    }
+                  });
+                  el("floorNameSettings").addEventListener("change", rebuildFloors);
                   el("movementFloorOrder").addEventListener("change", renderMovementFloorOrderExample);
                   document.querySelectorAll("[data-theme]").forEach((button) => {
                     button.addEventListener("click", () => {
