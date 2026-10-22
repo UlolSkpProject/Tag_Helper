@@ -13,6 +13,8 @@ module TagApplier
         to_floor: 'F01',
         ground_count: 1,
         basement_count: 8,
+        lobby_enabled: false,
+        roof_enabled: false,
         floors: Domain::FloorCatalog::DEFAULT_FLOORS,
         theme: 'system',
         movement_floor_order: Domain::FloorSelection::ORDER_ASCENDING,
@@ -36,6 +38,13 @@ module TagApplier
       GROUND_FLOOR_FORMATS = %w[지상0층 지상00층 F0 F00 0F 00F].freeze
       BASEMENT_FLOOR_FORMATS = %w[지하0층 지하00층 B0 B00 0B 00B].freeze
 
+      SPECIAL_FLOOR_NAMES = {
+        modeling_lobby: ['LB', '로비층'].freeze,
+        modeling_roof: ['RF', '옥상'].freeze,
+        rm_lobby: ['LB RM', '로비층 RM'].freeze,
+        rm_roof: ['RF RM', '옥상 RM'].freeze
+      }.freeze
+
       LAST_KEYS = %i[
         division major_code major_category minor_category floor from_floor to_floor
         facility_code_suffix
@@ -45,7 +54,9 @@ module TagApplier
         saved = @settings_snapshot || saved_settings
         ground_count = normalize_count(saved[:ground_count] || read('ground_count', DEFAULTS[:ground_count]), DEFAULTS[:ground_count])
         basement_count = normalize_count(saved[:basement_count] || read('basement_count', DEFAULTS[:basement_count]), DEFAULTS[:basement_count])
-        floors = generate_floors(ground_count, basement_count)
+        lobby_enabled = setting_boolean(saved, :lobby_enabled)
+        roof_enabled = setting_boolean(saved, :roof_enabled)
+        floors = generate_floors(ground_count, basement_count, lobby_enabled, roof_enabled)
 
         stored_division = saved[:division] || read_string('default_division', '')
         division = normalize_division(stored_division)
@@ -57,7 +68,10 @@ module TagApplier
           to_floor: DEFAULTS[:to_floor],
           ground_count: ground_count,
           basement_count: basement_count,
+          lobby_enabled: lobby_enabled,
+          roof_enabled: roof_enabled,
           floors: floors,
+          floor_names: floor_name_settings(saved),
           theme: normalize_theme(saved[:theme] || read_string('theme', DEFAULTS[:theme])),
           movement_floor_order: normalize_movement_floor_order(
             saved[:movement_floor_order] || read_string('movement_floor_order', DEFAULTS[:movement_floor_order])
@@ -86,15 +100,21 @@ module TagApplier
         hash = symbolize_keys(payload)
         ground_count = normalize_count(hash[:ground_count], DEFAULTS[:ground_count])
         basement_count = normalize_count(hash[:basement_count], DEFAULTS[:basement_count])
-        raise '지상층과 지하층 수가 모두 0일 수 없습니다.' if ground_count.zero? && basement_count.zero?
+        lobby_enabled = normalize_boolean(hash.fetch(:lobby_enabled, settings[:lobby_enabled]))
+        roof_enabled = normalize_boolean(hash.fetch(:roof_enabled, settings[:roof_enabled]))
+        raise '층을 최소 하나 이상 설정하세요.' if ground_count.zero? && basement_count.zero? && !lobby_enabled && !roof_enabled
+        raise '지상·로비·옥상층을 합쳐 최대 99층까지 설정할 수 있습니다.' if ground_count + (lobby_enabled ? 1 : 0) + (roof_enabled ? 1 : 0) > 99
 
-        normalized_floors = generate_floors(ground_count, basement_count)
+        normalized_floors = generate_floors(ground_count, basement_count, lobby_enabled, roof_enabled)
         snapshot = {
           division: normalize_division(hash.fetch(:division, settings[:division])),
           floor: normalize_floor(hash[:floor], normalized_floors),
           ground_count: ground_count,
           basement_count: basement_count,
+          lobby_enabled: lobby_enabled,
+          roof_enabled: roof_enabled,
           floors: normalized_floors,
+          floor_names: normalize_floor_names(hash.fetch(:floor_names, settings[:floor_names]), settings),
           theme: normalize_theme(hash[:theme]),
           movement_floor_order: normalize_movement_floor_order(hash[:movement_floor_order]),
           root_group_name: normalize_root_group_name(hash.fetch(:root_group_name, settings[:root_group_name])),
@@ -177,6 +197,9 @@ module TagApplier
         write('default_floor', snapshot[:floor])
         write('ground_count', snapshot[:ground_count])
         write('basement_count', snapshot[:basement_count])
+        write('lobby_enabled', snapshot[:lobby_enabled])
+        write('roof_enabled', snapshot[:roof_enabled])
+        write('floor_names', JSON.generate(snapshot[:floor_names]))
         write('floors', JSON.generate(snapshot[:floors]))
         write('theme', snapshot[:theme])
         write('movement_floor_order', snapshot[:movement_floor_order])
@@ -199,11 +222,60 @@ module TagApplier
         normalized.empty? ? DEFAULTS[:floors].dup : normalized
       end
 
-      def generate_floors(ground_count, basement_count)
+      def generate_floors(ground_count, basement_count, lobby_enabled = false, roof_enabled = false)
         floors = []
-        ground_count.downto(1) { |index| floors << format('F%02d', index) }
-        1.upto(basement_count) { |index| floors << format('B%02d', index) }
+        basement_count.downto(1) { |index| floors << format('B%02d', index) }
+        floors << 'F01' if lobby_enabled
+        offset = lobby_enabled ? 1 : 0
+        1.upto(ground_count) { |index| floors << format('F%02d', index + offset) }
+        floors << format('F%02d', ground_count + offset + 1) if roof_enabled
         floors.empty? ? [DEFAULTS[:floor]] : floors
+      end
+
+      def floor_name_settings(saved)
+        raw = saved[:floor_names]
+        raw = read('floor_names', nil) if raw.nil?
+        raw = JSON.parse(raw) if raw.is_a?(String)
+        normalize_floor_names(raw, saved)
+      rescue JSON::ParserError, TypeError
+        normalize_floor_names(nil, saved)
+      end
+
+      def normalize_floor_names(raw, legacy)
+        source = raw.respond_to?(:each_pair) ? symbolize_keys(raw) : {}
+        defaults = {
+          modeling_ground: '1F',
+          modeling_basement: 'B1',
+          rm_ground: '1F RM',
+          rm_basement: 'B1 RM'
+        }
+        defaults.each_key do |key|
+          legacy_key = "#{key}_floor_format".to_sym
+          suffix_key = key.to_s.start_with?('rm_') ? :rm_floor_suffix : :modeling_floor_suffix
+          enabled_key = key.to_s.start_with?('rm_') ? :rm_floor_suffix_enabled : :modeling_floor_suffix_enabled
+          if legacy.key?(legacy_key)
+            suffix = legacy[enabled_key] ? legacy[suffix_key].to_s : ''
+            defaults[key] = legacy[legacy_key].to_s.sub(/\d+/) { |digits| '1'.rjust(digits.length, '0') } + suffix
+          end
+        end
+        formats = {
+          modeling_ground: ['1F', '01F', 'F01', '지상 1층'],
+          modeling_basement: ['B1', '01B', 'B01', '지하 1층'],
+          rm_ground: ['1F RM', '01F RM', 'F01 RM', '지상 1층 RM'],
+          rm_basement: ['B1 RM', '01B RM', 'B01 RM', '지하 1층 RM']
+        }.merge(SPECIAL_FLOOR_NAMES)
+        formats.each_with_object({}) do |(key, samples), result|
+          fallback = defaults[key] || samples.first
+          raw_setting = source[key]
+          raw_setting = symbolize_keys(raw_setting) if raw_setting.respond_to?(:each_pair)
+          candidate_values = raw_setting.is_a?(Hash) ? raw_setting[:values] : nil
+          values = Array(candidate_values).map { |v| v.to_s.strip }.reject(&:empty?)
+          values.select! { |v| v.match?(/\d+/) } unless SPECIAL_FLOOR_NAMES.key?(key)
+          values = ([fallback] + samples).uniq if values.empty?
+          selected = raw_setting.is_a?(Hash) ? raw_setting[:selected].to_s : ''
+          selected = fallback unless values.include?(selected)
+          result[key] = { values: values.uniq, selected: selected }
+        end
       end
 
       def read_string(key, default)

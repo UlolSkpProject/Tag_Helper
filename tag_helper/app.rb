@@ -321,7 +321,12 @@ module TagApplier
                end
       Domain::FloorNameFormatter.new(
         ground_format: "#{settings["#{scope}_ground_floor_format".to_sym]}#{suffix}",
-        basement_format: "#{settings["#{scope}_basement_floor_format".to_sym]}#{suffix}"
+        basement_format: "#{settings["#{scope}_basement_floor_format".to_sym]}#{suffix}",
+        floor_names: settings[:floor_names],
+        scope: scope,
+        lobby_enabled: settings[:lobby_enabled],
+        roof_enabled: settings[:roof_enabled],
+        ground_count: settings[:ground_count] || 1
       )
     end
 
